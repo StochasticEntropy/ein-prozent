@@ -1,7 +1,8 @@
 {
+  "id": "./",
   "name": "Ein Prozent – das Denk-Quiz",
   "short_name": "Ein Prozent",
-  "description": "19 Fragen von 90 % bis 1 % – gegen 99 Mitspieler.",
+  "description": "Drei Quizspiele: Besserwisser – die Quizshow, Ein Prozent – der Klassiker, und die Rätselwelten (3D-Abenteuer für die Familie).",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

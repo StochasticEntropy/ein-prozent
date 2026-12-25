@@ -1,17 +1,55 @@
-// Effekte: Klänge (im Browser erzeugt), Konfetti, Zählwerk, Rotstift, Vibration, Zeitlupe.
+// Effekte: Klänge (im Browser erzeugt), Konfetti, Zählwerk, Rotstift, Vibration, Zeitlupe – dazu der Ton-Schalter
+// und das Ereignisprotokoll der Show (window.__bwLog).
 (function (root) {
   const Q = new URLSearchParams(location.search);
-  const MUTE = Q.has('stumm');
-  const SILENT = Q.has('leise');   // Tests: echter Abspielweg der Stimmen, aber lautlos
+  // ?stumm=1 schaltet jeden Ton hart ab (automatische Tests) und gilt für den ganzen Tab weiter, auch wenn ein Link
+  // den Schalter verliert. Einen „leisen“ Sonderweg gibt es nicht.
+  let STUMM = Q.has('stumm');
+  try { if (STUMM) sessionStorage.setItem('bw:stumm', '1'); else STUMM = sessionStorage.getItem('bw:stumm') === '1'; } catch { /* ohne Speicher gilt nur die Adresse */ }
   const TEMPO = Math.max(1, Number(Q.get('tempo')) || 1);   // Tests: Wartezeiten verkürzen
   const wait = ms => new Promise(r => setTimeout(r, ms / TEMPO));
 
+  // Ton-Schalter (pro Gerät). Ohne eigene Wahl gilt die Einstellung „Ton“ aus „Ein Prozent“ (opq:settings).
+  const tonHandlers = new Set();
+  const wanted = () => {
+    try {
+      const own = localStorage.getItem('bw-ton'); if (own === '0' || own === '1') return own === '1';
+      const s = JSON.parse(localStorage.getItem('opq:settings')); if (s && typeof s === 'object' && s.sound === false) return false;
+    } catch { /* kaputter Stand: Ton an */ }
+    return true;
+  };
+  const ton = {
+    get on() { return !STUMM && wanted(); },
+    get wanted() { return wanted(); },          // die Wahl am Schalter – stumm geladen bleibt es trotzdem still
+    set(on) {
+      try { localStorage.setItem('bw-ton', on ? '1' : '0'); } catch { /* egal */ }
+      if (!this.on && ac) try { ac.suspend(); } catch { /* egal */ }
+      for (const fn of tonHandlers) fn(this.on);
+    },
+    onChange(fn) { tonHandlers.add(fn); },
+  };
+  const muted = () => !ton.on;
+  // Adresse innerhalb des Spiels: ?stumm (und die Test-Schalter tempo, seed) bleiben erhalten.
+  function url(pathname, params = {}) {
+    const q = new URLSearchParams();
+    if (STUMM) q.set('stumm', '1');
+    for (const k of ['tempo', 'seed']) if (Q.has(k)) q.set(k, Q.get(k));
+    for (const [k, v] of Object.entries(params)) q.set(k, v);
+    const s = q.toString();
+    return pathname + (s ? '?' + s : '');
+  }
+
+  // Ereignisprotokoll mit Zeitstempeln (performance.now): Phasen, gespielte Zeilen, Punkte, Tipps.
+  const LOG = root.__bwLog = [];
+  const log = (ev, data) => { const e = { t: Math.round(performance.now()), ev, ...data }; LOG.push(e); return e; };
+
   // ---------- Klang ----------
   let ac = null;
+  const wecken = c => { try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch { /* egal */ } };
   function ctx() {
-    if (MUTE || SILENT) return null;
+    if (muted()) return null;
     if (!ac) { try { ac = new (root.AudioContext || root.webkitAudioContext)(); } catch { return null; } }
-    if (ac.state === 'suspended') ac.resume();
+    if (ac.state !== 'running' && ac.state !== 'closed') wecken(ac);          // auch „interrupted“ (iOS: Anruf, Sperre)
     return ac;
   }
   function tone(freq, t0, dur, { type = 'sine', gain = 0.15, slide = 0 } = {}) {
@@ -94,5 +132,5 @@
   function slowmo(on) { document.body.classList.toggle('slowmo', !!on); }
   function flash(cls = 'cut') { document.body.classList.remove(cls); void document.body.offsetWidth; document.body.classList.add(cls); }
 
-  root.FX = { MUTE, SILENT, TEMPO, wait, SFX, vibrate, confetti, odometer, redPen, slowmo, flash };
+  root.FX = { STUMM, TEMPO, ton, muted, url, log, wait, wecken, SFX, vibrate, confetti, odometer, redPen, slowmo, flash };
 })(window);

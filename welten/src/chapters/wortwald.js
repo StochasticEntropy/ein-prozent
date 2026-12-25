@@ -135,10 +135,10 @@ export default {
     if (!state.signSeen && Math.hypot(p.pos.x - 1.9, p.pos.z + 5.2) < 1.8) { state.signSeen = true; ctx.say('ww_schild1', { wait: false }); }
     // Sprungpilz
     const s = w.sprungpilz;
-    if (performance.now() > (state.pilzT || 0) && Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < 0.65) jump(ctx, s);
+    if (performance.now() > (state.pilzT || 0) && Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < 0.65) ctx.gag('Sprungpilz', () => jump(ctx, s));
     // Roccos Luftballon-Kristall
     const d = w.decoy;
-    if (!d.popped && Math.hypot(p.pos.x - d.x, p.pos.z - d.z) < 1.1) popDecoy(ctx, d);
+    if (!d.popped && Math.hypot(p.pos.x - d.x, p.pos.z - d.z) < 1.1) ctx.gag('falscher Kristall', () => popDecoy(ctx, d));
   },
 };
 
@@ -196,12 +196,11 @@ function oakGate(w, id, x, z) {
     for (let k = 0; k < 5; k++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 0), LEAF); l.position.set((Math.random() - 0.5) * 0.12, -0.3 - k * len / 5, 0.04); piv.add(l); }
     vines.push({ piv, side: vx < 0 ? -1 : 1, ph: Math.random() * 6, x0: vx });
   }
-  const gate = { id, x, z, group: g, openK: 0, opening: 0 };
+  const gate = { id, x, z, group: g };
   w.timerFace(gate, 'wood', g, V(0, 3.55, 0.1), 0.56);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.12, 24), BARK); disc.rotation.x = Math.PI / 2; disc.position.set(0, 3.55, 0.02); g.add(disc);
-  gate.open = () => { gate.opening = 1; };
-  w.updaters.push((dt, t) => {
-    if (gate.opening) gate.openK = Math.min(1, gate.openK + dt * 1.6);
+  w.liftGate(gate, 1.6, () => {});
+  w.updaters.push((dt, t) => { // die Lianen schwingen auch, wenn das Tor zu ist
     const e = 1 - Math.pow(1 - gate.openK, 3);
     for (const v of vines) { v.piv.rotation.z = v.side * e * 0.55 + Math.sin(t * 1.3 + v.ph) * 0.04 * (1 - e); v.piv.rotation.x = Math.sin(t * 0.9 + v.ph) * 0.05; v.piv.scale.y = 1 - e * 0.82; v.piv.position.x = v.x0 + v.side * e * 0.35; }
   });
@@ -251,10 +250,9 @@ function boomGate(w, id, x, z) {
   // Countdown-Schild auf einem Pfahl
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.6, 8), BARK); post.position.set(1.75, 1.3, 0.3); g.add(post);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.1, 24), BARK); disc.rotation.x = Math.PI / 2; disc.position.set(1.75, 2.65, 0.3); g.add(disc);
-  const gate = { id, x, z, group: g, openK: 0, opening: 0 };
+  const gate = { id, x, z, group: g };
   w.timerFace(gate, 'wood', g, V(1.75, 2.65, 0.37), 0.45);
-  gate.open = () => { gate.opening = 1; };
-  w.updaters.push(dt => { if (gate.opening) gate.openK = Math.min(1, gate.openK + dt * 1.3); const k = gate.openK; piv.rotation.z = (1 - Math.pow(1 - k, 3)) * 1.35 + Math.sin(k * Math.PI * 3) * 0.08 * (1 - k); });
+  w.liftGate(gate, 1.3, k => { piv.rotation.z = (1 - Math.pow(1 - k, 3)) * 1.35 + Math.sin(k * Math.PI * 3) * 0.08 * (1 - k); });
   return w.addGate(gate);
 }
 // Der Buchstabenbach: Wasser mit Strömung, Wasserfälle an beiden Enden, Ufersteine, Seerosen
@@ -331,10 +329,9 @@ function hedgeGate(w, id, x, z) {
   const thornMat = new THREE.MeshStandardMaterial({ color: '#4a2e14' });
   for (let i = 0; i < 18; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.22, 5), thornMat); t.position.set(-1.05 + Math.random() * 2.1, 0.3 + Math.random() * 1.4, 0.75); t.rotation.x = Math.PI / 2; hedge.add(t); }
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.12, 24), BARK); disc.rotation.x = Math.PI / 2; disc.position.set(0, 3.6, 0.02); g.add(disc);
-  const gate = { id, x, z, group: g, openK: 0, opening: 0 };
+  const gate = { id, x, z, group: g };
   w.timerFace(gate, 'wood', g, V(0, 3.6, 0.1), 0.56);
-  gate.open = () => { gate.opening = 1; };
-  w.updaters.push((dt, t) => { if (gate.opening) gate.openK = Math.min(1, gate.openK + dt * 1.1); const k = gate.openK; hedge.position.y = -2.2 * k * k; hedge.position.x = Math.sin(t * 40) * 0.03 * (k > 0 && k < 1 ? 1 : 0); hedge.visible = k < 1; });
+  w.liftGate(gate, 1.1, (k, t) => { hedge.position.y = -2.2 * k * k; hedge.position.x = Math.sin(t * 40) * 0.03 * (k > 0 && k < 1 ? 1 : 0); hedge.visible = k < 1; });
   return w.addGate(gate);
 }
 // Lichtung mit Steinring und Sonnenstrahl für den Kristall

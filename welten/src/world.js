@@ -3,6 +3,7 @@
 // besonders macht (Tore, Brücke, Figuren, Gags), baut ihr Kapitel-Modul unter src/chapters/.
 // Alles hängt an this.root – so lässt sich eine Welt komplett entfernen und eine andere laden.
 import * as THREE from 'three';
+import { sicher } from './nav.js';
 
 export class World {
   constructor(scene, models, theme = {}) {
@@ -112,7 +113,24 @@ export class World {
     if (!mood && !(wood && !active)) { c.fillStyle = '#3a2a10'; c.beginPath(); c.arc(128, 128, 10, 0, Math.PI * 2); c.fill(); }
     gate.tex.needsUpdate = true;
   }
-  spinGate(gate, dir = 1) { gate.open(dir); }
+  // dir 1: das eigene Tor (Studio: das der ganzen Gruppe – dort gehen alle gemeinsam durch) bleibt offen.
+  // dir −1: jemand anderes geht durch (wer = Flitz oder Mitspieler): offen nur für dessen Durchgang.
+  spinGate(gate, dir = 1, wer = null) { gate.open(dir, wer); }
+  // Tore, die auf- und zugehen (Lianen, Schlagbaum, Hecke, Spiegel): openK 0 = zu … 1 = auf, draw(openK, t) stellt die
+  // Teile. Für andere geht das Tor wieder zu, sobald sie durch sind – sonst stünde der Spieler vor einem Tor, das offen
+  // aussieht und ihn trotzdem nicht durchlässt. Fehlt die Figur eines Mitspielers (noch nicht geladen, Verbindung weg)
+  // oder kehrt sie um, schließt es nach GAST_MAX Sekunden; Flitz kehrt nie um, für ihn gilt keine Frist.
+  liftGate(gate, speed, draw) {
+    const GAST_MAX = 6;
+    let gaeste = [], gezeichnet = -1; gate.openK = 0; gate.offen = false;
+    gate.open = (dir, wer) => { if (dir > 0) gate.offen = true; else gaeste.push({ wer, rest: wer && wer.sicherDurch ? Infinity : GAST_MAX }); };
+    this.updaters.push((dt, t) => {
+      gaeste = gaeste.filter(g => (g.rest -= dt) > 0 && !(g.wer && g.wer.pos.z < gate.z - 0.9));
+      const auf = gate.offen || gaeste.length > 0;
+      gate.openK = Math.max(0, Math.min(1, gate.openK + (auf ? dt : -dt) * speed));
+      if (gate.openK !== gezeichnet) { draw(gate.openK, t); gezeichnet = gate.openK; }
+    });
+  }
   buildBridge(onPart) { if (this.bridge && !this.bridge.built) this.bridge.build(onPart); }
 
   // ---------- Kristall, Portal ----------
@@ -152,5 +170,5 @@ export class World {
     for (const b of blockers) if (z < b + 0.55 && z > b - 0.55) return false;
     return true;
   }
-  update(dt, t) { for (const u of this.updaters) u(dt, t); }
+  update(dt, t) { for (const u of this.updaters) sicher('Welt', () => u(dt, t)); }
 }

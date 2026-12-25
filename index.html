@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ein Prozent</title>
-<meta name="description" content="Das Denk-Quiz: 19 Fragen von 90 % bis 1 % – gegen 99 Mitspieler.">
+<meta name="description" content="Drei Quizspiele: Besserwisser – die Quizshow, Ein Prozent – der Klassiker, und die Rätselwelten in 3D.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0a0d24">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,9 +14,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -24,9 +23,34 @@
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <main id="app">
-  <!-- ========== Start ========== -->
-  <section id="home" class="screen active">
+  <!-- ========== Startseite: drei Türen ========== -->
+  <section id="start" class="screen active" aria-labelledby="start-title">
+    <div class="start-inner">
+      <h1 class="start-title" id="start-title">Was spielen wir?</h1>
+      <nav class="doors" aria-label="Spiele">
+        <a class="door door-bw" href="quiz2/" data-door="bw">
+          <span class="door-logo">BESSER<em>WISSER</em></span>
+          <span class="door-name">Die Quizshow</span>
+          <small>Tablet als Bühne, Handys als Pulte – oder solo · 10&nbsp;Fragen · etwa 10&nbsp;Minuten</small>
+          <span class="door-go" aria-hidden="true">Spielen ›</span>
+        </a>
+        <a class="door door-ep" href="#ein-prozent" data-door="ep">
+          <span class="door-icon ep-icon" aria-hidden="true">1<i>%</i></span>
+          <span class="door-txt"><span class="door-name">Ein Prozent – der Klassiker</span><small>allein gegen 99</small></span>
+        </a>
+        <a class="door door-rw" href="welten/" data-door="rw">
+          <img class="door-icon" src="welten/icons/icon-192.png" alt="" width="48" height="48">
+          <span class="door-txt"><span class="door-name">Die Rätselwelten</span><small>3D-Abenteuer für die Familie</small></span>
+        </a>
+      </nav>
+      <p id="install-hint" class="install-hint" hidden></p>
+    </div>
+  </section>
+
+  <!-- ========== Ein Prozent: Menü (Unterseite #ein-prozent) ========== -->
+  <section id="home" class="screen" aria-label="Ein Prozent">
     <div class="home-inner">
+      <a class="link all-games" href="./" data-to-start>‹ Alle Spiele</a>
       <div class="logo" aria-label="Ein Prozent">
         <svg viewBox="0 0 200 200" class="logo-ring" aria-hidden="true">
           <circle cx="100" cy="100" r="88" class="ring-bg"/>
@@ -42,14 +66,12 @@
         <button class="btn big" data-action="daily"><span>Tagesshow</span><small id="daily-sub">Heute für alle dieselben Fragen</small></button>
         <button class="btn big" data-action="party-setup"><span>Party</span><small>2–6 Personen an einem Gerät</small></button>
         <button class="btn big" data-action="training"><span>Training</span><small>Ohne Druck, mit Erklärungen</small></button>
-        <a class="btn big" href="quiz2/" style="text-decoration:none"><span>Besserwisser</span><small>Die Quizshow für Erwachsene – solo oder als Studio</small></a>
       </div>
       <nav class="sub-menu">
         <button class="link" data-action="howto">So geht's</button>
         <button class="link" data-action="stats">Statistik</button>
         <button class="link" data-action="settings">Einstellungen</button>
       </nav>
-      <p id="install-hint" class="install-hint" hidden></p>
     </div>
   </section>
 
@@ -89,6 +111,7 @@
     </header>
 
     <div class="stage">
+      <div class="q-main">
       <div class="q-col">
         <div id="booth-slot"></div>
         <div class="q-head">
@@ -109,11 +132,13 @@
         </div>
         <div class="answer-col">
         <div class="answer" id="answer"></div>
-        <div class="actions">
-          <button class="btn ghost" id="btn-pass" data-action="pass" hidden>Joker <small>500 € · Frage überspringen</small></button>
-          <button class="btn primary lock" id="btn-lock" data-action="lock" disabled>Einloggen</button>
         </div>
-        </div>
+      </div>
+      <!-- Einloggen-Leiste außerhalb des Scrollbereichs: sie verdeckt nie Antworten oder Tasten -->
+      <div class="actions">
+        <button class="btn ghost" id="btn-pass" data-action="pass" hidden>Joker <small>500 € · Frage überspringen</small></button>
+        <button class="btn primary lock" id="btn-lock" data-action="lock" disabled>Einloggen</button>
+      </div>
       </div>
       <aside class="side">
         <div class="arena-wrap">
@@ -132,6 +157,31 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </main>
 
+<script>
+// Wegweiser (vor den großen Skripten, damit die Türen sofort gehen): #ein-prozent öffnet das Menü von Ein Prozent,
+// ohne Anker gilt die Startseite. ?stumm=1 (Tests) wandert in die Links zu den anderen Spielen mit.
+(() => {
+  const $ = s => document.querySelector(s);
+  if (new URLSearchParams(location.search).has('stumm')) document.querySelectorAll('.door[href$="/"]').forEach(a => { a.href = a.getAttribute('href') + '?stumm=1'; });
+  const menuScreens = ['start', 'home', 'party-setup', 'training-setup'];
+  function route() {
+    const cur = document.querySelector('.screen.active'); if (cur && !menuScreens.includes(cur.id)) return; // mitten im Spiel: nichts umschalten
+    const want = location.hash === '#ein-prozent' ? 'home' : 'start';
+    if (cur && (cur.id === want || (want === 'home' && cur.id !== 'start'))) return;
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === want));
+    document.title = want === 'home' ? 'Ein Prozent – der Klassiker' : 'Ein Prozent';
+  }
+  $('.door-ep').addEventListener('click', e => { e.preventDefault(); history.pushState({ door: 1 }, '', '#ein-prozent'); route(); });
+  $('[data-to-start]').addEventListener('click', e => {
+    e.preventDefault();
+    if (history.state && history.state.door) history.back(); // zurück wie mit der Zurück-Taste
+    else { history.replaceState(null, '', location.pathname + location.search); route(); }
+  });
+  addEventListener('popstate', route);
+  addEventListener('hashchange', route);
+  route();
+})();
+</script>
 <script src="js/calib.js"></script>
 <script src="js/difficulty.js"></script>
 <script src="js/questions.js"></script>

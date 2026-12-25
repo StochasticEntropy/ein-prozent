@@ -10,8 +10,15 @@
 // JSON-Merge-Patch, gebündelt auf tickHz). Keine Oberfläche – die baut das Spiel selbst.
 // Bibliotheken liegen fest gepinnt unter ./vendor/ (keine CDN-Abhängigkeit zur Laufzeit). Für die
 // Vermittlung (Signalisierung) wird der öffentliche PeerJS-Server genutzt – das braucht Internet.
+//
+// Ersatzweg (relay.js, MQTT ohne Zustellgarantie und mit Ratengrenze): Dort gibt es keine Deltas. Der Gastgeber
+// schickt den ganzen Zustand als eine Sammelnachricht an alle (höchstens relayHz-mal pro Sekunde, im Leerlauf
+// alle relayIdleMs) – eine verlorene Nachricht heilt die nächste. Dieselbe Nachricht nennt die Gäste, von denen
+// der Gastgeber zuletzt etwas gehört hat (seen) – das ist ihr Lebenszeichen in beide Richtungen. „hello“ wird
+// wiederholt, bis „welcome“ da ist. Für einzelne Nachrichten (send/broadcast/sendTo) gibt es weiterhin keine
+// Zustellgarantie: Was spielentscheidend ist, gehört in den Zustand oder wird vom Spiel bis zur Bestätigung wiederholt.
 
-import { relayHost, relayConnect } from './relay.js';
+import { relayHost, relayConnect, BROKERS } from './relay.js';
 
 const VENDOR = {
   peer: new URL('./vendor/peerjs-1.5.4.min.js', import.meta.url).href,
@@ -28,7 +35,11 @@ export const DEFAULTS = {
   connectTimeoutMs: 12000,
   directTimeoutMs: 7000,           // so lange wird die Direktverbindung versucht, dann geht's über den Ersatzweg (relay.js)
   forceRelay: /[?&]relay=1/.test(location.search), // nur Ersatzweg (zum Testen)
-  tickHz: 15,                      // Deltas werden höchstens so oft pro Sekunde verschickt
+  tickHz: 15,                      // Deltas werden höchstens so oft pro Sekunde verschickt (Direktverbindung)
+  relayHz: 4,                      // Ersatzweg: so oft pro Sekunde geht höchstens der ganze Zustand an alle
+  relayIdleMs: 1000,               // Ersatzweg: ohne Änderung so oft als Lebenszeichen
+  relayLostMs: 13000,              // Ersatzweg: ohne Lebenszeichen gilt die Verbindung als abgerissen
+  relayHandshakeMs: 4000,          // Ersatzweg: so lange wird je Broker auf die Antwort des Gastgebers gewartet
   snapshotEveryMs: 10000,          // zur Sicherheit regelmäßig ein voller Snapshot
   queueLimit: 50,                  // Gast: Nachrichten, die während eines Abbruchs gepuffert werden
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }],
@@ -101,6 +112,7 @@ const MESSAGES = {
   'offline': 'Keine Internetverbindung. Für Mehrspieler müssen alle Geräte online sein.',
   'room-not-found': 'Diesen Raum gibt es nicht (mehr). Bitte den Code prüfen.',
   'no-connection': 'Keine Verbindung zum Raum. Läuft der Raum auf dem anderen Gerät noch? Sonst bitte beide Geräte neu laden.',
+  'no-answer': 'Unter diesem Code antwortet kein Raum. Bitte den Code prüfen – und ob der Raum auf dem anderen Gerät noch offen ist.',
   'server-unreachable': 'Der Vermittlungsserver ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.',
   'no-direct-connection': 'Keine Direktverbindung möglich. Manche Netze (Firmen-, Schul- oder Gäste-WLAN, einige Mobilfunknetze) blockieren Verbindungen zwischen Geräten – ein anderes WLAN oder ein Handy-Hotspot hilft meist.',
   'room-full': 'Der Raum ist voll.',
@@ -139,7 +151,8 @@ function openPeer(id, o) {
 const DEAD = new Set(['closed', 'failed', 'disconnected']);
 const channelOpen = c => !!c && c.open && (!c.dataChannel || c.dataChannel.readyState === 'open')
   && !DEAD.has(c.peerConnection?.connectionState) && !DEAD.has(c.peerConnection?.iceConnectionState);
-function safeSend(c, msg) { if (!channelOpen(c)) return false; try { c.send(msg); return true; } catch { return false; } }
+// opts (key, urgent) kennt nur der Ersatzweg; PeerJS deutet ein zweites Argument anders
+function safeSend(c, msg, opts) { if (!channelOpen(c)) return false; try { if (c.relay) c.send(msg, opts); else c.send(msg); return true; } catch { return false; } }
 // WebKit meldet Sendefehler auf einem gerade schließenden Kanal als Fehler-Ereignis – abfangen.
 function guardChannel(c, onLost) {
   const attach = () => { if (c.dataChannel && !c.dataChannel.__guard) { c.dataChannel.__guard = true; c.dataChannel.addEventListener('error', ev => { ev.preventDefault?.(); onLost(); }); } };
@@ -168,8 +181,8 @@ export async function createRoom(options = {}) {
   }
   // Ersatzweg immer zusätzlich öffnen: Gäste, die keine Direktverbindung bekommen, kommen darüber herein.
   const room = new Room(o, peer, code);
-  try { room._relay = await relayHost(o.prefix, code, c => room._onConnection(c)); }
-  catch (e) { if (!peer) { room.close(); throw lastErr ? fromPeerError(lastErr) : roomError('server-unreachable', e); } }
+  room._relay = await relayHost(o.prefix, code, c => room._onConnection(c));
+  if (!room._relay.up && !peer) { room.close(); throw lastErr ? fromPeerError(lastErr) : roomError('server-unreachable'); }
   return room;
 }
 
@@ -189,17 +202,23 @@ class Room extends Emitter {
     this._pending = null; this._flushTimer = null;
     if (peer) {
       peer.on('connection', c => this._onConnection(c));
-      peer.on('disconnected', () => { if (!this.closed && !peer.destroyed) try { peer.reconnect(); } catch { /* egal */ } });
+      // Vermittlung weg: nach kurzer Pause neu anmelden (sofort wäre ohne Netz eine Dauerschleife)
+      peer.on('disconnected', () => setTimeout(() => { if (!this.closed && !peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch { /* egal */ } }, 1500));
       peer.on('error', e => { if (!this.closed) this._emit('error', { error: fromPeerError(e) }); });
     }
     this._hb = setInterval(() => this._heartbeat(), o.heartbeatMs);
-    this._snap = setInterval(() => this._broadcastRaw({ t: 'snap', v: this.version, state: this.state }), o.snapshotEveryMs);
+    this._snap = setInterval(() => this._broadcastRaw({ t: 'snap', v: this.version, state: this.state }, false), o.snapshotEveryMs);
+    // Ersatzweg: Zustand als Sammelnachricht – bei Änderung höchstens relayHz-mal pro Sekunde, sonst als Lebenszeichen
+    this._relayDirty = false; this._relayAt = 0;
+    this._relayTick = setInterval(() => { if (this._relayDirty || now() - this._relayAt >= o.relayIdleMs) this._relaySnap(); }, Math.round(1000 / o.relayHz));
     this._onHide = () => this.close();
     addEventListener('pagehide', this._onHide);
   }
 
   /** Öffentliche Sicht auf alle Mitspieler (ohne Gastgeber). */
   peers() { return [...this._peers.values()].map(p => ({ id: p.id, name: p.name, meta: p.meta, connected: p.connected, rtt: p.rtt })); }
+  /** Hängt mindestens ein verbundener Gast am Ersatzweg? (Dann lohnt es, seltener zu senden.) */
+  get relayed() { for (const p of this._peers.values()) if (p.connected && p.conn?.relay) return true; return false; }
   /** Neue Spieler abweisen (bekannte Spieler dürfen weiter wiederverbinden). */
   lock(v = true) { this.locked = v; }
   /** Nachricht an alle verbundenen Gäste. */
@@ -221,24 +240,34 @@ class Room extends Emitter {
       const c = combinePatch(this._pending, patch);
       if (c === null) { this._flush(); this._pending = structuredClone(patch); } else this._pending = c;
     } else this._pending = structuredClone(patch);
-    if (immediate) this._flush();
+    if (immediate) this._flush(true);
     else if (!this._flushTimer) this._flushTimer = setTimeout(() => this._flush(), 1000 / this.o.tickHz);
   }
-  _flush() {
+  _flush(immediate = false) {
     clearTimeout(this._flushTimer); this._flushTimer = null;
     if (!this._pending) return;
     const patch = this._pending; this._pending = null;
     this.version++;
-    this._broadcastRaw({ t: 'delta', v: this.version, patch });
+    this._broadcastRaw({ t: 'delta', v: this.version, patch }, false); // Deltas nur über Direktverbindungen
+    if (immediate) this._relaySnap(); else this._relayDirty = true;
     this._emit('state', { state: this.state, patch, version: this.version });
+  }
+  // Ersatzweg: ganzer Zustand an alle Gäste dort (eine Nachricht je Broker; in der Sendeschlange ersetzt die neue die alte)
+  _relaySnap() {
+    if (this.closed || !this._relay || !this.relayed) return;
+    this._relayDirty = false; this._relayAt = now();
+    const t = now(), seen = [...this._peers.values()].filter(p => p.connected && p.conn?.relay && t - p.lastSeen < 6000).map(p => p.id);
+    this._relay.broadcast({ t: 'snap', v: this.version, state: this.state, seen }, { key: 'snap' });
   }
 
   /** Raum schließen – alle Gäste bekommen das Ereignis host-lost mit reason 'closed'. */
   close() {
     if (this.closed) return;
-    this._broadcastRaw({ t: 'closed' });
+    this._broadcastRaw({ t: 'closed' }, false);
+    // Ersatzweg: an der Sendeschlange vorbei und doppelt – es ist die letzte Nachricht, und sie hat keine Zustellgarantie
+    if (this._relay && this.relayed) for (let i = 0; i < 2; i++) this._relay.broadcast({ t: 'closed' }, { urgent: true });
     this.closed = true;
-    clearInterval(this._hb); clearInterval(this._snap); clearTimeout(this._flushTimer);
+    clearInterval(this._hb); clearInterval(this._snap); clearInterval(this._relayTick); clearTimeout(this._flushTimer);
     removeEventListener('pagehide', this._onHide);
     const peer = this._peer, relay = this._relay;
     setTimeout(() => { try { peer?.destroy(); } catch { /* egal */ } try { relay?.close(); } catch { /* egal */ } }, 300);
@@ -247,7 +276,7 @@ class Room extends Emitter {
 
   // --- intern ---
   _send(p, msg) { return !this.closed && p.connected && safeSend(p.conn, msg); }
-  _broadcastRaw(msg) { if (this.closed && msg.t !== 'closed') return; for (const p of this._peers.values()) if (p.connected) safeSend(p.conn, msg); }
+  _broadcastRaw(msg, relayToo = true) { if (this.closed && msg.t !== 'closed') return; for (const p of this._peers.values()) if (p.connected && (relayToo || !p.conn?.relay)) safeSend(p.conn, msg); }
 
   _onConnection(c) {
     guardChannel(c, () => this._connLost(c));
@@ -272,9 +301,12 @@ class Room extends Emitter {
     if (!m || typeof m !== 'object' || this.closed) return;
     let p = [...this._peers.values()].find(x => x.conn === c);
     if (p) p.lastSeen = now();
+    // Nachricht von einer Verbindung, die hier niemandem (mehr) gehört (z. B. als abgerissen verbucht, die Absage
+    // ging verloren): den Gast bitten, sich neu anzumelden – sonst sendet er ins Leere.
+    if (!p && m.t !== 'hello') { if (c.relay && now() - (c._asked || 0) > 2000) { c._asked = now(); safeSend(c, { t: 'rehello' }); } return; }
     switch (m.t) {
       case 'hello': return this._hello(c, m);
-      case 'ping': safeSend(c, { t: 'pong', ts: m.ts }); return;
+      case 'ping': if (!c.relay) safeSend(c, { t: 'pong', ts: m.ts }); return; // Ersatzweg: Lebenszeichen steht in der Sammelnachricht (seen)
       case 'pong': if (p && typeof m.ts === 'number') { const rtt = now() - m.ts; p.rtt = p.rtt == null ? rtt : Math.round(p.rtt * 0.7 + rtt * 0.3); this._emit('latency', { peer: this._pub(p), rtt: p.rtt }); } return;
       case 'msg': if (p) this._emit('message', { from: this._pub(p), msg: m.msg }); return;
       case 'need-snap': if (p) this._send(p, { t: 'snap', v: this.version, state: this.state }); return;
@@ -285,6 +317,8 @@ class Room extends Emitter {
     const token = String(m.token || '').slice(0, 64);
     const known = token && this._byToken.get(token);
     if (known) {
+      // wiederholtes „hello“ derselben Verbindung (die erste Antwort ging verloren): nur noch einmal antworten
+      if (known.conn === c && known.connected) { known.lastSeen = now(); safeSend(c, { t: 'welcome', id: known.id, v: this.version, state: this.state, host: this.name }); return; }
       const old = known.conn;
       const was = known.connected;
       known.conn = c; known.connected = true; known.lastSeen = now();
@@ -307,8 +341,9 @@ class Room extends Emitter {
     const t = now();
     for (const p of this._peers.values()) {
       if (!p.connected) continue;
-      if (t - p.lastSeen > this.o.lostAfterMs) { try { p.conn.close(); } catch { /* egal */ } this._drop(p, 'lost'); continue; }
-      this._send(p, { t: 'ping', ts: t });
+      const relay = !!p.conn?.relay;
+      if (t - p.lastSeen > (relay ? this.o.relayLostMs : this.o.lostAfterMs)) { try { p.conn.close(); } catch { /* egal */ } this._drop(p, 'lost'); continue; }
+      if (!relay) this._send(p, { t: 'ping', ts: t }); // Ersatzweg: der Gast meldet sich selbst, der Gastgeber antwortet über die Sammelnachricht
     }
   }
 }
@@ -347,7 +382,7 @@ class Client extends Emitter {
     this._token = this._store.getItem(this._key) || randomId(16);
     this._queue = [];
     this._peer = null; this._conn = null; this._lastMsg = 0;
-    this._onHide = () => { if (this.status === 'open') safeSend(this._conn, { t: 'bye', reason: 'pause' }); };
+    this._onHide = () => { if (this.status === 'open') safeSend(this._conn, { t: 'bye', reason: 'pause' }, { urgent: true }); }; // Seite geht zu: an der Sendeschlange vorbei
     addEventListener('pagehide', this._onHide);
   }
 
@@ -361,7 +396,7 @@ class Client extends Emitter {
   send(msg, { key = null, volatile = false } = {}) {
     if (this.status === 'closed') return false;
     if (this.status === 'open') {
-      if (safeSend(this._conn, { t: 'msg', msg })) return true;
+      if (safeSend(this._conn, { t: 'msg', msg }, key != null ? { key: 'msg:' + key } : undefined)) return true;
       this._lost();   // Kanal ist tot, obwohl noch kein Herzschlag ausgeblieben ist → sofort neu verbinden
     }
     if (volatile) return false;
@@ -373,7 +408,7 @@ class Client extends Emitter {
   /** Raum endgültig verlassen (die gemerkte Identität wird gelöscht). */
   leave() {
     if (this.status === 'closed') return;
-    safeSend(this._conn, { t: 'bye', reason: 'leave' });
+    safeSend(this._conn, { t: 'bye', reason: 'leave' }, { urgent: true });
     this._store.removeItem(this._key);
     this._close('left');
   }
@@ -390,7 +425,8 @@ class Client extends Emitter {
     if (!canDirect(this.o) || this._relayMode) return;
     try {
       this._peer = await openPeer(null, this.o);
-      this._peer.on('disconnected', () => { if (this.status !== 'closed' && this._peer && !this._peer.destroyed) try { this._peer.reconnect(); } catch { /* egal */ } });
+      const peer = this._peer; // Vermittlung weg: nach kurzer Pause neu anmelden (sofort wäre ohne Netz eine Dauerschleife)
+      peer.on('disconnected', () => setTimeout(() => { if (this.status !== 'closed' && this._peer === peer && !peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch { /* egal */ } }, 1500));
     } catch { this._peer = null; }
   }
   // Erst direkt (WebRTC), klappt das nicht: über den Ersatzweg. Hat der Ersatzweg einmal funktioniert, bleibt es dabei.
@@ -401,32 +437,46 @@ class Client extends Emitter {
       try { return await this._handshake(this._peer.connect(this.o.prefix + this.code, { reliable: true }), this.o.directTimeoutMs, this._peer); }
       catch (e) { if (final(e)) throw e; directErr = e; }
     }
-    let c;
-    try { c = await relayConnect(this.o.prefix, this.code); }
-    catch { throw directErr || roomError('server-unreachable'); }
-    try { await this._handshake(c, this.o.connectTimeoutMs, null); this._relayMode = true; }
-    catch (e) { if (final(e)) throw e; throw directErr?.code === 'room-not-found' ? directErr : roomError('no-connection', e); }
+    // Ersatzweg: Broker der Reihe nach (zuerst der zuletzt erfolgreiche) – der Gastgeber hört auf allen, die er erreicht.
+    // Hat die Vermittlung den Raum schon als unbekannt gemeldet, genügt eine kurze Frist.
+    const wait = directErr?.code === 'room-not-found' ? Math.min(2500, this.o.relayHandshakeMs) : this.o.relayHandshakeMs;
+    let reached = false, lastErr = null;
+    for (const url of [...BROKERS].sort((a, b) => (b === this._broker) - (a === this._broker))) {
+      let c;
+      try { c = await relayConnect(this.o.prefix, this.code, url); } catch { continue; }
+      reached = true;
+      try { await this._handshake(c, wait, null); this._relayMode = true; this._broker = url; return; }
+      catch (e) { if (final(e)) throw e; lastErr = e; }
+    }
+    if (!reached) throw directErr || roomError('server-unreachable');
+    // niemand hat geantwortet: beim ersten Beitritt ist das fast immer ein falscher Code
+    throw directErr?.code === 'room-not-found' ? directErr : roomError(this.id == null ? 'no-answer' : 'no-connection', lastErr);
   }
   _handshake(c, timeoutMs, peer) {
+    // PeerJS liefert keine Verbindung, solange die Vermittlung getrennt ist
+    if (!c) return Promise.reject(roomError('no-direct-connection'));
     return new Promise((res, rej) => {
-      let settled = false;
-      const fail = e => { if (settled) return; settled = true; clearTimeout(t); peer?.off('error', onPeerErr); try { c.close(); } catch { /* egal */ } rej(e); };
+      let settled = false, again = null;
+      const fail = e => { if (settled) return; settled = true; clearTimeout(t); clearInterval(again); peer?.off('error', onPeerErr); try { c.close(); } catch { /* egal */ } rej(e); };
       const onPeerErr = e => { if (e?.type === 'peer-unavailable') fail(roomError('room-not-found', e)); };
       const t = setTimeout(() => fail(roomError('no-direct-connection')), timeoutMs);
       peer?.on('error', onPeerErr);
       guardChannel(c, () => { if (this._conn === c) this._lost(); });
       const hello = () => { this._lastMsg = now(); safeSend(c, { t: 'hello', token: this._token, name: this.name, meta: this.meta }); };
       c.on('open', hello); if (c.relay && c.open) hello();
-      c.on('data', m => {
+      // Ersatzweg ohne Zustellgarantie: „hello“ wiederholen, bis der Gastgeber geantwortet hat
+      if (c.relay) again = setInterval(() => { if (!settled) hello(); }, 1200);
+      c.on('data', (m, all) => {
         if (!m || typeof m !== 'object') return;
         if (!settled) {
+          if (all) return; // Sammelnachrichten zählen erst nach der Aufnahme
           if (m.t === 'welcome') {
-            settled = true; clearTimeout(t); peer?.off('error', onPeerErr);
+            settled = true; clearTimeout(t); clearInterval(again); peer?.off('error', onPeerErr);
             this._conn = c; this._welcome(m); res();
           } else if (m.t === 'reject') fail(roomError(m.code));
           return;
         }
-        if (this._conn === c) this._onData(m);
+        if (this._conn === c) this._onData(m, all);
       });
       c.on('close', () => { if (!settled) fail(roomError('no-direct-connection')); else if (this._conn === c) this._lost(); });
       c.on('error', () => { if (!settled) fail(roomError('no-direct-connection')); else if (this._conn === c) this._lost(); });
@@ -447,18 +497,25 @@ class Client extends Emitter {
     for (const e of q) this.send(e.msg, { key: e.key });
   }
 
-  _onData(m) {
-    this._lastMsg = now();
+  _onData(m, all = false) {
+    // Lebenszeichen: jede Nachricht an mich – oder eine Sammelnachricht, die mich als gehört nennt (dann steht die
+    // Verbindung in beide Richtungen). Eine Sammelnachricht allein beweist nur, dass der Gastgeber sendet.
+    if (!all || (Array.isArray(m.seen) && m.seen.includes(this.id))) this._lastMsg = now();
     switch (m.t) {
+      case 'rehello': safeSend(this._conn, { t: 'hello', token: this._token, name: this.name, meta: this.meta }); return;
+      case 'welcome': // Antwort auf ein wiederholtes „hello“: nur den Zustand übernehmen
+        if ((m.v || 0) >= this.version) { this.state = m.state || {}; this.version = m.v || 0; this._emit('state', { state: this.state, patch: null, version: this.version, snapshot: true }); }
+        return;
       case 'ping': safeSend(this._conn, { t: 'pong', ts: m.ts }); return;
       case 'pong': if (typeof m.ts === 'number') { const r = now() - m.ts; this.rtt = this.rtt == null ? r : Math.round(this.rtt * 0.7 + r * 0.3); this._emit('latency', { rtt: this.rtt }); } return;
       case 'delta':
-        if (m.v !== this.version + 1) { if (m.v > this.version) safeSend(this._conn, { t: 'need-snap' }); return; }
+        // Lücke: einen Snapshot anfordern – höchstens einmal pro Sekunde (nicht für jedes weitere Delta)
+        if (m.v !== this.version + 1) { if (m.v > this.version && now() - (this._askedSnap || 0) > 1000) { this._askedSnap = now(); safeSend(this._conn, { t: 'need-snap' }); } return; }
         applyPatch(this.state, m.patch); this.version = m.v;
         this._emit('state', { state: this.state, patch: m.patch, version: this.version });
         return;
       case 'snap':
-        if (m.v < this.version) return;
+        if (m.v < this.version || (all && m.v === this.version)) return; // Sammelnachricht ohne Neues: nur Lebenszeichen
         this.state = m.state || {}; this.version = m.v;
         this._emit('state', { state: this.state, patch: null, version: this.version, snapshot: true });
         return;
@@ -470,8 +527,8 @@ class Client extends Emitter {
 
   _heartbeat() {
     if (this.status === 'open') {
-      if (now() - this._lastMsg > this.o.lostAfterMs) { this._lost(); return; }
-      safeSend(this._conn, { t: 'ping', ts: now() });
+      if (now() - this._lastMsg > (this.relayed ? this.o.relayLostMs : this.o.lostAfterMs)) { this._lost(); return; }
+      safeSend(this._conn, { t: 'ping', ts: now() }, { key: 'ping' });
     }
   }
 

@@ -142,7 +142,7 @@ export default {
   },
   triggers(ctx) {
     const { player: p, state } = ctx; if (p.busy || p.air) return;
-    if (!state.zwilling && p.pos.z < -26.2 && p.pos.z > WIN[1] && p.pos.x < 1.6) falseTwin(this, ctx);
+    if (!state.zwilling && p.pos.z < -26.2 && p.pos.z > WIN[1] && p.pos.x < 1.6) ctx.gag('Zwilling', () => falseTwin(this, ctx));
   },
 };
 
@@ -275,7 +275,7 @@ function mirrorGate(w, id, x, z) {
   // Medaillon mit Gesicht
   const med = new THREE.Group(); med.position.set(0, 3.55, 0.1); g.add(med);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.14, 32), GOLD); disc.rotation.x = Math.PI / 2; med.add(disc);
-  const gate = { id, x, z, group: g, openK: 0, opening: 0 };
+  const gate = { id, x, z, group: g };
   w.timerFace(gate, 'clock', med, V(0, 0, 0.08), 0.5);
   const sg = new THREE.Group(); sg.position.set(0, 0, 0.09); g.add(sg); // Gesicht sitzt am Spiegel selbst
   const white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3 }), dark = new THREE.MeshBasicMaterial({ color: '#2a1840' });
@@ -287,9 +287,8 @@ function mirrorGate(w, id, x, z) {
   const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 8), new THREE.MeshBasicMaterial({ color: '#c2185b' })); mouth.scale.set(1.3, 0.3, 0.3); mouth.position.set(0, 1.85, 0); sg.add(mouth);
   for (const cx of [-0.62, 0.62]) { const ch = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16), new THREE.MeshBasicMaterial({ color: '#ff8fb8', transparent: true, opacity: 0.6 })); ch.position.set(cx, 2.02, 0.01); sg.add(ch); }
   w.spieglein = { eyes, mouth };
-  gate.open = () => { gate.opening = 1; };
-  w.updaters.push(dt => { if (gate.opening && gate.openK < 1) { gate.openK = Math.min(1, gate.openK + dt * 1.2); const e = 1 - Math.pow(1 - gate.openK, 3);
-    door.position.y = e * 2.9; door.scale.y = 1 - e * 0.95; sg.position.y = e * 2.9; sg.scale.setScalar(1 - e * 0.9); m.visible = gate.openK < 0.98; } });
+  w.liftGate(gate, 1.2, k => { const e = 1 - Math.pow(1 - k, 3);
+    door.position.y = e * 2.9; door.scale.y = 1 - e * 0.95; sg.position.y = e * 2.9; sg.scale.setScalar(1 - e * 0.9); m.visible = k < 0.98; });
   return w.addGate(gate);
 }
 // Tor 2: Boxspiegel – Chromspiegel mit Federhandschuh, der bei falscher Antwort herausschnellt
@@ -306,12 +305,10 @@ function boxGate(w, id, x, z) {
   const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.2, 14), new THREE.MeshStandardMaterial({ color: '#ffffff' })); cuff.rotation.x = Math.PI / 2; glove.add(cuff);
   const coil = new THREE.Mesh(new THREE.TorusKnotGeometry(0.12, 0.025, 64, 6, 1, 8), GOLD); coil.position.z = -0.25; coil.scale.z = 2.6; glove.add(coil);
   glove.position.z = 0.1; w.glove = glove;
-  const gate = { id, x, z, group: g, openK: 0, opening: 0 };
+  const gate = { id, x, z, group: g };
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.12, 32), GOLD); disc.rotation.x = Math.PI / 2; disc.position.set(0, 3.6, 0.02); g.add(disc);
   w.timerFace(gate, 'clock', g, V(0, 3.6, 0.1), 0.48);
-  gate.open = () => { gate.opening = 1; };
-  w.updaters.push(dt => { if (gate.opening && gate.openK < 1) { gate.openK = Math.min(1, gate.openK + dt * 1.3); const k = gate.openK;
-    piv.rotation.x = -(1 - Math.pow(1 - k, 3)) * 1.45 + Math.sin(k * 12) * 0.06 * (1 - k); glove.visible = k < 0.2; } });
+  w.liftGate(gate, 1.3, k => { piv.rotation.x = -(1 - Math.pow(1 - k, 3)) * 1.45 + Math.sin(k * 12) * 0.06 * (1 - k); glove.visible = k < 0.2; });
   return w.addGate(gate);
 }
 // Glasbrücke: Platten schweben von oben herab und klingen
@@ -356,10 +353,9 @@ function hallGate(w, id, x, z) {
     const fr = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.12), GOLD); fr.position.set(sx * 2.15, 2.65, 0.35); fr.rotation.y = sx * -0.5; g.add(fr); }
   const label = textPlane('SPIEGELSAAL', 1.5, 0.32, '#2a1840', '#ff8fc8'); label.position.set(0, 2.55, 0.06); g.add(label);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.12, 32), GOLD); disc.rotation.x = Math.PI / 2; disc.position.set(0, 3.75, 0.02); g.add(disc);
-  const gate = { id, x, z, group: g, openK: 0, opening: 0 };
+  const gate = { id, x, z, group: g };
   w.timerFace(gate, 'clock', g, V(0, 3.75, 0.1), 0.48);
-  gate.open = () => { gate.opening = 1; };
-  w.updaters.push(dt => { if (gate.opening && gate.openK < 1) { gate.openK = Math.min(1, gate.openK + dt * 0.9); const k = gate.openK; panel.position.y = 1.45 - k * k * 3; label.position.y = 2.55 - k * k * 3; panel.visible = k < 1; label.visible = k < 0.9; } });
+  w.liftGate(gate, 0.9, k => { panel.position.y = 1.45 - k * k * 3; label.position.y = 2.55 - k * k * 3; panel.visible = k < 1; label.visible = k < 0.9; });
   return w.addGate(gate);
 }
 // Discokugel über dem Kristall: dreht sich, wirft bunte Lichtflecken auf den Boden

@@ -284,7 +284,7 @@
     { id: 'march-april', cat: 'Zeit', type: 'choice', q: 'Der 1. März ist ein Dienstag. Welcher Wochentag ist der 1. April?',
       opts: ['Freitag', 'Dienstag', 'Donnerstag', 'Samstag'], a: 0, r: [2, 0, 1, 2, 1],
       ex: 'Der März hat 31 Tage = 4 Wochen + 3 Tage. Dienstag + 3 = Freitag.' },
-    { id: 'weekday-letter', cat: 'Sprache', type: 'text', q: 'Welcher Buchstabe kommt in <b>allen sieben</b> Wochentagsnamen vor (Montag bis Sonntag)?',
+    { id: 'weekday-letter', cat: 'Sprache', type: 'text', q: 'Welcher Buchstabe kommt in <b>allen sieben</b> Wochentagsnamen vor (Montag, Dienstag … Samstag, Sonntag)?',
       a: 'T', r: [2, 1, 2, 1, 0], ex: 'Nur das T: Der Mittwoch hat kein „tag“ – A und G fallen raus.', letters: true },
     { id: 'horse', cat: 'Logik', type: 'number', q: 'Jemand kauft ein Pferd für 60 €, verkauft es für 70 €, kauft es für 80 € zurück und verkauft es für 90 €. Wie viel Euro Gewinn hat er gemacht?',
       a: 20, r: [2, 0, 2, 1, 0], ex: 'Ausgaben 60 + 80 = 140, Einnahmen 70 + 90 = 160. Gewinn 20 €.' },

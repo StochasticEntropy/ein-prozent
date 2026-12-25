@@ -5150,6 +5150,2354 @@
   ]);
 })();
 
+// ---- show1bl.js ----
+// Paket show1bl (Präfix h1b-): Abend-Show, Akt 1 (Quote 80–60 %) – leichte Bild- und Logikfragen mit Dreh.
+// Bilder: klare kleine Grafiken ohne Abzählen. Logik: Alltagslogik und wörtlich nehmen.
+(function () {
+  const { svg } = (typeof window !== 'undefined' ? window : globalThis).QSVG;
+
+  // ---------- Bausteine ----------
+  const PINK = '#ff7ab6', CYAN = '#22d3ee', GOLD = '#ffc940', WHITE = '#f3f4ff', VIOLET = '#a78bfa', DARK = '#1a1240',
+    SOFT = '#b9bde8', PAPER = '#f8f7ff', NIGHT = '#0a0d24';
+  const f1 = (v) => Math.round(v * 10) / 10;
+  const pts = (arr) => arr.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' ');
+  const tx = (x, y, t, size = 16, extra = '') => `<text class="tx" x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${size}" font-weight="700"${extra ? ' ' + extra : ''}>${t}</text>`;
+  const txDark = (x, y, t, size = 16, extra = '') => `<text class="tx inv" x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${size}" font-weight="800" fill="${DARK}"${extra ? ' ' + extra : ''}>${t}</text>`;
+  const L = 'ABCD';
+
+  // ---------- Grafiken ----------
+
+  // Glastür: Das Schild klebt auf der anderen Seite – die Schrift ist spiegelverkehrt.
+  function svgGlastuer() {
+    let s = `<rect x="30" y="10" width="180" height="150" rx="6" fill="rgba(34,211,238,.10)" stroke="${CYAN}" stroke-width="3"/>`;
+    s += `<line x1="52" y1="46" x2="84" y2="22" stroke="${WHITE}" stroke-width="2" opacity=".45"/><line x1="52" y1="62" x2="104" y2="22" stroke="${WHITE}" stroke-width="2" opacity=".45"/>`;
+    s += `<rect x="186" y="62" width="9" height="56" rx="4.5" fill="${GOLD}"/>`;
+    s += `<rect x="48" y="78" width="124" height="40" rx="6" fill="${PAPER}" stroke="#c7c3f5" stroke-width="2"/>`;
+    s += `<g transform="translate(220,0) scale(-1,1)">${txDark(110, 106, 'DRÜCKEN', 23)}</g>`;
+    return svg('0 0 240 170', s);
+  }
+
+  // Vier gleiche Kerzen, verschieden weit heruntergebrannt (B ist am längsten geblieben).
+  const KERZEN = [62, 100, 34, 80];
+  function svgKerzen() {
+    let s = `<line x1="14" y1="138" x2="266" y2="138" stroke="${SOFT}" stroke-width="3" stroke-linecap="round"/>`;
+    KERZEN.forEach((h, i) => {
+      const cx = 46 + i * 63, top = 128 - h;
+      s += `<rect x="${cx - 21}" y="128" width="42" height="9" rx="3" fill="${VIOLET}"/>`;
+      s += `<rect x="${cx - 12}" y="${top}" width="24" height="${h}" rx="4" fill="#fff4dc"/>`;
+      s += `<line x1="${cx}" y1="${top}" x2="${cx}" y2="${top - 8}" stroke="${SOFT}" stroke-width="2.5" stroke-linecap="round"/>`;
+      s += tx(cx, 162, L[i], 18);
+    });
+    return svg('0 0 280 172', s);
+  }
+
+  // Die Ziffer 8 aus zwei gleich großen Ringen, Schnittlinie genau durch die Berührstelle.
+  const ACHT = { cx: 100, r: 36, oben: 62, unten: 134 };
+  function svgAcht() {
+    const schnitt = (ACHT.oben + ACHT.unten) / 2;
+    let s = `<circle cx="${ACHT.cx}" cy="${ACHT.oben}" r="${ACHT.r}" fill="none" stroke="${WHITE}" stroke-width="13"/>`;
+    s += `<circle cx="${ACHT.cx}" cy="${ACHT.unten}" r="${ACHT.r}" fill="none" stroke="${WHITE}" stroke-width="13"/>`;
+    s += `<line x1="14" y1="${schnitt}" x2="186" y2="${schnitt}" stroke="${GOLD}" stroke-width="3.5" stroke-dasharray="9 7" stroke-linecap="round"/>`;
+    return svg('0 0 200 196', s);
+  }
+
+  // Balkenwaage mit hängenden Schalen (Drehpunkt über dem Schwerpunkt, Zeiger nach unten):
+  // Sie pendelt sich schräg ein, die schwerere Seite sinkt. Links unten hängt die kleine Kiste.
+  const WAAGE = { mitte: [140, 40], arm: 90, neigung: 10, schnur: 100, schale: 40, zeiger: 42, boden: 186,
+    links: { kiste: 20 }, rechts: { kiste: 40 } };
+  function svgWaage() {
+    const [mx, my] = WAAGE.mitte, w = WAAGE.neigung * Math.PI / 180;
+    const dx = WAAGE.arm * Math.cos(w), dy = WAAGE.arm * Math.sin(w);
+    const enden = [[mx - dx, my + dy, WAAGE.links.kiste, PINK], [mx + dx, my - dy, WAAGE.rechts.kiste, CYAN]];
+    let s = `<line x1="20" y1="${WAAGE.boden}" x2="260" y2="${WAAGE.boden}" stroke="${SOFT}" stroke-width="3" stroke-linecap="round"/>`;
+    s += `<polygon points="${pts([[mx - 26, WAAGE.boden], [mx + 26, WAAGE.boden], [mx, WAAGE.boden - 14]])}" fill="${VIOLET}"/>`;
+    s += `<line x1="${mx}" y1="${WAAGE.boden - 10}" x2="${mx}" y2="${my}" stroke="${VIOLET}" stroke-width="7" stroke-linecap="round"/>`;
+    enden.forEach(([x, y, k, col]) => {
+      const py = y + WAAGE.schnur, h = WAAGE.schale;
+      s += `<line x1="${f1(x)}" y1="${f1(y)}" x2="${f1(x - h)}" y2="${f1(py)}" stroke="${SOFT}" stroke-width="2"/>`;
+      s += `<line x1="${f1(x)}" y1="${f1(y)}" x2="${f1(x + h)}" y2="${f1(py)}" stroke="${SOFT}" stroke-width="2"/>`;
+      s += `<rect x="${f1(x - k / 2)}" y="${f1(py - 2 - k)}" width="${k}" height="${k}" rx="3" fill="${col}"/>`;
+      s += `<path d="M${f1(x - h - 4)},${f1(py)} Q${f1(x)},${f1(py + 16)} ${f1(x + h + 4)},${f1(py)} Z" fill="${WHITE}"/>`;
+    });
+    const zx = mx + WAAGE.zeiger * Math.sin(w), zy = my + WAAGE.zeiger * Math.cos(w);
+    s += `<line x1="${mx}" y1="${my}" x2="${f1(zx)}" y2="${f1(zy)}" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/>`;
+    s += `<line x1="${f1(mx - dx)}" y1="${f1(my + dy)}" x2="${f1(mx + dx)}" y2="${f1(my - dy)}" stroke="${WHITE}" stroke-width="6" stroke-linecap="round"/>`;
+    s += `<circle cx="${mx}" cy="${my}" r="6" fill="${GOLD}"/>`;
+    return svg('0 0 280 196', s);
+  }
+
+  // Dominoreihe mit großer Lücke: drei Steine links, drei rechts.
+  const DOMINO = { boden: 120, breit: 12, hoch: 50, x: [44, 74, 104, 206, 236, 266] };
+  function svgDomino() {
+    let s = `<line x1="10" y1="${DOMINO.boden}" x2="290" y2="${DOMINO.boden}" stroke="${SOFT}" stroke-width="3" stroke-linecap="round"/>`;
+    DOMINO.x.forEach((x) => { s += `<rect x="${x}" y="${DOMINO.boden - DOMINO.hoch - 1.5}" width="${DOMINO.breit}" height="${DOMINO.hoch}" rx="2" fill="${CYAN}"/>`; });
+    s += `<line x1="8" y1="82" x2="32" y2="82" stroke="${GOLD}" stroke-width="5" stroke-linecap="round"/><polygon points="${pts([[40, 82], [29, 74], [29, 90]])}" fill="${GOLD}"/>`;
+    return svg('0 46 300 92', s);
+  }
+
+  // Lineal 0–10 cm, der Stift liegt von 2 bis 7.
+  const LINEAL = { x0: 30, cm: 24, von: 2, bis: 7 };
+  const xCm = (c) => LINEAL.x0 + c * LINEAL.cm;
+  function svgLineal() {
+    const a = xCm(LINEAL.von), b = xCm(LINEAL.bis);
+    let s = `<rect x="16" y="70" width="268" height="44" rx="4" fill="${PAPER}" stroke="#c7c3f5" stroke-width="2"/>`;
+    for (let c = 0; c <= 10; c++) {
+      s += `<line x1="${xCm(c)}" y1="70" x2="${xCm(c)}" y2="86" stroke="${DARK}" stroke-width="2"/>`;
+      if (c < 10) s += `<line x1="${xCm(c + 0.5)}" y1="70" x2="${xCm(c + 0.5)}" y2="79" stroke="${DARK}" stroke-width="1.2"/>`;
+      s += txDark(xCm(c), 105, c, 14);
+    }
+    s += `<line x1="${a}" y1="52" x2="${a}" y2="70" stroke="${WHITE}" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="${b}" y1="52" x2="${b}" y2="70" stroke="${WHITE}" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+    s += `<rect x="${a}" y="30" width="14" height="20" rx="3" fill="${PINK}"/>`;
+    s += `<rect x="${a + 12}" y="30" width="${b - a - 34}" height="20" fill="${GOLD}"/>`;
+    s += `<polygon points="${pts([[b - 22, 30], [b, 40], [b - 22, 50]])}" fill="#fff4dc"/>`;
+    s += `<polygon points="${pts([[b - 7, 36.8], [b, 40], [b - 7, 43.2]])}" fill="${DARK}"/>`;
+    return svg('0 0 300 124', s);
+  }
+
+  // Fahne am Mast: Sie weht nach Osten (rechts).
+  function svgFahne() {
+    let s = `<line x1="14" y1="136" x2="266" y2="136" stroke="${SOFT}" stroke-width="3" stroke-linecap="round"/>`;
+    s += `<line x1="118" y1="136" x2="118" y2="26" stroke="${SOFT}" stroke-width="5" stroke-linecap="round"/><circle cx="118" cy="22" r="6" fill="${GOLD}"/>`;
+    s += `<path d="M 120 32 C 148 20 172 46 206 34 L 206 72 C 172 84 148 58 120 70 Z" fill="${PINK}"/>`;
+    s += tx(50, 160, '← WEST', 15) + tx(230, 160, 'OST →', 15);
+    return svg('0 0 280 170', s);
+  }
+
+  // Wegweiser: zwei Arme in entgegengesetzte Richtungen.
+  const WEGWEISER = { links: ['Bahnhof', 3], rechts: ['Markt', 4] };
+  function svgWegweiser() {
+    let s = `<line x1="16" y1="160" x2="304" y2="160" stroke="${SOFT}" stroke-width="3" stroke-linecap="round"/>`;
+    s += `<line x1="160" y1="160" x2="160" y2="16" stroke="${SOFT}" stroke-width="7" stroke-linecap="round"/>`;
+    s += `<polygon points="${pts([[166, 24], [40, 24], [18, 44], [40, 64], [166, 64]])}" fill="${PAPER}" stroke="#c7c3f5" stroke-width="2"/>`;
+    s += txDark(98, 50, `${WEGWEISER.links[0]} ${WEGWEISER.links[1]} km`, 16);
+    s += `<polygon points="${pts([[154, 78], [280, 78], [302, 98], [280, 118], [154, 118]])}" fill="${PAPER}" stroke="#c7c3f5" stroke-width="2"/>`;
+    s += txDark(220, 104, `${WEGWEISER.rechts[0]} ${WEGWEISER.rechts[1]} km`, 16);
+    return svg('0 0 320 172', s);
+  }
+
+  // Tankanzeige: Halbkreis von „leer“ (links) bis „voll“ (rechts), der Zeiger steht auf ¼.
+  const TANK = { stand: 0.25, liter: 40 };
+  function svgTank() {
+    const cx = 140, cy = 138, r = 84;
+    const pos = (anteil, rad) => { const a = Math.PI * (1 - anteil); return [cx + rad * Math.cos(a), cy - rad * Math.sin(a)]; };
+    let s = `<path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="rgba(255,255,255,.05)" stroke="${SOFT}" stroke-width="4"/>`;
+    [[0, 'leer'], [0.25, '¼'], [0.5, '½'], [0.75, '¾'], [1, 'voll']].forEach(([t, name]) => {
+      const rand = t === 0 || t === 1, [x1, y1] = pos(t, r - 14), [x2, y2] = pos(t, r), [lx, ly] = pos(t, r + 20);
+      s += `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${WHITE}" stroke-width="4" stroke-linecap="round"/>`;
+      s += rand ? tx(t === 0 ? cx - r : cx + r, cy + 24, name, 16) : tx(lx, ly + 7, name, 20);
+    });
+    const [nx, ny] = pos(TANK.stand, r - 24);
+    s += `<line x1="${cx}" y1="${cy}" x2="${f1(nx)}" y2="${f1(ny)}" stroke="${GOLD}" stroke-width="6" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="9" fill="${GOLD}"/>`;
+    return svg('0 0 280 172', s);
+  }
+
+  // Wasserwaage in Nahaufnahme: Die Luftblase sitzt rechts von der Mitte.
+  function svgWasserwaage() {
+    let s = `<rect x="16" y="34" width="248" height="44" rx="6" fill="${GOLD}"/>`;
+    s += `<rect x="16" y="34" width="20" height="44" rx="6" fill="${VIOLET}"/><rect x="244" y="34" width="20" height="44" rx="6" fill="${VIOLET}"/>`;
+    s += `<rect x="92" y="42" width="96" height="28" rx="14" fill="#d9f99d" stroke="${DARK}" stroke-width="2.5"/>`;
+    s += `<line x1="126" y1="43" x2="126" y2="69" stroke="${DARK}" stroke-width="2.5"/><line x1="154" y1="43" x2="154" y2="69" stroke="${DARK}" stroke-width="2.5"/>`;
+    s += `<ellipse cx="166" cy="56" rx="12" ry="9" fill="${PAPER}" stroke="${DARK}" stroke-width="2"/>`;
+    s += tx(40, 104, 'links', 15) + tx(240, 104, 'rechts', 15);
+    return svg('0 0 280 114', s);
+  }
+
+  // Kreisverkehr von oben: ein Auto unten auf der Kreisfahrbahn, ohne erkennbare Front.
+  const KREISEL = { cx: 120, cy: 100, aussen: 78, innen: 40, auto: [120, 159] };
+  function svgKreisel() {
+    const { cx, cy, aussen, innen, auto } = KREISEL, ROAD = '#3b3a63';
+    let s = `<rect x="${cx - 19}" y="0" width="38" height="200" fill="${ROAD}"/><rect x="0" y="${cy - 19}" width="240" height="38" fill="${ROAD}"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="${aussen}" fill="${ROAD}"/><circle cx="${cx}" cy="${cy}" r="${innen}" fill="#34d399"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="${(aussen + innen) / 2}" fill="none" stroke="${SOFT}" stroke-width="1.5" stroke-dasharray="6 7" opacity=".5"/>`;
+    s += `<rect x="${auto[0] - 15}" y="${auto[1] - 9}" width="30" height="18" rx="5" fill="${PINK}" stroke="${WHITE}" stroke-width="2"/>`;
+    return svg('0 0 240 200', s);
+  }
+
+  // Aufzug-Ruftafel: Anzeige „5“, darunter die beiden Rufknöpfe.
+  function svgAufzug() {
+    let s = `<rect x="72" y="8" width="96" height="156" rx="12" fill="#2a2460" stroke="${VIOLET}" stroke-width="3"/>`;
+    s += `<rect x="94" y="20" width="52" height="40" rx="6" fill="${NIGHT}" stroke="${SOFT}" stroke-width="2"/>`;
+    s += `<text x="120" y="50" text-anchor="middle" font-size="28" font-weight="800" fill="${GOLD}" font-family="monospace">5</text>`;
+    s += `<circle cx="120" cy="92" r="21" fill="${PAPER}" stroke="${CYAN}" stroke-width="3"/><polygon points="${pts([[120, 79], [132, 100], [108, 100]])}" fill="${DARK}"/>`;
+    s += `<circle cx="120" cy="138" r="21" fill="${PAPER}" stroke="${CYAN}" stroke-width="3"/><polygon points="${pts([[120, 151], [132, 130], [108, 130]])}" fill="${DARK}"/>`;
+    return svg('0 0 240 172', s);
+  }
+
+  // Für Prüfskripte (Koordinaten gegen die Lösungen rechnen).
+  (typeof window !== 'undefined' ? window : globalThis).H1B_GEOM = { KERZEN, ACHT, WAAGE, DOMINO, LINEAL, xCm, WEGWEISER, TANK, KREISEL };
+
+  QUIZ_ADD([
+    // ===================== Bilder =====================
+    { id: 'h1b-glastuer', fam: 'glastuer-spiegelschrift', cat: 'Bilder', type: 'choice',
+      q: 'Du siehst dieses Schild durch die Scheibe einer Glastür. Was musst du tun, um die Tür zu öffnen?', svg: svgGlastuer(),
+      opts: ['Ziehen', 'Drücken', 'Zur Seite schieben'], a: 0, falle: 'Drücken', r: [1, 1, 1, 0, 0],
+      ex: 'Die Schrift ist spiegelverkehrt, das Schild klebt also auf der anderen Seite. Von dort drückt man – von deiner Seite musst du ziehen.' },
+    { id: 'h1b-kerzen-zuerst', fam: 'was-bleibt-uebrig', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Vier gleiche Kerzen wurden zur selben Zeit angezündet und nacheinander ausgepustet. Welche zuerst?', svg: svgKerzen(),
+      opts: ['A', 'B', 'C', 'D'], a: 1, falle: 'C', r: [1, 1, 1, 0, 0],
+      ex: 'Die zuerst ausgepustete Kerze hat am kürzesten gebrannt, von ihr ist am meisten übrig: Kerze B. Die kurze Kerze C brannte am längsten.' },
+    { id: 'h1b-acht-halbieren', fam: 'acht-durchschneiden', cat: 'Bilder', type: 'choice',
+      q: 'Die 8 wird an der gestrichelten Linie durchgeschnitten. Welche Ziffer zeigt jede der beiden Hälften?', svg: svgAcht(),
+      opts: ['0', '4', '3', '6'], a: 0, falle: '4', r: [0, 1, 1, 0, 0],
+      ex: 'Hier wird nicht gerechnet, sondern geschnitten: Die 8 besteht aus zwei Ringen. Jede Hälfte ist ein Ring, also eine 0 – keine 4.' },
+    { id: 'h1b-waage-kisten', fam: 'waage-klein-schwerer', cat: 'Bilder', type: 'choice',
+      q: 'Die Balkenwaage ist zur Ruhe gekommen. Welche Kiste ist schwerer?', svg: svgWaage(),
+      opts: ['Die kleine Kiste', 'Die große Kiste', 'Beide sind gleich schwer'], a: 0, falle: 'Die große Kiste', r: [0, 1, 1, 0, 0],
+      ex: 'Die schwerere Seite sinkt nach unten – und unten hängt die kleine Kiste. Wären beide gleich schwer, hinge der Balken waagerecht. Die Größe sagt nichts über das Gewicht.' },
+    { id: 'h1b-domino-luecke', fam: 'domino-luecke', cat: 'Bilder', type: 'choice',
+      q: 'Der linke Dominostein wird nach rechts umgestoßen. Fällt dadurch auch der Stein ganz rechts um?', svg: svgDomino(),
+      opts: ['Nein', 'Ja'], a: 0, falle: 'Ja', r: [1, 1, 1, 0, 0],
+      ex: 'Die Lücke in der Mitte ist viel breiter, als ein Stein hoch ist. Der dritte Stein fällt ins Leere, die rechten drei bleiben stehen.' },
+    { id: 'h1b-lineal', fam: 'lineal-nicht-bei-null', cat: 'Bilder', type: 'number',
+      q: 'Das Lineal ist verrutscht. Wie viele Zentimeter ist der Stift lang?', svg: svgLineal(),
+      a: 5, falle: '7', r: [1, 0, 1, 1, 0],
+      ex: 'Der Stift beginnt bei 2 und endet bei 7: 7 − 2 = 5 cm. Die 7 an der Spitze gilt nur, wenn das Ende bei 0 anliegt.' },
+    { id: 'h1b-windfahne', fam: 'fahne-windrichtung', cat: 'Bilder', type: 'choice',
+      q: 'Die Fahne flattert im Wind. Aus welcher Himmelsrichtung kommt der Wind?', svg: svgFahne(),
+      opts: ['Aus Westen', 'Aus Osten', 'Aus Norden', 'Aus Süden'], a: 0, falle: 'Aus Osten', r: [1, 0, 2, 0, 0],
+      ex: 'Die Fahne zeigt nach Osten, dorthin bläst der Wind sie. Er kommt also aus der Gegenrichtung: aus Westen.' },
+    { id: 'h1b-wegweiser', fam: 'wegweiser-gegenrichtung', cat: 'Bilder', type: 'number',
+      q: 'Du stehst an einer geraden Straße vor diesem Wegweiser. Wie viele Kilometer sind es vom Bahnhof zum Markt?', svg: svgWegweiser(),
+      a: 7, falle: '1', r: [1, 0, 1, 1, 0],
+      ex: 'Bahnhof und Markt liegen in entgegengesetzten Richtungen. Der Weg führt an dir vorbei: 3 + 4 = 7 km, nicht 4 − 3.' },
+    { id: 'h1b-tankanzeige', fam: 'tankanzeige-rest', cat: 'Bilder', type: 'choice',
+      q: 'Der Tank fasst 40 Liter. Wie viele Liter passen laut dieser Anzeige jetzt noch hinein?', svg: svgTank(),
+      opts: ['30 Liter', '10 Liter', '20 Liter', '40 Liter'], a: 0, falle: '10 Liter', r: [1, 0, 1, 1, 0],
+      ex: 'Der Zeiger steht auf ¼: Im Tank sind 10 Liter. Gefragt ist, was noch hineinpasst – die fehlenden drei Viertel, also 30 Liter.' },
+    { id: 'h1b-wasserwaage', fam: 'wasserwaage-blase', cat: 'Bilder', type: 'choice',
+      q: 'Diese Wasserwaage liegt auf einem Regalbrett. Welche Seite des Bretts hängt tiefer?', svg: svgWasserwaage(),
+      opts: ['Die linke Seite', 'Die rechte Seite', 'Keine – es ist gerade'], a: 0, falle: 'Die rechte Seite', r: [1, 1, 1, 0, 0],
+      ex: 'Luft steigt nach oben: Die Blase wandert zur höheren Seite. Rechts ist das Brett also höher, die linke Seite hängt tiefer.' },
+    { id: 'h1b-kreisverkehr', fam: 'kreisverkehr-richtung', cat: 'Bilder', type: 'choice',
+      q: 'Ein Kreisverkehr in Deutschland, von oben gesehen. In welche Richtung fährt das pinke Auto vorwärts weiter?', svg: svgKreisel(),
+      opts: ['Nach rechts', 'Nach links'], a: 0, falle: 'Nach links', r: [1, 1, 1, 0, 0],
+      ex: 'Bei Rechtsverkehr umrundet man die Mittelinsel gegen den Uhrzeigersinn. Unten im Bild heißt das: von links nach rechts.' },
+    { id: 'h1b-aufzug-knopf', fam: 'aufzug-rufknopf', cat: 'Bilder', type: 'choice',
+      q: 'Du stehst im 2. Stock und willst in den 4. Der Aufzug steht im 5. Stock. Welcher Rufknopf ist für deine Fahrt gedacht?', svg: svgAufzug(),
+      opts: ['Der Pfeil nach oben', 'Der Pfeil nach unten', 'Beide zugleich'], a: 0, falle: 'Der Pfeil nach unten', r: [1, 0, 2, 0, 0],
+      ex: 'Der Rufknopf sagt, wohin du fahren willst: nach oben. Dass der Aufzug dafür erst herunterkommen muss, spielt keine Rolle.' },
+
+    // ===================== Logik =====================
+    { id: 'h1b-laubhaufen', fam: 'haufen-zusammenkehren', cat: 'Logik', type: 'choice',
+      q: 'Im Garten liegen vorn 4 Laubhaufen und hinten 3. Du kehrst sie alle auf einen Fleck zusammen. Wie viele Laubhaufen liegen dann im Garten?',
+      opts: ['Einer', 'Sieben', 'Zwei', 'Zwölf'], a: 0, falle: 'Sieben', r: [0, 1, 1, 0, 0],
+      ex: 'Alles Laub liegt jetzt auf einem Fleck – das ist ein einziger großer Haufen. 4 + 3 = 7 rechnet nur, wer nicht genau liest.' },
+    { id: 'h1b-aepfel-genommen', fam: 'genommen-statt-uebrig', cat: 'Logik', type: 'choice',
+      q: 'Du hast keinen Apfel, deine Nachbarin hat 6. Du nimmst dir 4 davon. Wie viele Äpfel hast du danach?',
+      opts: ['4', '2', '6', '10'], a: 0, falle: '2', r: [0, 0, 2, 0, 0],
+      ex: 'Gefragt ist, wie viele du hast: die 4, die du dir genommen hast. Die 2 sind das, was der Nachbarin bleibt.' },
+    { id: 'h1b-muenzwurf-deal', fam: 'kopf-ich-zahl-du', cat: 'Logik', type: 'choice',
+      q: 'Tom wirft eine Münze und sagt: „Bei Kopf gewinne ich, bei Zahl verlierst du.“ Wie groß ist deine Chance zu gewinnen?',
+      opts: ['0 %', '50 %', '100 %', '25 %'], a: 0, falle: '50 %', r: [1, 0, 2, 0, 0],
+      ex: 'Bei Kopf gewinnt Tom, bei Zahl verlierst du – also gewinnt wieder Tom. Wie die Münze auch fällt: Du gehst leer aus.' },
+    { id: 'h1b-muenzen-kein-50er', fam: 'eine-ist-keine', cat: 'Logik', type: 'choice',
+      q: 'Ich habe zwei Euro-Cent-Münzen, zusammen sind es 70 Cent. Eine davon ist kein 50-Cent-Stück. Kann das stimmen?',
+      opts: ['Ja, die andere ist der 50er', 'Nein, das ist unmöglich', 'Nur mit einer dritten Münze'], a: 0, falle: 'Nein, das ist unmöglich', r: [1, 1, 1, 0, 0],
+      ex: '70 Cent aus zwei Euro-Cent-Münzen (1, 2, 5, 10, 20 oder 50 Cent) gehen nur als 50 + 20. Die eine ist kein 50er, nämlich das 20-Cent-Stück – die andere ist der 50er.' },
+    { id: 'h1b-rueckspiegel', fam: 'spiegel-seite-bleibt', cat: 'Logik', type: 'choice',
+      q: 'Du fährst Auto. Der Wagen hinter dir blinkt links. Auf welcher Seite siehst du sein Blinklicht in deinem Innenspiegel?',
+      opts: ['Links', 'Rechts'], a: 0, falle: 'Rechts', r: [1, 1, 1, 0, 0],
+      ex: 'Der Wagen hinter dir fährt in dieselbe Richtung wie du – sein Links ist dein Links. Und der Rückspiegel vertauscht die Seiten nicht: Was hinter dir links ist, siehst du auch im Spiegel links.' },
+    { id: 'h1b-gummiring', fam: 'ring-ein-schnitt', cat: 'Logik', type: 'choice',
+      q: 'Du schneidest ein Gummiband – einen geschlossenen Ring – an einer Stelle mit der Schere durch. Wie viele Teile hast du danach?',
+      opts: ['Ein Teil', 'Zwei Teile', 'Drei Teile'], a: 0, falle: 'Zwei Teile', r: [1, 0, 2, 0, 0],
+      ex: 'Ein Ring hat keine Enden. Ein Schnitt öffnet ihn nur: Es bleibt ein einziges, jetzt offenes Band. Zwei Teile gibt es erst nach zwei Schnitten.' },
+    { id: 'h1b-tshirt', fam: 'tshirt-oeffnungen', cat: 'Logik', type: 'number',
+      q: 'Wie viele Öffnungen hat ein gewöhnliches T-Shirt ohne Taschen und ohne Löcher im Stoff?',
+      a: 4, falle: '3', r: [1, 0, 1, 1, 0],
+      ex: 'Eine für den Hals, zwei für die Arme – und die große unten, durch die man hineinschlüpft. Zusammen 4.' },
+    { id: 'h1b-katzen-ecken', fam: 'katzen-in-ecken', cat: 'Logik', type: 'choice',
+      q: 'In jeder der vier Ecken eines Zimmers sitzt eine Katze. Jede Katze sieht drei Katzen. Wie viele Katzen sind im Zimmer?',
+      opts: ['4', '12', '16', '7'], a: 0, falle: '12', r: [0, 1, 1, 0, 0],
+      ex: 'Vier Ecken, vier Katzen. Jede sieht die drei anderen – das sind keine zusätzlichen Tiere. Wer 12 sagt, zählt jede Katze dreimal.' },
+    { id: 'h1b-torte-schnitte', fam: 'torte-durchmesser-schnitte', cat: 'Logik', type: 'choice',
+      q: 'Eine runde Torte wird in 8 gleiche Stücke geteilt. Jeder Schnitt geht gerade durch die ganze Torte und durch ihre Mitte. Wie viele Schnitte sind das?',
+      opts: ['4', '8', '7', '16'], a: 0, falle: '8', r: [1, 0, 2, 0, 0],
+      ex: 'Ein Schnitt quer durch die Mitte trennt auf beiden Seiten und bringt zwei Stücke: 1 Schnitt = 2 Stücke, 4 Schnitte = 8 Stücke.' },
+    { id: 'h1b-brueder-soehne', fam: 'sprecher-mitzaehlen', cat: 'Logik', type: 'choice',
+      q: 'Jonas hat zwei Brüder und eine Schwester, alle von denselben Eltern. Wie viele Söhne haben diese Eltern?',
+      opts: ['3', '2', '4', '1'], a: 0, falle: '2', r: [1, 0, 2, 0, 0],
+      ex: 'Jonas ist selbst ein Sohn: seine zwei Brüder und er, das sind 3 Söhne. Wer 2 sagt, hat Jonas vergessen.' },
+    { id: 'h1b-gluehbirne', fam: 'schraube-ueber-kopf', cat: 'Logik', type: 'choice',
+      q: 'Du schraubst eine Glühbirne in eine Deckenlampe und schaust von unten zu. In welche Richtung drehst du sie hinein?',
+      opts: ['Im Uhrzeigersinn', 'Gegen den Uhrzeigersinn'], a: 0, falle: 'Gegen den Uhrzeigersinn', r: [1, 1, 1, 0, 0],
+      ex: 'Wie bei jeder normalen Schraube: Schaust du in die Richtung, in die sie hineingeht, drehst du im Uhrzeigersinn – auch über Kopf.' },
+    { id: 'h1b-schach-beide', fam: 'nicht-gegeneinander', cat: 'Logik', type: 'choice',
+      q: 'Anna und Ben spielen heute je drei Partien Schach. Beide gewinnen alle drei. Wie geht das?',
+      opts: ['Sie spielen gegen andere', 'Jede Partie endet remis', 'Ben lässt Anna gewinnen', 'Gar nicht'], a: 0, falle: 'Gar nicht', r: [1, 1, 1, 0, 0],
+      ex: 'Nirgends steht, dass die beiden gegeneinander spielen. Jeder gewinnt dreimal gegen jemand anderen.' },
+  ]);
+})();
+
+// ---- show1t.js ----
+// Zeit – Show-Paket 1t (Akt 1, Quote 80–60 %): leichte Fragen zu Uhr, Kalender, Dauer und Alter mit kleinem Dreh.
+// Überwiegend Auswahl, ein Gedanke je Frage, die verlockende Falschantwort steht als Option da (Feld `falle`).
+(function () {
+  const { svg } = (typeof window !== 'undefined' ? window : globalThis).QSVG;
+
+  // ---------- Zeigeruhr mit frei wählbaren Zeigern ----------
+  // Winkel in Grad, im Uhrzeigersinn ab „oben“. `lang`/`kurz` = Richtung des langen bzw. kurzen Zeigers.
+  // `numbers`: Ziffern 1–12; `dot`: Winkel eines Punktes am Rand (markiert die 12 bei Uhren ohne Ziffern).
+  const f1 = (v) => Math.round(v * 10) / 10;
+  function uhr({ lang, kurz, numbers = true, dot = null }) {
+    const px = (r, deg) => f1(100 + r * Math.sin(deg * Math.PI / 180));
+    const py = (r, deg) => f1(100 - r * Math.cos(deg * Math.PI / 180));
+    let s = `<circle class="ln face" cx="100" cy="100" r="86"/>`;
+    for (let i = 0; i < 12; i++) {
+      const d = i * 30, r1 = i % 3 ? 76 : 70;
+      s += `<line class="ln" x1="${px(r1, d)}" y1="${py(r1, d)}" x2="${px(84, d)}" y2="${py(84, d)}"/>`;
+      if (numbers) s += `<text class="tx" x="${px(58, d)}" y="${f1(py(58, d) + 6)}" text-anchor="middle" font-size="16">${i === 0 ? 12 : i}</text>`;
+    }
+    if (dot !== null) s += `<circle class="accent" cx="${px(62, dot)}" cy="${py(62, dot)}" r="6"/>`;
+    s += `<line class="hand" x1="100" y1="100" x2="${px(34, kurz)}" y2="${py(34, kurz)}" stroke-width="8" stroke-linecap="round"/>`;
+    s += `<line class="hand" x1="100" y1="100" x2="${px(46, lang)}" y2="${py(46, lang)}" stroke-width="4" stroke-linecap="round"/>`;
+    s += `<circle class="accent" cx="100" cy="100" r="6"/>`;
+    return svg('0 0 200 200', s);
+  }
+
+  QUIZ_ADD([
+    // ---------- Uhr ----------
+    { id: 'h1t-gegenueber', fam: 'abc-kreis', cat: 'Zeit', type: 'choice',
+      q: 'Welche Zahl steht auf dem Zifferblatt einer Uhr genau gegenüber der 4?',
+      opts: ['10', '8', '9', '2'], a: 0, r: [1, 0, 1, 1, 0],
+      ex: 'Gegenüber liegt die Zahl ein halbes Zifferblatt weiter, also 6 Zahlen: 4 + 6 = 10. Die 8 ist zwar das Doppelte, liegt aber nur 4 Zahlen weiter.' },
+
+    { id: 'h1t-viertelrunde', fam: 'zeiger-strecke-sekunden', cat: 'Zeit', type: 'choice',
+      q: 'Der Stundenzeiger einer Uhr hat sich genau eine Viertelrunde weitergedreht. Wie viel Zeit ist vergangen?',
+      opts: ['3 Stunden', '15 Minuten', '1 Stunde', '6 Stunden'], a: 0, r: [1, 0, 2, 0, 0], falle: '15 Minuten',
+      ex: 'Der Stundenzeiger braucht für eine ganze Runde 12 Stunden, für ein Viertel also 3 Stunden. 15 Minuten wären es beim Minutenzeiger.' },
+
+    { id: 'h1t-glasuhr', fam: 'mirror-clock', cat: 'Zeit', type: 'choice',
+      q: 'Im Schaufenster hängt eine Uhr mit durchsichtigem Zifferblatt. Du siehst sie von hinten. In welche Richtung laufen die Zeiger für dich?',
+      opts: ['Gegen den Uhrzeigersinn', 'Im Uhrzeigersinn'], a: 0, r: [1, 1, 1, 0, 0],
+      ex: 'Von hinten sind links und rechts vertauscht. Was von vorn rechtsherum läuft, dreht sich von hinten gesehen linksherum.' },
+
+    { id: 'h1t-zeigertausch', fam: 'zeiger-vertauscht', cat: 'Zeit', type: 'choice',
+      q: 'Bei dieser Uhr wurden die Zeiger vertauscht: Der lange zeigt die Stunde, der kurze die Minuten. Wie spät ist es?',
+      svg: uhr({ lang: 90, kurz: 0 }),
+      opts: ['Drei Uhr', 'Viertel nach zwölf', 'Viertel nach drei', 'Zwölf Uhr'], a: 0, r: [1, 1, 1, 0, 0],
+      ex: 'Der lange Zeiger steht auf der 3 und zeigt hier die Stunde. Der kurze steht auf der 12: null Minuten. Also genau drei Uhr, nicht Viertel nach zwölf.' },
+
+    { id: 'h1t-kopfueber', fam: 'zeigeruhr-kopfueber', cat: 'Zeit', type: 'choice',
+      q: 'Diese Uhr ohne Ziffern hängt kopfüber, der Punkt markiert die 12. Wie spät ist es?',
+      svg: uhr({ lang: 180, kurz: 300, numbers: false, dot: 180 }),
+      opts: ['4 Uhr', '10 Uhr', 'Halb elf', 'Halb fünf'], a: 0, r: [1, 1, 1, 0, 0],
+      ex: 'Der lange Zeiger zeigt auf den Punkt, also auf die 12: volle Stunde. Der kurze steht vom Punkt aus vier Striche weiter im Uhrzeigersinn: 4 Uhr.' },
+
+    { id: 'h1t-tagesviertel', fam: 'tag-viertel-vorbei', cat: 'Zeit', type: 'choice',
+      q: 'Ein Tag beginnt um Mitternacht. Um wie viel Uhr ist genau ein Viertel dieses Tages vorbei?',
+      opts: ['Um 6 Uhr', 'Um 3 Uhr', 'Um 8 Uhr', 'Um 0:15 Uhr'], a: 0, r: [1, 0, 1, 1, 0],
+      ex: 'Ein Tag hat 24 Stunden, ein Viertel davon sind 6 Stunden – also 6 Uhr morgens. Um 3 Uhr ist erst ein Viertel des Zifferblatts geschafft.' },
+
+    // ---------- Dauer ----------
+    { id: 'h1t-frist-24-uhr', fam: 'vierundzwanzig-uhr', cat: 'Zeit', type: 'choice',
+      q: 'Ein Gutschein gilt bis Freitag, 24:00 Uhr. Welche Angabe meint genau denselben Zeitpunkt?',
+      opts: ['Samstag, 0:00 Uhr', 'Freitag, 0:00 Uhr', 'Freitag, 12:00 Uhr', 'Samstag, 12:00 Uhr'], a: 0, r: [1, 0, 2, 0, 0], falle: 'Freitag, 0:00 Uhr',
+      ex: 'Freitag, 24:00 Uhr ist das Ende des Freitags – derselbe Augenblick wie Samstag, 0:00 Uhr. Freitag, 0:00 Uhr ist dagegen der Anfang des Freitags, 24 Stunden früher.' },
+
+    { id: 'h1t-stundenzettel', fam: 'dezimalstunden', cat: 'Zeit', type: 'choice',
+      q: 'Auf einem Stundenzettel stehen 7,25 Stunden. Wie lange wurde gearbeitet?',
+      opts: ['7 Std. 15 Min.', '7 Std. 25 Min.', '7 Std. 45 Min.'], a: 0, r: [1, 0, 2, 0, 0], falle: '7 Std. 25 Min.',
+      ex: '0,25 Stunden sind eine Viertelstunde, also 15 Minuten. Hinter dem Komma stehen Bruchteile einer Stunde, keine Minuten.' },
+
+    { id: 'h1t-faehre', fam: 'gleiche-dauer-andere-einheit', cat: 'Zeit', type: 'choice',
+      q: 'Eine Fähre braucht für die Hinfahrt eine Stunde und 20 Minuten, für die Rückfahrt 80 Minuten. Welche Fahrt dauert länger?',
+      opts: ['Beide dauern gleich lang', 'Die Hinfahrt', 'Die Rückfahrt'], a: 0, r: [1, 0, 1, 1, 0],
+      ex: 'Eine Stunde und 20 Minuten sind 60 + 20 = 80 Minuten. Beide Fahrten dauern gleich lang, nur die Angabe sieht anders aus.' },
+
+    { id: 'h1t-winternacht', fam: 'nacht-statt-tag', cat: 'Zeit', type: 'choice',
+      q: 'Im Winter geht die Sonne um 8 Uhr auf und um 16 Uhr unter, jeden Tag gleich. Wie lange dauert es vom Untergang bis zum nächsten Aufgang?',
+      opts: ['16 Stunden', '8 Stunden', '12 Stunden', '24 Stunden'], a: 0, r: [1, 0, 1, 1, 0],
+      ex: 'Von 16 Uhr bis 8 Uhr am nächsten Morgen vergehen 8 + 8 = 16 Stunden. Die 8 Stunden zwischen Auf- und Untergang sind der helle Tag.' },
+
+    { id: 'h1t-zuendschnur', fam: 'beide-enden-anzuenden', cat: 'Zeit', type: 'number',
+      q: 'Eine Zündschnur brennt gleichmäßig in 60 Sekunden ab. Du zündest sie an beiden Enden zugleich an. Nach wie vielen Sekunden ist sie abgebrannt?',
+      a: 30, r: [1, 1, 0, 0, 0],
+      ex: 'Die beiden Flammen laufen aufeinander zu und treffen sich in der Mitte. Jede brennt nur die halbe Schnur ab: 30 Sekunden.' },
+
+    { id: 'h1t-mitternacht', fam: 'mitternacht-zaehlen', cat: 'Zeit', type: 'number',
+      q: 'Ein Festival dauert von Freitag, 18 Uhr, bis Sonntag, 18 Uhr – genau 48 Stunden. Wie oft wird es in dieser Zeit Mitternacht?',
+      a: 2, r: [1, 0, 1, 0, 0], falle: '3',
+      ex: 'Mitternacht ist nur von Freitag auf Samstag und von Samstag auf Sonntag. Drei Wochentage, aber nur zwei Nächte dazwischen.' },
+
+    // ---------- Kalender ----------
+    { id: 'h1t-wochenmitte', fam: 'monat-mitte', cat: 'Zeit', type: 'choice',
+      q: 'Eine Woche läuft von Montag bis Sonntag. Welcher Tag liegt genau in der Mitte, mit gleich vielen Tagen davor und danach?',
+      opts: ['Donnerstag', 'Mittwoch', 'Freitag'], a: 0, r: [1, 0, 2, 0, 0], falle: 'Mittwoch',
+      ex: 'Drei Tage davor (Montag bis Mittwoch), drei danach (Freitag bis Sonntag): In der Mitte liegt der Donnerstag – trotz des Namens Mittwoch.' },
+
+    { id: 'h1t-zwei-wochen', fam: 'alle-zwei-wochen-oder-monat', cat: 'Zeit', type: 'choice',
+      q: 'Was kommt in einem Jahr öfter vor: ein Termin alle zwei Wochen oder ein Termin zweimal im Monat?',
+      opts: ['Alle zwei Wochen', 'Zweimal im Monat', 'Beides gleich oft'], a: 0, r: [1, 0, 2, 1, 0], falle: 'Beides gleich oft',
+      ex: 'Zweimal im Monat sind 24 Termine im Jahr. Alle zwei Wochen sind es bei 52 Wochen mindestens 26, denn fast jeder Monat ist länger als vier Wochen.' },
+
+    { id: 'h1t-dritter-mittwoch', fam: 'dritter-wochentag', cat: 'Zeit', type: 'number',
+      q: 'Der 1. eines Monats ist ein Mittwoch. Auf welches Datum fällt der dritte Mittwoch dieses Monats?',
+      a: 15, r: [1, 0, 1, 1, 0], falle: '22',
+      ex: 'Der 1. ist schon der erste Mittwoch. Dann folgen der 8. und der 15. – nicht der 22., denn zum 1. kommen nur zwei Wochen dazu, nicht drei.' },
+
+    { id: 'h1t-geburtstag-vorbei', fam: 'geburtstag-gerade-vorbei', cat: 'Zeit', type: 'number',
+      q: 'Lisas Geburtstag am 5. Mai war vor 3 Tagen. In wie vielen Tagen hat sie wieder Geburtstag? (Dazwischen liegt kein 29. Februar.)',
+      a: 362, r: [1, 0, 1, 1, 0],
+      ex: 'Von Geburtstag zu Geburtstag sind es ohne Schalttag 365 Tage. Drei davon sind schon vorbei, es bleiben 365 − 3 = 362 Tage.' },
+
+    // ---------- Alter ----------
+    { id: 'h1t-bruder', fam: 'noch-nicht-geboren', cat: 'Zeit', type: 'choice',
+      q: 'Eva ist heute 40 Jahre alt, ihr Bruder Jan ist 37. Wie alt war Jan an Evas zweitem Geburtstag?',
+      opts: ['Noch nicht geboren', '1 Jahr', '5 Jahre', '3 Jahre'], a: 0, r: [1, 0, 1, 1, 0],
+      ex: 'Jan ist rund drei Jahre jünger als Eva, in jedem Fall mehr als zwei. An ihrem zweiten Geburtstag war er also noch gar nicht auf der Welt.' },
+
+
+    { id: 'h1t-tausend-wochen', fam: 'tausend-wochen', cat: 'Zeit', type: 'choice',
+      q: 'Jemand ist genau 1000 Wochen alt. Wie alt ist er ungefähr in Jahren?',
+      opts: ['Etwa 19 Jahre', 'Etwa 9 Jahre', 'Etwa 29 Jahre', 'Etwa 39 Jahre'], a: 0, r: [1, 0, 1, 1, 0],
+      ex: 'Ein Jahr hat gut 52 Wochen. 1000 : 52 ergibt rund 19 – tausend Wochen klingen nach mehr, sind aber nur gut 19 Jahre.' },
+
+    { id: 'h1t-lebensjahr', fam: 'lebensjahr', cat: 'Zeit', type: 'number',
+      q: 'Herr Brandt ist 49 Jahre alt. In welchem Lebensjahr steht er? (Nur die Zahl.)',
+      a: 50, r: [1, 0, 2, 0, 0], falle: '49',
+      ex: 'Das erste Lebensjahr läuft von der Geburt bis zum 1. Geburtstag. Wer 49 ist, hat 49 Lebensjahre vollendet und steht im 50.' },
+
+    { id: 'h1t-vor-in-zwanzig', fam: 'vor-und-in-jahren', cat: 'Zeit', type: 'number',
+      q: 'Vor 20 Jahren war Frau Roth 20 Jahre alt. Wie alt ist sie in 20 Jahren?',
+      a: 60, r: [1, 0, 2, 0, 0], falle: '40',
+      ex: 'Heute ist sie 20 + 20 = 40 Jahre alt, in 20 Jahren also 60. Zwischen „vor 20 Jahren“ und „in 20 Jahren“ liegen 40 Jahre, nicht 20.' },
+
+    { id: 'h1t-verschlafen', fam: 'drittel-verschlafen', cat: 'Zeit', type: 'number',
+      q: 'Angenommen, jemand schläft sein Leben lang jeden Tag genau 8 Stunden. Wie viele Jahre hat er an seinem 60. Geburtstag verschlafen?',
+      a: 20, r: [1, 1, 0, 1, 0],
+      ex: '8 von 24 Stunden sind ein Drittel jedes Tages – und damit ein Drittel des Lebens: 60 : 3 = 20 Jahre.' },
+  ]);
+})();
+
+// ---- show1z.js ----
+(function () {
+  // Paket show1z – Abend-Show, Akt 1 (Quote 80–60 %), Kategorie Zahlen:
+  // leichte Zahlenfragen mit echtem Dreh – Alltag, Geld, Mengen, Größenordnung, Schätzfalle.
+  // Ein Gedanke je Frage, keine Rechenketten; überwiegend Auswahl mit der Falle als Option.
+  const { svg } = (typeof window !== 'undefined' ? window : globalThis).QSVG;
+
+  // ---------- Hilfen ----------
+  const T = (x, y, t, size = 13, anchor = 'middle') => `<text class="tx" x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="700">${t}</text>`;
+
+  // Balkendiagramm mit abgeschnittener Achse: Grundlinie = 500 €, A = 510 €, B = 520 €.
+  // Der Balken von B ist doppelt so hoch wie der von A, der Preis aber nur 10 € höher.
+  function achse() {
+    const x0 = 66, yBase = 140, step = 50; // 10 € entsprechen 50 Einheiten
+    const y = v => yBase - (v - 500) / 10 * step;
+    let s = '';
+    for (const v of [510, 520]) s += `<line class="ln" x1="${x0}" y1="${y(v)}" x2="246" y2="${y(v)}" opacity="0.3" style="stroke-width:1.5" stroke-dasharray="4 5"/>`;
+    s += `<rect class="shape c2" x="96" y="${y(510)}" width="52" height="${yBase - y(510)}"/>`;
+    s += `<rect class="shape c1" x="176" y="${y(520)}" width="52" height="${yBase - y(520)}"/>`;
+    s += `<path class="ln" d="M${x0} 22 V${yBase} H246"/>`;
+    for (const v of [500, 510, 520]) s += `<line class="ln" x1="${x0 - 5}" y1="${y(v)}" x2="${x0}" y2="${y(v)}"/>` + T(x0 - 9, y(v) + 5, v + ' €', 13, 'end');
+    s += T(122, 160, 'Laden A') + T(202, 160, 'Laden B');
+    return svg('0 0 260 170', s);
+  }
+
+  QUIZ_ADD([
+    // ===== Geld im Alltag =====
+    { id: 'h1z-trinkgeld', fam: 'trinkgeld-aufrunden-ansage', cat: 'Zahlen', type: 'choice',
+      q: 'Zwei Kaffee zu je 3,60 €. Du gibst einen 10-€-Schein und sagst: „Machen Sie 8 Euro.“ Wie viel Wechselgeld bekommst du?',
+      opts: ['2,00 €', '2,80 €', '0,80 €', '8,00 €'], a: 0, r: [1, 0, 1, 1, 0],
+      ex: '„Machen Sie 8 Euro“ heißt: Du zahlst 8 € samt Trinkgeld, von 10 € kommen 2 € zurück. 2,80 € wären es ohne Trinkgeld.' },
+    { id: 'h1z-prozent-tausch', fam: 'prozent-vertauschbar', cat: 'Zahlen', type: 'choice',
+      q: 'Was ist mehr Geld: 20 % von 50 € oder 50 % von 20 €?',
+      opts: ['Beides gleich viel', '20 % von 50 €', '50 % von 20 €'], a: 0, r: [1, 1, 0, 1, 0],
+      ex: 'Beides sind 10 €: ein Fünftel von 50 € und die Hälfte von 20 €. Prozentsatz und Betrag darf man immer tauschen.' },
+    { id: 'h1z-gehalt-prozent', fam: 'prozent-oder-festbetrag', cat: 'Zahlen', type: 'choice',
+      q: 'Du verdienst 3000 € im Monat und darfst wählen: 3 % mehr Gehalt oder 100 € mehr. Was bringt dir im Monat mehr Geld?',
+      opts: ['100 € mehr', '3 % mehr', 'Beides gleich viel'], a: 0, r: [1, 0, 1, 1, 0],
+      ex: '3 % von 3000 € sind nur 90 €. Die festen 100 € bringen also 10 € mehr im Monat.' },
+    { id: 'h1z-zweite-hose', fam: 'zweites-zum-halben-preis', cat: 'Zahlen', type: 'choice',
+      q: 'Angebot: Wer zwei Hosen kauft, bekommt die zweite zum halben Preis. Beide kosten sonst gleich viel. Wie viel Rabatt ist das auf den ganzen Einkauf?',
+      opts: ['25 %', '50 %', '33 %', '75 %'], a: 0, falle: '50 %', r: [1, 0, 2, 1, 0],
+      ex: 'Du zahlst anderthalb statt zwei Hosen, sparst also eine halbe von zweien: ein Viertel. Die 50 % gelten nur für die zweite Hose.' },
+    { id: 'h1z-zweihundert-prozent', fam: 'um-200-prozent', cat: 'Zahlen', type: 'choice',
+      q: 'Das Tagesticket im Parkhaus kostete früher 10 €. Jetzt ist es um 200 % teurer geworden. Was kostet es heute?',
+      opts: ['30 €', '20 €', '12 €', '200 €'], a: 0, falle: '20 €', r: [1, 0, 2, 1, 0],
+      ex: '200 % von 10 € sind 20 € – und die kommen zum alten Preis dazu: 30 €. Bei 20 € wäre es nur um 100 % teurer geworden.' },
+    { id: 'h1z-broetchen-auto', fam: 'prozentual-klein-gegen-gross', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Brötchen kostet 60 statt 50 Cent. Ein Auto kostet 30.500 statt 30.000 €. Welcher Preis ist prozentual stärker gestiegen?',
+      opts: ['Der des Brötchens', 'Der des Autos', 'Beide gleich stark'], a: 0, r: [1, 1, 0, 1, 0],
+      ex: 'Das Brötchen wird um ein Fünftel teurer (20 %), das Auto um ein Sechzigstel (unter 2 %). Es zählt der Aufschlag im Verhältnis zum alten Preis.' },
+    { id: 'h1z-kaffee-jahr', fam: 'taeglich-aufs-jahr', cat: 'Zahlen', type: 'choice',
+      q: 'Jeden Tag ein Kaffee zum Mitnehmen für 5 €. Wie viel Geld gibst du dafür in einem ganzen Jahr aus?',
+      opts: ['Rund 1.800 €', 'Rund 500 €', 'Rund 180 €', 'Rund 5.000 €'], a: 0, r: [1, 0, 1, 1, 0],
+      ex: '365 Tage × 5 € sind 1825 €. Kleine tägliche Beträge unterschätzt man leicht – 5 € am Tag sind schon rund 150 € im Monat.' },
+    { id: 'h1z-chefgehalt', fam: 'durchschnitt-ausreisser', cat: 'Zahlen', type: 'choice',
+      q: 'In einer Firma verdienen neun Angestellte je 3000 € im Monat, die Chefin 30.000 €. Wie viele der zehn verdienen weniger als den Durchschnitt?',
+      opts: ['Neun', 'Fünf', 'Einer', 'Keiner'], a: 0, r: [1, 1, 1, 0, 0],
+      ex: 'Das Chefgehalt zieht den Durchschnitt auf 5700 € hoch – alle neun Angestellten liegen darunter. Durchschnitt heißt nicht Mitte.' },
+
+    // ===== Größenordnung =====
+    { id: 'h1z-cent-verdoppeln', fam: 'verdoppeln-schlaegt-million', cat: 'Zahlen', type: 'choice',
+      q: 'Was ist mehr Geld: 1 Million € sofort – oder 30 Tage lang jeden Tag doppelt so viel wie am Vortag, angefangen mit 1 Cent am ersten Tag?',
+      opts: ['Das Verdoppeln', 'Die Million', 'Beides etwa gleich'], a: 0, falle: 'Die Million', r: [1, 0, 2, 0, 0],
+      ex: 'Verdoppeln wächst rasend schnell: Allein am 30. Tag gibt es über 5 Millionen €, insgesamt sind es mehr als 10 Millionen €.' },
+    { id: 'h1z-cent-millionaer', fam: 'cent-millionaer', cat: 'Zahlen', type: 'choice',
+      q: 'Ein „Cent-Millionär“ besitzt genau eine Million Cent. Wie viel Geld ist das in Euro?',
+      opts: ['10.000 €', '100.000 €', '1.000 €', '1 Million €'], a: 0, r: [1, 0, 1, 1, 0],
+      ex: '100 Cent sind 1 €, es fallen also nur zwei Nullen weg: 1.000.000 Cent = 10.000 €.' },
+    { id: 'h1z-geldstapel', fam: 'million-als-stapel', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Bündel aus 100 Geldscheinen ist etwa 1 cm dick. Wie hoch ist ein Stapel aus 100-€-Scheinen im Wert von 1 Million €?',
+      opts: ['Etwa 1 Meter', 'Etwa 10 Meter', 'Etwa 10 Zentimeter', 'Etwa 100 Meter'], a: 0, r: [2, 0, 1, 1, 0],
+      ex: '1 Million € sind 10.000 Hunderter, also 100 Bündel zu je 1 cm – zusammen nur etwa 1 Meter.' },
+    { id: 'h1z-milliarde-sekunden', fam: 'million-milliarde-sekunden', cat: 'Zahlen', type: 'choice',
+      q: 'Eine Million Sekunden sind knapp 12 Tage. Wie lange dauert ungefähr eine Milliarde Sekunden?',
+      opts: ['Rund 32 Jahre', 'Rund 3 Jahre', 'Rund 4 Monate', 'Rund 320 Jahre'], a: 0, r: [2, 0, 1, 1, 0],
+      ex: 'Genauer sind eine Million Sekunden etwa 11,6 Tage (1.000.000 : 86.400). Eine Milliarde ist tausendmal so viel: rund 11.600 Tage. Geteilt durch 365 Tage im Jahr sind das knapp 32 Jahre.' },
+    { id: 'h1z-herzschlag', fam: 'herzschlaege-pro-tag', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Herz schlägt in Ruhe etwa 70-mal pro Minute. Wie oft schlägt es dann ungefähr an einem ganzen Tag?',
+      opts: ['Rund 100.000-mal', 'Rund 10.000-mal', 'Rund 1 Million Mal', 'Rund 4.000-mal'], a: 0, r: [2, 0, 1, 1, 0],
+      ex: 'Ein Tag hat 24 × 60 = 1440 Minuten, und 70 × 1440 sind rund 100.000. Rund 4.000 Schläge sind es schon in einer Stunde.' },
+    { id: 'h1z-jeder-dritte', fam: 'anteil-sprechweisen', cat: 'Zahlen', type: 'choice',
+      q: 'Vier Umfragen mit jeweils gleich vielen Befragten. Bei welchem Ergebnis haben die meisten Leute Ja gesagt?',
+      opts: ['Jeder Dritte', '30 Prozent', 'Ein Viertel', 'Jeder Fünfte'], a: 0, r: [1, 0, 1, 1, 0],
+      ex: 'Jeder Dritte sind gut 33 % – mehr als 30 %, ein Viertel (25 %) und jeder Fünfte (20 %). Die größte Zahl ist nicht der größte Anteil.' },
+    { id: 'h1z-fahrradschloss', fam: 'zahlenschloss-codes', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Fahrradschloss hat drei Zahlenrädchen, jedes mit den Ziffern 0 bis 9. Wie viele verschiedene Codes lassen sich einstellen?',
+      opts: ['1000', '999', '900', '30'], a: 0, r: [1, 1, 1, 0, 0],
+      ex: 'Möglich sind alle Codes von 000 bis 999 – das sind 1000, weil 000 mitzählt. 30 wären nur 10 + 10 + 10.' },
+    { id: 'h1z-achse', fam: 'abgeschnittene-achse', cat: 'Zahlen', type: 'choice',
+      q: 'Derselbe Fernseher in zwei Läden. Wie viel teurer ist er laut Diagramm in Laden B als in Laden A?',
+      svg: achse(),
+      opts: ['10 € teurer', 'Doppelt so teuer', '20 € teurer', '50 % teurer'], a: 0, r: [1, 1, 1, 0, 0],
+      ex: 'Die Achse beginnt erst bei 500 €: A kostet 510 €, B 520 € – nur 10 € mehr. Doppelt so hoch ist bloß der Balken, nicht der Preis.' },
+
+    // ===== Mengen =====
+    { id: 'h1z-schorle', fam: 'schorle-auffuellen', cat: 'Zahlen', type: 'choice',
+      q: 'Dein volles Glas Apfelschorle ist halb Saft, halb Wasser. Du trinkst es halb leer und füllst es mit Wasser wieder auf. Wie viel vom Glas ist jetzt Saft?',
+      opts: ['Ein Viertel', 'Die Hälfte', 'Ein Drittel', 'Ein Achtel'], a: 0, r: [1, 1, 1, 0, 0],
+      ex: 'Im halb vollen Glas ist die Hälfte Saft – das ist ein Viertel des ganzen Glases. Beim Auffüllen kommt nur Wasser dazu.' },
+    { id: 'h1z-butter-achtel', fam: 'achtel-kilo-butter', cat: 'Zahlen', type: 'choice',
+      q: 'Im Rezept steht: ein Achtel Kilo Butter. Ein Stück Butter wiegt 250 g. Wie viel von dem Stück brauchst du?',
+      opts: ['Die Hälfte', 'Ein Achtel', 'Ein Viertel', 'Das ganze Stück'], a: 0, r: [1, 1, 0, 1, 0],
+      ex: 'Ein Achtel Kilo sind 125 g – genau die Hälfte von 250 g. Das Achtel bezieht sich auf das Kilo, nicht auf das Stück.' },
+    { id: 'h1z-kneipenrunde', fam: 'runde-fuer-alle', cat: 'Zahlen', type: 'number',
+      q: 'Fünf Freunde sitzen in der Kneipe. Jeder von ihnen gibt genau eine Runde für alle fünf aus. Wie viele Getränke werden insgesamt bestellt?',
+      a: 25, falle: '20', r: [1, 0, 1, 1, 0],
+      ex: 'Jede Runde hat 5 Getränke – wer sie ausgibt, trinkt selbst mit. 5 Runden × 5 Getränke = 25.' },
+    { id: 'h1z-socken', fam: 'dozen', cat: 'Zahlen', type: 'number',
+      q: 'Im Angebot: ein halbes Dutzend Paar Socken. Wie viele einzelne Socken sind das?',
+      a: 12, falle: '6', r: [1, 0, 1, 1, 0],
+      ex: 'Ein halbes Dutzend sind 6 – hier aber 6 Paar. Jedes Paar hat zwei Socken, also 12 Stück: wieder ein ganzes Dutzend.' },
+    { id: 'h1z-buchblaetter', fam: 'seiten-und-blaetter', cat: 'Zahlen', type: 'number',
+      q: 'Ein Buch hat 300 durchnummerierte Seiten. Jedes Blatt ist vorn und hinten bedruckt, leere Seiten gibt es nicht. Aus wie vielen Blättern besteht es?',
+      a: 150, falle: '300', r: [1, 0, 2, 0, 0],
+      ex: 'Jedes Blatt hat eine Vorder- und eine Rückseite, trägt also zwei Seiten: 300 Seiten stehen auf 150 Blättern.' },
+    { id: 'h1z-fliesen', fam: 'fliesen-pro-quadratmeter', cat: 'Zahlen', type: 'number',
+      q: 'Eine quadratische Fliese ist 10 cm lang und 10 cm breit. Wie viele davon brauchst du – ohne Fugen – für genau einen Quadratmeter?',
+      a: 100, falle: '10', r: [1, 0, 1, 1, 0],
+      ex: 'Auf einen Meter passen 10 Fliesen nebeneinander – und davon braucht es 10 Reihen: 10 × 10 = 100 Fliesen.' },
+    { id: 'h1z-halbe-million', fam: 'nullen-halbe-million', cat: 'Zahlen', type: 'number',
+      q: 'Schreibe „eine halbe Million“ als Zahl in Ziffern. Wie viele Nullen hat sie?',
+      a: 5, falle: '6', r: [1, 0, 2, 0, 0],
+      ex: 'Eine halbe Million ist 500.000 – fünf Nullen. Sechs Nullen hat erst die ganze Million.' },
+
+    // ===== Schätzfallen =====
+    { id: 'h1z-preis-mitte', fam: 'uhrzeit-mitte', cat: 'Zahlen', type: 'number',
+      q: 'Auf dem Basar bietest du 10 €, der Händler verlangt 100 €. Ihr trefft euch genau in der Mitte. Wie viele Euro zahlst du?',
+      a: 55, falle: '50', r: [1, 0, 1, 1, 0],
+      ex: 'Die Mitte zwischen 10 und 100 ist 55 – von deinem Gebot und von der Forderung des Händlers je 45 € entfernt. 50 wäre die Mitte zwischen 0 und 100.' },
+    { id: 'h1z-tageskarte', fam: 'tageskarte-ab-wann', cat: 'Zahlen', type: 'number',
+      q: 'Eine Einzelfahrt mit dem Bus kostet 3 €, die Tageskarte 8 €. Ab wie vielen Fahrten am selben Tag ist die Tageskarte günstiger als lauter Einzelfahrten?',
+      a: 3, falle: '2', r: [1, 0, 1, 1, 0],
+      ex: 'Zwei Einzelfahrten kosten 6 € und sind noch billiger als die Tageskarte. Erst drei Fahrten kosten 9 € – mehr als 8 €.' },
+    { id: 'h1z-halbes-prozent', fam: 'halbes-prozent', cat: 'Zahlen', type: 'number',
+      q: 'Für eine Überweisung von 200 € verlangt die Bank ein halbes Prozent Gebühr. Wie viele Euro Gebühr sind das?',
+      a: 1, falle: '100', r: [1, 0, 1, 1, 0],
+      ex: '1 % von 200 € sind 2 €, ein halbes Prozent also 1 €. 100 € wären die Hälfte des Betrags – das sind 50 %.' },
+  ]);
+})();
+
+// ---- show2bs.js ----
+// Show-Paket 2bs (Präfix h2b-): Akt 2 (Quote 55–35 %), Bilder und Sprache.
+// Bilder: Drehen, Spiegeln, Ansichten, Mechanik – ein Gedanke mit Falle, kein Zählbild.
+// Sprache: Wortspiele mit Dreh, Doppelbedeutung, versteckte Wörter – keine Rechtschreibung, keine Wortbrücken.
+// Die verlockende Falschantwort steht im Feld `falle` (Auswahl: Text der Option).
+(function () {
+  const { svg, seq } = (typeof window !== 'undefined' ? window : globalThis).QSVG;
+
+  // ---------- Bausteine ----------
+  const PINK = '#ff7ab6', CYAN = '#22d3ee', GOLD = '#ffc940', WHITE = '#f3f4ff', VIOLET = '#a78bfa', DARK = '#1a1240',
+    SOFT = '#b9bde8', CYANF = 'rgba(34,211,238,.18)', GEAR = '#c4b5fd', GEARLN = '#8b5cf6';
+  const f1 = (v) => Math.round(v * 10) / 10;
+  const pts = (arr) => arr.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' ');
+  const tx = (x, y, t, size = 16, extra = '') => `<text class="tx" x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${size}" font-weight="700"${extra ? ' ' + extra : ''}>${t}</text>`;
+  const ttx = (x, y, t, size, fill) => `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${size}" font-weight="800" fill="${fill}" style="font-family: Arial, Helvetica, sans-serif">${t}</text>`;
+  const poly = (arr, extra) => `<polygon points="${pts(arr)}" ${extra}/>`;
+  const line = (x1, y1, x2, y2, extra) => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" ${extra}/>`;
+  const rect = (x, y, w, h, extra) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" ${extra}/>`;
+  const circ = (cx, cy, r, extra) => `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" ${extra}/>`;
+  const DASH = `stroke="${GOLD}" stroke-width="3" stroke-dasharray="8 6" stroke-linecap="round"`;
+  const arrowDefs = (col = GOLD, id = 'h2bah') => `<defs><marker id="${id}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${col}"/></marker></defs>`;
+  const arrow = (d, col = GOLD, id = 'h2bah', w = 3.5) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" marker-end="url(#${id})"/>`;
+  // Kreisbogen um (cx, cy) von Winkel a0 nach a1 (Grad, 0 = oben, im Uhrzeigersinn gezählt), mit Pfeilspitze am Ende
+  const arcArrow = (cx, cy, r, a0, a1, col = GOLD, id = 'h2bah', w = 3.5) => {
+    const p = (a) => [cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180)];
+    const [x0, y0] = p(a0), [x1, y1] = p(a1);
+    const big = Math.abs(a1 - a0) > 180 ? 1 : 0, sweep = a1 > a0 ? 1 : 0;
+    return arrow(`M ${f1(x0)} ${f1(y0)} A ${r} ${r} 0 ${big} ${sweep} ${f1(x1)} ${f1(y1)}`, col, id, w);
+  };
+
+  // ================= Bilder =================
+
+  // Karussell von oben: ein Sitz innen (pink), einer außen (gold) auf derselben Scheibe
+  function svgKarussell() {
+    let s = arrowDefs();
+    s += circ(110, 104, 78, `fill="${CYANF}" stroke="${CYAN}" stroke-width="3"`);
+    s += line(110, 104, 110, 26, `stroke="${SOFT}" stroke-width="3"`);
+    s += circ(110, 104, 7, `fill="${WHITE}"`);
+    s += circ(110, 76, 11, `fill="${PINK}"`) + circ(110, 40, 11, `fill="${GOLD}"`);
+    s += tx(148, 81, 'innen', 13) + tx(150, 45, 'außen', 13);
+    s += arcArrow(110, 104, 92, 28, 74);
+    return svg('0 0 220 196', s);
+  }
+
+  // Zwei Arme liegen an einem Drehpunkt zwischen ihnen an, nicht gekreuzt (wie eine Wäscheklammer): links wird gedrückt
+  function svgKlammer() {
+    let s = arrowDefs();
+    s += circ(121, 90, 18, `fill="${GEAR}" stroke="${GEARLN}" stroke-width="3"`) + circ(121, 90, 4, `fill="${DARK}"`);
+    s += line(28, 48, 214, 86, `stroke="${CYAN}" stroke-width="9" stroke-linecap="round"`);
+    s += line(28, 132, 214, 94, `stroke="${CYAN}" stroke-width="9" stroke-linecap="round"`);
+    s += arrow('M 40 12 L 40 36') + arrow('M 40 168 L 40 144');
+    s += tx(121, 140, 'Drehpunkt', 13);
+    s += ttx(236, 98, '?', 24, GOLD);
+    return svg('0 0 250 180', s);
+  }
+
+  // Dreieckiger Wimpel an einer Stange, Grundseite an der Stange
+  function svgWimpel() {
+    let s = arrowDefs();
+    s += line(80, 12, 80, 178, `stroke="${WHITE}" stroke-width="5" stroke-linecap="round"`);
+    s += poly([[80, 40], [80, 120], [160, 80]], `fill="${PINK}"`);
+    s += arrow('M 52 150 A 28 9 0 1 0 108 150');
+    return svg('0 0 220 190', s);
+  }
+
+  // Riesenrad: pinker Pfeil fest auf dem Rad, Gondel mit gelbem Fähnchen hängt frei ganz unten
+  function svgRiesenrad() {
+    const cx = 120, cy = 90, R = 66;
+    let s = arrowDefs() + arrowDefs(PINK, 'h2bahp');
+    s += circ(cx, cy, R, `fill="${CYANF}" stroke="${CYAN}" stroke-width="4"`);
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      s += line(cx, cy, cx + R * Math.sin(a), cy - R * Math.cos(a), `stroke="${SOFT}" stroke-width="2"`);
+    }
+    s += circ(cx, cy, 7, `fill="${WHITE}"`);
+    // Pfeil fest auf dem Rad
+    s += arrow('M 152 128 L 152 100', PINK, 'h2bahp', 5);
+    // Gondel: Aufhängung am Radrand, frei pendelnd
+    s += circ(cx, cy + R, 4, `fill="${WHITE}"`);
+    s += line(cx, cy + R, cx, cy + R + 18, `stroke="${WHITE}" stroke-width="3"`);
+    s += rect(cx - 22, cy + R + 18, 44, 26, `rx="5" fill="${VIOLET}"`);
+    s += rect(cx - 14, cy + R + 24, 28, 10, `rx="2" fill="${DARK}"`);
+    s += line(cx + 16, cy + R + 18, cx + 16, cy + R + 2, `stroke="${WHITE}" stroke-width="2.5"`);
+    s += poly([[cx + 16, cy + R + 2], [cx + 36, cy + R + 7], [cx + 16, cy + R + 12]], `fill="${GOLD}"`);
+    // Drehrichtung
+    s += arcArrow(cx, cy, 80, 210, 260);
+    return svg('0 0 240 210', s);
+  }
+
+  // Zahnkranz mit Innenverzahnung, kleines Zahnrad läuft innen rechts
+  function svgZahnkranz() {
+    const cx = 110, cy = 100;
+    const ring = [];
+    const nR = 30, stepR = Math.PI * 2 / (nR * 4);
+    for (let i = 0; i < nR * 4; i++) {
+      const a = i * stepR - 2.5 * stepR, rr = (i % 4 < 2) ? 64 : 74;
+      ring.push(`${f1(cx + rr * Math.cos(a))} ${f1(cy + rr * Math.sin(a))}`);
+    }
+    let s = arrowDefs();
+    s += `<path fill-rule="evenodd" fill="${GEAR}" stroke="${GEARLN}" stroke-width="2" d="M ${cx - 92} ${cy} a 92 92 0 1 0 184 0 a 92 92 0 1 0 -184 0 Z M ${ring.join(' L ')} Z"/>`;
+    const sx = cx + 40, sy = cy, nS = 12, stepS = Math.PI * 2 / (nS * 4), small = [];
+    for (let i = 0; i < nS * 4; i++) {
+      const a = i * stepS - 0.5 * stepS, rr = (i % 4 < 2) ? 33 : 23;
+      small.push([sx + rr * Math.cos(a), sy + rr * Math.sin(a)]);
+    }
+    s += poly(small, `fill="${PINK}" stroke="#c2417f" stroke-width="2"`);
+    s += circ(sx, sy, 5, `fill="${DARK}"`);
+    s += arcArrow(sx, sy, 47, 236, 304, GOLD, 'h2bah', 4);
+    return svg('0 0 220 200', s);
+  }
+
+  // Kettenfahrzeug, das Kettenstück am Boden ist gelb
+  function svgBagger() {
+    let s = arrowDefs();
+    s += line(10, 144, 250, 144, `stroke="${SOFT}" stroke-width="2"`);
+    for (let x = 20; x < 250; x += 20) s += line(x, 144, x - 8, 154, `stroke="${SOFT}" stroke-width="1.5"`);
+    s += rect(84, 50, 96, 40, `rx="6" fill="${PINK}"`);
+    s += rect(132, 24, 44, 30, `rx="5" fill="${VIOLET}"`);
+    s += rect(52, 96, 156, 44, `rx="22" fill="none" stroke="${WHITE}" stroke-width="7"`);
+    for (const x of [74, 112, 150, 186]) s += circ(x, 118, 13, `fill="${GEAR}" stroke="${GEARLN}" stroke-width="2"`);
+    s += line(74, 140, 186, 140, `stroke="${GOLD}" stroke-width="8" stroke-linecap="round"`);
+    s += arrow('M 196 40 L 240 40');
+    return svg('0 0 260 166', s);
+  }
+
+  // Hand-Umriss aus Fingern, Daumen und Handfläche. daumenRechts: Daumen auf der rechten Bildseite.
+  function handForm(fill, daumenRechts) {
+    // Finger von der Daumenseite weg: Zeige-, Mittel-, Ring-, kleiner Finger
+    const laengen = [52, 60, 54, 40], w = 15, gap = 4, x0 = 77;
+    let s = '';
+    laengen.forEach((h, i) => {
+      const k = daumenRechts ? 3 - i : i;
+      s += rect(x0 + k * (w + gap), 92 - h, w, h + 14, `rx="7.5" fill="${fill}"`);
+    });
+    s += rect(x0 - 2, 90, 4 * w + 3 * gap + 4, 62, `rx="16" fill="${fill}"`);
+    const dx = daumenRechts ? x0 + 4 * w + 3 * gap + 6 : x0 - 6;
+    s += `<g transform="rotate(${daumenRechts ? 38 : -38} ${dx} 128)">${rect(dx - 8, 84, 16, 50, `rx="8" fill="${fill}"`)}</g>`;
+    return s;
+  }
+
+  // Handabdruck an der Wand: Finger oben, Daumen links
+  function svgHandabdruck() {
+    let s = rect(20, 8, 184, 176, `rx="8" fill="rgba(255,255,255,.05)" stroke="${VIOLET}" stroke-width="2"`);
+    s += handForm(PINK, false);
+    return svg('0 0 224 192', s);
+  }
+
+  // Tasse vor einem Wandspiegel, Henkel nach rechts
+  function svgTasse() {
+    let s = rect(40, 10, 160, 100, `rx="6" fill="rgba(255,255,255,.08)" stroke="${SOFT}" stroke-width="5"`);
+    s += tx(120, 34, 'Spiegel', 13);
+    s += ttx(120, 92, '?', 46, GOLD);
+    s += line(20, 172, 220, 172, `stroke="${SOFT}" stroke-width="3" stroke-linecap="round"`);
+    s += `<path d="M 141 134 q 24 0 24 13 q 0 13 -24 13" fill="none" stroke="${PINK}" stroke-width="7" stroke-linecap="round"/>`;
+    s += rect(97, 124, 46, 46, `rx="7" fill="${PINK}"`);
+    return svg('0 0 240 184', s);
+  }
+
+  // Glücksrad mit 8 Feldern, Zahlen 1–8 im Uhrzeigersinn, fester Zeiger oben
+  function svgGluecksrad() {
+    const cx = 110, cy = 118, R = 80;
+    const p = (r, deg) => [cx + r * Math.sin(deg * Math.PI / 180), cy - r * Math.cos(deg * Math.PI / 180)];
+    let s = arrowDefs();
+    for (let i = 0; i < 8; i++) {
+      const [x0, y0] = p(R, i * 45 - 22.5), [x1, y1] = p(R, i * 45 + 22.5);
+      s += `<path d="M ${cx} ${cy} L ${f1(x0)} ${f1(y0)} A ${R} ${R} 0 0 1 ${f1(x1)} ${f1(y1)} Z" fill="${i % 2 ? 'rgba(255,122,182,.28)' : CYANF}" stroke="${WHITE}" stroke-width="2"/>`;
+      const [tx0, ty0] = p(54, i * 45);
+      s += tx(tx0, ty0 + 7, i + 1, 20);
+    }
+    s += circ(cx, cy, 9, `fill="${WHITE}"`);
+    s += poly([[cx, 44], [cx - 12, 14], [cx + 12, 14]], `fill="${GOLD}" stroke="${DARK}" stroke-width="1.5"`);
+    s += arcArrow(cx, cy, 94, 32, 78);
+    return svg('0 0 220 206', s);
+  }
+
+  // Schachbrett, unten rechts ein helles Feld
+  function svgSchachbrett() {
+    const x0 = 20, y0 = 20, c = 20;
+    let s = '';
+    for (let r = 0; r < 8; r++) for (let k = 0; k < 8; k++) s += rect(x0 + k * c, y0 + r * c, c, c, `fill="${(r + k) % 2 === 0 ? '#f3f4ff' : '#5b4b9a'}"`);
+    s += rect(x0, y0, 8 * c, 8 * c, `fill="none" stroke="${GOLD}" stroke-width="3"`);
+    return svg('0 0 200 200', s);
+  }
+
+  // Kugel von der Seite mit schrägem Schnitt neben der Mitte
+  function svgKugel() {
+    let s = circ(110, 98, 70, `fill="rgba(255,122,182,.22)" stroke="${PINK}" stroke-width="3"`);
+    s += circ(110, 98, 4, `fill="${WHITE}"`);
+    s += line(52, 18, 196, 129, `stroke="${GOLD}" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round"`);
+    s += tx(190, 160, 'Schnitt', 14);
+    s += tx(110, 122, 'Mitte', 12);
+    return svg('0 0 220 180', s);
+  }
+
+  // Zwei verbundene Spritzen: links dick (Kolben wird gedrückt), rechts dünn
+  function svgSpritzen() {
+    let s = arrowDefs();
+    // Schlauch
+    s += `<path d="M 62 150 V 166 H 196 V 150" fill="none" stroke="${CYAN}" stroke-width="9" stroke-linejoin="round"/>`;
+    // dicke Spritze
+    s += rect(30, 92, 64, 58, `fill="rgba(34,211,238,.45)"`);
+    s += rect(30, 46, 64, 104, `fill="none" stroke="${WHITE}" stroke-width="3"`);
+    s += rect(30, 82, 64, 10, `fill="${GOLD}"`);
+    s += line(62, 82, 62, 26, `stroke="${GOLD}" stroke-width="5"`) + line(44, 26, 80, 26, `stroke="${GOLD}" stroke-width="6" stroke-linecap="round"`);
+    // dünne Spritze
+    s += rect(180, 112, 32, 38, `fill="rgba(34,211,238,.45)"`);
+    s += rect(180, 46, 32, 104, `fill="none" stroke="${WHITE}" stroke-width="3"`);
+    s += rect(180, 102, 32, 10, `fill="${GOLD}"`);
+    s += line(196, 102, 196, 40, `stroke="${GOLD}" stroke-width="5"`) + line(184, 40, 208, 40, `stroke="${GOLD}" stroke-width="6" stroke-linecap="round"`);
+    // Pfeile und Beschriftung
+    s += arrow('M 112 30 L 112 62') + tx(140, 40, '2 cm', 14);
+    s += arrow('M 232 84 L 232 52') + tx(240, 104, '?', 20);
+    return svg('0 0 260 178', s);
+  }
+
+  // Zwei Walzen übereinander, dazwischen ein Blatt
+  function svgWalzen() {
+    let s = arrowDefs(DARK, 'h2bahd');
+    s += line(16, 100, 224, 100, `stroke="${WHITE}" stroke-width="5" stroke-linecap="round"`);
+    s += circ(120, 58, 40, `fill="${GEAR}" stroke="${GEARLN}" stroke-width="3"`) + circ(120, 58, 6, `fill="${DARK}"`);
+    s += circ(120, 142, 40, `fill="${GEAR}" stroke="${GEARLN}" stroke-width="3"`) + circ(120, 142, 6, `fill="${DARK}"`);
+    s += arcArrow(120, 58, 24, -70, 70, DARK, 'h2bahd', 4);
+    s += tx(32, 88, '?', 20) + tx(208, 88, '?', 20);
+    return svg('0 0 240 190', s);
+  }
+
+  // Würfel in Schrägansicht, Blick entlang der Raumdiagonale auf eine Ecke
+  function svgWuerfelEcke() {
+    const F = [[70, 70], [150, 70], [150, 150], [70, 150]], B = F.map(([x, y]) => [x + 40, y - 40]);
+    const ln = `stroke="${WHITE}" stroke-width="3" stroke-linecap="round"`, hid = `stroke="${SOFT}" stroke-width="2" stroke-dasharray="5 5"`;
+    let s = poly(F, `fill="${CYANF}" stroke="none"`) + poly([F[0], F[1], B[1], B[0]], `fill="rgba(34,211,238,.28)"`) + poly([F[1], B[1], B[2], F[2]], `fill="rgba(34,211,238,.1)"`);
+    s += poly(F, `fill="none" ${ln}`);
+    s += line(...F[0], ...B[0], ln) + line(...F[1], ...B[1], ln) + line(...F[2], ...B[2], ln) + line(...B[0], ...B[1], ln) + line(...B[1], ...B[2], ln);
+    s += line(...F[3], ...B[3], hid) + line(...B[3], ...B[0], hid) + line(...B[3], ...B[2], hid);
+    // Blicklinie: vordere untere linke Ecke → hintere obere rechte Ecke
+    s += line(44, 176, 190, 30, DASH);
+    s += circ(70, 150, 6, `fill="${GOLD}"`) + circ(190, 30, 6, `fill="${GOLD}"`);
+    // Auge
+    s += `<path d="M 10 190 Q 28 172 46 190 Q 28 208 10 190 Z" fill="${WHITE}" stroke="${DARK}" stroke-width="1.5"/>` + circ(30, 189, 6, `fill="${DARK}"`);
+    return svg('0 0 240 214', s);
+  }
+
+  // Zwei Wetterfahnen im Wind von links: A zeigt in den Wind, B mit dem Wind
+  function svgWetterfahnen() {
+    let s = arrowDefs(CYAN, 'h2bahc');
+    const fahne = (cx, dir) => {
+      // dir = -1: Spitze links, große Fläche rechts; dir = +1: gespiegelt
+      let g = line(cx, 78, cx, 162, `stroke="${WHITE}" stroke-width="5" stroke-linecap="round"`);
+      g += line(cx + dir * 40, 78, cx - dir * 28, 78, `stroke="${GOLD}" stroke-width="5" stroke-linecap="round"`);
+      g += poly([[cx + dir * 54, 78], [cx + dir * 36, 68], [cx + dir * 36, 88]], `fill="${GOLD}"`);
+      g += poly([[cx - dir * 20, 78], [cx - dir * 52, 52], [cx - dir * 52, 104]], `fill="${PINK}"`);
+      g += circ(cx, 78, 5, `fill="${WHITE}" stroke="${DARK}" stroke-width="1.5"`);
+      return g;
+    };
+    for (const y of [14, 28]) s += arrow(`M 96 ${y} L 250 ${y}`, CYAN, 'h2bahc', 3);
+    s += tx(56, 27, 'Wind', 14);
+    s += fahne(74, -1) + fahne(226, 1);
+    s += line(150, 48, 150, 186, `stroke="${SOFT}" stroke-width="1.5" stroke-dasharray="4 6"`);
+    s += tx(74, 184, 'A', 18) + tx(226, 184, 'B', 18);
+    return svg('0 0 300 192', s);
+  }
+
+  // Landkarte, auf der Osten oben ist
+  function svgKarteOsten() {
+    let s = arrowDefs();
+    s += rect(34, 22, 172, 136, `rx="6" fill="${CYANF}" stroke="${CYAN}" stroke-width="3"`);
+    s += `<path d="M 34 120 C 80 96 96 140 140 118 S 190 96 206 110" fill="none" stroke="${CYAN}" stroke-width="5" opacity=".6"/>`;
+    s += `<path d="M 70 22 L 96 84 L 60 158" fill="none" stroke="${SOFT}" stroke-width="2.5" stroke-dasharray="7 5"/>`;
+    s += arrow('M 168 92 L 168 56') + tx(168, 46, 'Osten', 14);
+    s += ttx(18, 96, '?', 22, GOLD) + ttx(222, 96, '?', 22, GOLD) + ttx(120, 180, '?', 22, GOLD);
+    return svg('0 0 240 186', s);
+  }
+
+  QUIZ_ADD([
+    // ================= Bilder: Drehen und Spiegeln =================
+    { id: 'h2b-riesenrad', fam: 'riesenrad-gondel-aufrecht', cat: 'Bilder', type: 'choice',
+      q: 'Der pinke Pfeil klebt fest auf dem Rad. Die Gondel mit dem gelben Fähnchen hängt frei beweglich am Rad. Das Rad dreht sich eine halbe Runde. Wohin zeigen danach Pfeil und Fähnchen?', svg: svgRiesenrad(),
+      opts: ['Pfeil nach unten, Fähnchen nach oben', 'Beide nach unten', 'Beide nach oben', 'Pfeil nach oben, Fähnchen nach unten'], a: 0, falle: 'Beide nach unten', r: [2, 1, 2, 0, 0],
+      ex: 'Der Pfeil sitzt fest auf dem Rad und dreht die halbe Runde mit – danach zeigt er nach unten. Die Gondel hängt frei und pendelt immer unter ihre Aufhängung, ihr Fähnchen bleibt oben.' },
+
+    { id: 'h2b-gluecksrad', fam: 'gluecksrad-fester-zeiger', cat: 'Bilder', type: 'number',
+      q: 'Das Rad dreht sich im Uhrzeigersinn um drei Felder weiter, der Zeiger oben bleibt fest. Auf welcher Zahl steht er dann?', svg: svgGluecksrad(),
+      a: 6, falle: '4', r: [1, 1, 2, 0, 0],
+      ex: 'Dreht das Rad im Uhrzeigersinn, rücken die Felder von links unter den Zeiger: erst die 8, dann die 7, dann die 6. Die 4 käme bei Gegenrichtung.' },
+
+    { id: 'h2b-schachbrett', fam: 'schachbrett-vierteldrehung', cat: 'Bilder', type: 'choice',
+      q: 'Unten rechts liegt ein helles Feld. Du drehst das Brett um eine Vierteldrehung. Welche Farbe liegt dann unten rechts?', svg: svgSchachbrett(),
+      opts: ['Dunkel', 'Hell', 'Kommt auf die Richtung an'], a: 0, falle: 'Hell', r: [1, 1, 2, 0, 0],
+      ex: 'Die beiden Nachbarecken des hellen Eckfelds sind dunkel. Egal wie herum du drehst: Eine dunkle Ecke wandert nach unten rechts.' },
+
+    { id: 'h2b-tasse-spiegel', fam: 'spiegel-seite-bleibt', cat: 'Bilder', type: 'choice',
+      q: 'Die Tasse steht vor dem Wandspiegel, Henkel nach rechts. Wohin zeigt der Henkel im Spiegelbild – von dir aus gesehen?', svg: svgTasse(),
+      opts: ['Nach rechts', 'Nach links', 'Zu dir hin', 'Von dir weg'], a: 0, falle: 'Nach links', r: [1, 1, 2, 0, 0],
+      ex: 'Der Spiegel zeigt jeden Punkt genau gegenüber: Was vor ihm rechts steht, erscheint auch rechts im Bild. Seitenverkehrt wirkt ein Spiegelbild nur, weil sich vorn und hinten umkehren.' },
+
+    { id: 'h2b-handabdruck', fam: 'stempel-abdruck', cat: 'Bilder', type: 'choice',
+      q: 'Abdruck einer Handfläche an der Wand: Finger nach oben, Daumen links. Welche Hand wurde an die Wand gedrückt?', svg: svgHandabdruck(),
+      opts: ['Die rechte Hand', 'Die linke Hand', 'Das lässt sich nicht sagen'], a: 0, falle: 'Die linke Hand', r: [1, 1, 2, 0, 0],
+      ex: 'Drückt man die rechte Hand an die Wand, liegt ihr Daumen links. Wer auf die eigene Handfläche schaut, sieht es spiegelverkehrt und tippt falsch.' },
+
+    { id: 'h2b-karte-osten', fam: 'karte-verdreht', cat: 'Bilder', type: 'text',
+      q: 'Auf dieser Karte ist Osten oben. An welchem Kartenrand liegt dann Norden: links, rechts oder unten?', svg: svgKarteOsten(),
+      a: 'LINKS', accept: ['LINKER RAND', 'LINKEN RAND', 'AM LINKEN RAND', 'LINKE SEITE', 'LINKER', 'LINKEN', 'LINKE'], falle: 'RECHTS', r: [1, 1, 2, 0, 0],
+      ex: 'Im Uhrzeigersinn folgen Norden, Osten, Süden, Westen. Steht Osten oben, liegt Norden eine Vierteldrehung davor – links. Rechts liegt Süden.' },
+
+    // ================= Bilder: Ansichten =================
+    { id: 'h2b-wimpel', fam: 'drehkoerper-wimpel', cat: 'Bilder', type: 'choice',
+      q: 'Der dreieckige Wimpel dreht sich blitzschnell um seine Stange. Welchen Körper scheint er dabei zu bilden?', svg: svgWimpel(),
+      opts: ['Zwei Kegel, Boden an Boden', 'Einen Kegel', 'Eine Kugel', 'Einen Zylinder'], a: 0, falle: 'Einen Kegel', r: [1, 2, 1, 0, 0],
+      ex: 'Die Wimpelspitze beschreibt den größten Kreis, zur Stange hin wird es oben und unten schmaler: zwei Kegel. Ein einzelner hätte nur eine Spitze.' },
+
+    { id: 'h2b-wuerfelecke', fam: 'wuerfel-umriss-ecke', cat: 'Bilder', type: 'choice',
+      q: 'Du schaust genau auf eine Ecke des Würfels, die gegenüberliegende Ecke liegt exakt dahinter. Welchen Umriss siehst du?', svg: svgWuerfelEcke(),
+      opts: ['Ein Sechseck', 'Ein Dreieck', 'Ein Quadrat', 'Eine Raute'], a: 0, falle: 'Ein Dreieck', r: [1, 2, 1, 0, 0],
+      ex: 'Die zwei Ecken auf der Blicklinie fallen in die Mitte, die sechs übrigen bilden den Rand: ein Sechseck. Drei sichtbare Flächen machen kein Dreieck.' },
+
+    { id: 'h2b-kugelschnitt', fam: 'kugel-schnittflaeche', cat: 'Bilder', type: 'choice',
+      q: 'Eine Holzkugel wird mit einem ebenen Schnitt schräg zersägt – nicht durch die Mitte. Welche Form hat die Schnittfläche?', svg: svgKugel(),
+      opts: ['Ein Kreis', 'Ein Oval', 'Ein Halbkreis', 'Kommt auf den Winkel an'], a: 0, falle: 'Ein Oval', r: [1, 1, 2, 0, 0],
+      ex: 'Eine Kugel ist nach allen Seiten gleich: Jeder ebene Schnitt ergibt einen Kreis, egal wie schräg. Außerhalb der Mitte wird er nur kleiner, nie oval.' },
+
+    // ================= Bilder: Mechanik =================
+    { id: 'h2b-karussell', fam: 'karussell-runde-gleich', cat: 'Bilder', type: 'choice',
+      q: 'Blick von oben aufs Karussell: Ein Kind sitzt innen, eins außen. Welches braucht für eine volle Runde länger?', svg: svgKarussell(),
+      opts: ['Beide gleich lang', 'Das Kind außen', 'Das Kind innen'], a: 0, falle: 'Das Kind außen', r: [1, 1, 2, 0, 0],
+      ex: 'Beide sitzen auf derselben Scheibe und kommen gleichzeitig wieder vorn an. Das äußere Kind legt den weiteren Weg zurück, ist dafür aber schneller.' },
+
+    { id: 'h2b-klammer', fam: 'hebel-nicht-gekreuzt', cat: 'Bilder', type: 'choice',
+      q: 'Zwischen den zwei Armen sitzt ein Drehpunkt, an dem beide anliegen; die Arme kreuzen sich nicht. Du drückst links zusammen. Was machen die Spitzen rechts?', svg: svgKlammer(),
+      opts: ['Sie gehen auseinander', 'Sie gehen zusammen', 'Sie bewegen sich nicht'], a: 0, falle: 'Sie gehen zusammen', r: [1, 1, 2, 0, 0],
+      ex: 'Jeder Arm kippt wie eine Wippe über den Drehpunkt: Geht er links nach innen, geht er rechts nach außen – wie bei einer Wäscheklammer. Zusammen gingen die Spitzen, wenn sich die Arme kreuzten (Schere) oder der Drehpunkt hinten säße (Pinzette).' },
+
+    { id: 'h2b-zahnkranz', fam: 'zahnkranz-innen', cat: 'Bilder', type: 'choice',
+      q: 'Das kleine Rad dreht sich auf einer festen Achse im Uhrzeigersinn und greift innen in den Zahnkranz. Wie herum dreht sich der Zahnkranz?', svg: svgZahnkranz(),
+      opts: ['Im Uhrzeigersinn', 'Gegen den Uhrzeigersinn'], a: 0, falle: 'Gegen den Uhrzeigersinn', r: [1, 2, 1, 0, 0],
+      ex: 'An der Berührstelle laufen die Zähne beider Räder in dieselbe Richtung. Weil das kleine Rad innen sitzt, dreht der Kranz gleich herum – nicht dagegen.' },
+
+    { id: 'h2b-walzen', fam: 'zahnstange-richtung', cat: 'Bilder', type: 'choice',
+      q: 'Die obere Walze dreht sich im Uhrzeigersinn, die untere wird nur vom Blatt mitgenommen. Wohin läuft das Blatt, und wie dreht sich die untere Walze?', svg: svgWalzen(),
+      opts: ['Nach links, untere gegen den Uhrzeigersinn', 'Nach rechts, untere gegen den Uhrzeigersinn', 'Nach links, untere im Uhrzeigersinn', 'Nach rechts, untere im Uhrzeigersinn'], a: 0, falle: 'Nach rechts, untere gegen den Uhrzeigersinn', r: [2, 1, 2, 0, 0],
+      ex: 'Im Uhrzeigersinn läuft die Unterseite der oberen Walze nach links – dort liegt das Blatt, es läuft also nach links. Es nimmt die Oberseite der unteren Walze nach links mit: Sie dreht sich gegen den Uhrzeigersinn.' },
+
+    { id: 'h2b-baggerkette', fam: 'rollen-brett', cat: 'Bilder', type: 'choice',
+      q: 'Das Kettenfahrzeug fährt nach rechts, nichts rutscht. Wie schnell bewegt sich das gelbe Kettenstück in diesem Moment über den Boden?', svg: svgBagger(),
+      opts: ['Gar nicht', 'So schnell wie das Fahrzeug', 'Doppelt so schnell', 'Halb so schnell'], a: 0, falle: 'So schnell wie das Fahrzeug', r: [1, 1, 2, 0, 0],
+      ex: 'Solange die Kette am Boden liegt, haftet sie dort und steht still – das Fahrzeug rollt darüber hinweg. Dafür läuft das obere Kettenstück doppelt so schnell nach vorn.' },
+
+    { id: 'h2b-wetterfahne', fam: 'wetterfahne-wind', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Der Wind weht von links. Beide Wetterfahnen drehen sich frei um ihren Mast. Welche steht richtig im Wind?', svg: svgWetterfahnen(),
+      opts: ['A', 'B', 'Keine von beiden'], a: 0, falle: 'B', r: [1, 2, 1, 0, 0],
+      ex: 'Der Wind drückt die große Fläche nach hinten weg. Deshalb zeigt die Spitze dorthin, woher der Wind kommt – wie bei A.' },
+
+    { id: 'h2b-spritzen', fam: 'kolben-flaeche-weg', cat: 'Bilder', type: 'number',
+      q: 'Der dicke Kolben hat die vierfache Fläche des dünnen. Du drückst ihn 2 cm hinein. Wie viele cm fährt der dünne heraus?', svg: svgSpritzen(),
+      a: 8, r: [1, 1, 1, 1, 0],
+      ex: 'Das verdrängte Wasser muss in die dünne Spritze. Dort ist die Fläche viermal kleiner, also braucht dieselbe Menge die vierfache Strecke: 8 cm.' },
+
+    // ================= Sprache: Doppelbedeutung =================
+    { id: 'h2b-fernglas', fam: 'satz-doppeldeutig', cat: 'Sprache', type: 'choice',
+      q: '„Lena beobachtet den Nachbarn mit dem Fernglas.“ Legt dieser Satz eindeutig fest, wer das Fernglas hat?',
+      opts: ['Nein, es kann jeder der beiden sein', 'Ja, Lena', 'Ja, der Nachbar'], a: 0, falle: 'Ja, Lena', r: [1, 1, 2, 0, 0],
+      ex: '„Mit dem Fernglas“ kann zu „beobachtet“ gehören (Lena schaut hindurch) oder zu „den Nachbarn“ (er hält es). Der Satz legt sich nicht fest.' },
+
+    { id: 'h2b-abtauen', fam: 'auf-ab-gleichbedeutend', cat: 'Sprache', type: 'choice',
+      q: '„Auf“ und „ab“ sind Gegensätze. Bei welchem Wortpaar bedeuten beide Wörter trotzdem fast dasselbe?',
+      opts: ['auftauen – abtauen', 'aufsteigen – absteigen', 'aufbauen – abbauen', 'aufrüsten – abrüsten'], a: 0, r: [1, 2, 0, 0, 0],
+      ex: 'Ob das Eis auftaut oder abtaut: Es schmilzt. Bei den anderen Paaren kehrt „ab“ die Bedeutung um – hinauf und hinunter, errichten und zerlegen, mehr und weniger.' },
+
+    { id: 'h2b-verhoeren', fam: 'verb-mit-sich-anders', cat: 'Sprache', type: 'text',
+      q: 'Welches Verb bedeutet „einen Verdächtigen befragen“ – und mit „sich“ davor „etwas falsch verstehen“?',
+      a: 'VERHÖREN', accept: ['VERHOEREN', 'SICH VERHÖREN'], r: [1, 2, 0, 0, 0],
+      ex: 'Die Polizei verhört den Verdächtigen; wer sich verhört, hat etwas falsch gehört. „Vernehmen“ passt nur zur ersten Bedeutung.' },
+
+    { id: 'h2b-schlagen', fam: 'w-verb-drei-bedeutungen', cat: 'Sprache', type: 'text',
+      q: 'Welches Verb passt zu allen vier Wörtern?' + seq(['Alarm', 'Wurzeln', 'Brücken', 'Purzelbäume']),
+      a: 'SCHLAGEN', r: [1, 2, 0, 0, 0],
+      ex: 'Alarm schlagen, Wurzeln schlagen, Brücken schlagen, Purzelbäume schlagen. „Bauen“ passt nur zu Brücken, „ziehen“ nur zu Wurzeln.' },
+
+    { id: 'h2b-unkosten', fam: 'un-kein-gegenteil', cat: 'Sprache', type: 'text',
+      q: 'Meist kehrt „Un-“ ein Wort ins Gegenteil. Welches Wort für Ausgaben bleibt aber auch mit „Un-“ davor ein Wort für Ausgaben?',
+      a: 'KOSTEN', accept: ['UNKOSTEN', 'DIE KOSTEN'], r: [1, 2, 0, 0, 0],
+      ex: 'Unkosten sind kein Gegenteil von Kosten, sondern ebenfalls Kosten – meist zusätzliche, ungeliebte. Hier verneint „Un-“ nicht, ähnlich wie bei Unwetter oder Unmenge.' },
+
+    { id: 'h2b-hassliebe', fam: 'gegensatz-im-kompositum', cat: 'Sprache', type: 'text',
+      q: 'Welches Hauptwort für ein zwiespältiges Gefühl ist aus zwei gegensätzlichen Gefühlen zusammengesetzt?',
+      a: 'HASSLIEBE', accept: ['ANGSTLUST'], r: [1, 2, 0, 0, 0],
+      ex: 'Hass + Liebe = Hassliebe: zwei gegensätzliche Gefühle in einem Wort (auch „Angstlust“ zählt). „Bittersüß“ besteht aus Geschmacksrichtungen, nicht aus Gefühlen.' },
+
+    // ================= Sprache: Wortspiele mit Dreh =================
+    { id: 'h2b-nimmer', fam: 'anfang-weg-gegenteil', cat: 'Sprache', type: 'text',
+      q: 'Streiche den ersten Buchstaben eines Wortes für „niemals“ – übrig bleibt genau das Gegenteil. Welches Wort bleibt übrig?',
+      a: 'IMMER', r: [1, 2, 0, 0, 0],
+      ex: 'Aus „nimmer“ wird ohne das N „immer“ – das Gegenteil von niemals. „Keinmal“ ergäbe nur „einmal“, „nie“ gar kein Wort.' },
+
+    { id: 'h2b-kuhmilch', fam: 's2c-kompositum-tausch', cat: 'Sprache', type: 'text',
+      q: 'Vertausche die beiden Wortteile im Namen eines Bauernhoftiers – und du erhältst, was es liefert. Welches Wort mit acht Buchstaben entsteht?',
+      a: 'KUHMILCH', r: [1, 2, 0, 0, 0],
+      ex: 'Aus der Milchkuh wird die Kuhmilch. Beim Milchschaf klappt der Tausch auch, aber „Schafmilch“ hat zehn Buchstaben.' },
+
+    { id: 'h2b-bonbon', fam: 'wort-verdoppeln', cat: 'Sprache', type: 'text',
+      q: 'Verdopple einen Kassenzettel – und du erhältst eine Süßigkeit. Welche?',
+      a: 'BONBON', accept: ['BONBONS', 'EIN BONBON'], r: [1, 2, 0, 0, 0],
+      ex: 'Der Kassenzettel heißt auch Bon. Zweimal hintereinander geschrieben wird daraus das Bonbon.' },
+
+    // ================= Sprache: versteckte Wörter =================
+    { id: 'h2b-siebenacht', fam: 'zahlwoerter-kette-versteckt', cat: 'Sprache', type: 'text',
+      q: 'Schreibe die Zahlwörter von eins bis zwölf ohne Lücke hintereinander. Welche Tageszeit versteckt sich in dieser Buchstabenkette?',
+      a: 'NACHT', accept: ['DIE NACHT'], r: [1, 2, 0, 1, 0],
+      ex: 'Bei „…siebenacht…“ treffen das N von sieben und die acht aufeinander: N-A-C-H-T. Morgen, Mittag und Abend stecken nirgends in der Kette.' },
+
+    { id: 'h2b-jason', fam: 'monate-initialen-name', cat: 'Sprache', type: 'text',
+      q: 'Die Anfangsbuchstaben von fünf aufeinanderfolgenden Monaten ergeben einen Männernamen. Welchen?',
+      a: 'JASON', r: [2, 1, 0, 1, 0],
+      ex: 'Juli, August, September, Oktober, November: J-A-S-O-N. Keine andere Fünferfolge der Monate ergibt einen Namen.' },
+  ]);
+})();
+
+// ---- show2l.js ----
+(function () {
+  // Paket show2l – Abend-Show, Akt 2 (Quote 55–35 %), Kategorie Logik:
+  // Denkfallen – Schlussfolgerungen, Wahrheit/Lüge in kurz, Wahrscheinlichkeits-Intuition,
+  // Reihenfolgen mit höchstens drei Namen. Ein Gedanke je Frage, keine Rechenketten.
+  // `falle` = typische Falschantwort (bei Auswahl: Text der verlockenden Option).
+  QUIZ_ADD([
+    // ===== Schlussfolgerungen =====
+    { id: 'h2l-zweitbester', fam: 'ko-zweitbester', cat: 'Logik', type: 'choice',
+      q: 'Acht verschieden starke Spieler losen ein K.-o.-Turnier aus, der Stärkere gewinnt jedes Spiel. Zweiter wird, wer das Finale verliert. Was ist <b>sicher</b>?',
+      opts: ['Der Beste wird Erster', 'Der Zweitbeste wird Zweiter', 'Beides', 'Keins von beiden'], a: 0, falle: 'Beides', r: [1, 1, 2, 0, 0],
+      ex: 'Der Beste schlägt jeden. Der Zweitbeste erreicht das Finale aber nur, wenn das Los ihn bis dahin vom Besten fernhält – sonst scheidet er früher aus.' },
+    { id: 'h2l-gewinnt-meist', fam: 'nicht-transitiv-gewinnt', cat: 'Logik', type: 'choice',
+      q: 'Beim Tischtennis gewinnt Ina meistens gegen Tom, und Tom gewinnt meistens gegen Ole. Was folgt daraus <b>sicher</b>?',
+      opts: ['Ina schlägt Ole meistens', 'Ole schlägt Ina meistens', 'Ina und Ole sind gleich gut', 'Nichts davon'], a: 3, falle: 'Ina schlägt Ole meistens', r: [1, 1, 2, 0, 0],
+      ex: 'Wer gegen wen meistens gewinnt, hängt auch davon ab, wie gut einem der Spielstil des anderen liegt – das muss keine Rangfolge ergeben, Ole kann Ina trotzdem meistens schlagen. Wie bei Schere, Stein, Papier: Stein schlägt Schere, Schere schlägt Papier, und doch verliert Stein gegen Papier.' },
+    { id: 'h2l-schnitt-vierzig', fam: 'durchschnitt-mindestens-einer', cat: 'Logik', type: 'choice',
+      q: 'Drei Schwestern sind im Durchschnitt 40 Jahre alt. Was gilt <b>sicher</b> für mindestens eine von ihnen?',
+      opts: ['Sie ist mindestens 40', 'Sie ist genau 40', 'Sie ist jünger als 40', 'Sie ist älter als 40'], a: 0, falle: 'Sie ist älter als 40', r: [2, 1, 2, 0, 0],
+      ex: 'Wären alle drei unter 40, läge auch der Schnitt unter 40. Älter oder jünger als 40 muss aber keine sein – alle drei können genau 40 sein.' },
+    { id: 'h2l-geburtsmonat', fam: 'geburtstag-ohne-jahr', cat: 'Logik', type: 'choice',
+      q: 'Ina hat im März Geburtstag, Tom im Mai. Wer von beiden ist älter?',
+      opts: ['Kann man nicht wissen', 'Ina', 'Tom'], a: 0, falle: 'Ina', r: [1, 1, 2, 0, 0],
+      ex: 'Der Geburtsmonat verrät nichts über das Geburtsjahr. Ina kann 20 sein und Tom 60 – oder umgekehrt.' },
+    { id: 'h2l-nur-wenn', fam: 'bejahung-des-nachsatzes', cat: 'Logik', type: 'choice',
+      q: 'Opa singt nur, wenn er badet – das gilt ausnahmslos. Was folgt daraus <b>sicher</b>?',
+      opts: ['Singt er, dann badet er', 'Badet er, dann singt er', 'Beides', 'Keins von beiden'], a: 0, falle: 'Beides', r: [1, 1, 2, 0, 0],
+      ex: '„Nur wenn“ nennt eine Bedingung fürs Singen, keine Garantie: Ohne Bad kein Gesang. Baden kann Opa aber auch, ohne zu singen.' },
+    { id: 'h2l-fuenf-zeugen', fam: 'zeugen-verschiedene-taeter', cat: 'Logik', type: 'number',
+      q: 'Einen Einbruch hat eine einzige Person verübt. Fünf Zeugen nennen als Täter fünf verschiedene Personen. Wie viele Zeugen irren sich mindestens?',
+      a: 4, r: [1, 1, 1, 0, 0],
+      ex: 'Nur einer kann der Täter sein, also hat höchstens ein Zeuge recht. Mindestens vier irren sich – es können auch alle fünf danebenliegen.' },
+    { id: 'h2l-ja-nein-fragen', fam: 'ja-nein-halbieren', cat: 'Logik', type: 'number',
+      q: 'Ich denke mir eine ganze Zahl von 1 bis 8 und antworte ehrlich mit Ja oder Nein. Wie viele Fragen brauchst du bei bester Taktik höchstens, bis du sie kennst?',
+      a: 3, falle: '7', r: [1, 1, 2, 0, 0],
+      ex: 'Jede Frage halbiert die Auswahl: „Größer als 4?“ lässt 4 Zahlen übrig, dann 2, dann 1. Einzeln abfragen („Ist es die 1?“) bräuchte bis zu 7 Fragen.' },
+    { id: 'h2l-bruder-schwester', fam: 'jeder-hat-bruder-und-schwester', cat: 'Logik', type: 'number',
+      q: 'Eine Familie hat Kinder, und jedes von ihnen hat mindestens einen Bruder und mindestens eine Schwester. Wie viele Kinder sind es mindestens?',
+      a: 4, falle: '3', r: [1, 1, 2, 0, 0],
+      ex: 'Ein Junge braucht einen Bruder, ein Mädchen eine Schwester – also mindestens zwei Jungen und zwei Mädchen. Bei drei Kindern ginge eines leer aus.' },
+
+    // ===== Wahrheit und Lüge in kurz =====
+    { id: 'h2l-hat-gesagt', fam: 'immer-luegner-aussage', cat: 'Logik', type: 'choice',
+      q: 'Udo lügt immer. Er behauptet: „Tom hat mir gesagt, dass er selbst krank ist.“ Ist Tom krank?',
+      opts: ['Kann man nicht wissen', 'Nein', 'Ja'], a: 0, falle: 'Nein', r: [1, 1, 2, 0, 0],
+      ex: 'Gelogen ist nur, dass Tom das gesagt hat. Über Toms Gesundheit verrät die Lüge nichts – er kann krank sein, ohne es Udo erzählt zu haben.' },
+    { id: 'h2l-beide-sagen', fam: 'beide-sagen-genau-einer', cat: 'Logik', type: 'choice',
+      q: 'Zwei Schwestern: Jede sagt immer die Wahrheit oder lügt immer. Beide sagen: „Genau eine von uns beiden lügt.“ Wer lügt?',
+      opts: ['Beide', 'Genau eine', 'Keine', 'Kann man nicht wissen'], a: 0, falle: 'Genau eine', r: [2, 1, 2, 0, 0],
+      ex: 'Wäre der Satz wahr, gäbe es genau eine Lügnerin – und die hätte etwas Wahres gesagt. Also ist er falsch, und weil ihn beide sagen, lügen beide.' },
+    { id: 'h2l-montags-luegner', fam: 'ritter-selbstauskunft', cat: 'Logik', type: 'choice',
+      q: 'Tom lügt montags immer und an allen anderen Tagen nie. An welchen Tagen kann er den Satz sagen: „Heute ist Montag“?',
+      opts: ['An keinem Tag', 'Nur montags', 'An allen außer montags', 'An jedem Tag'], a: 0, falle: 'Nur montags', r: [2, 1, 2, 0, 0],
+      ex: 'Montags wäre der Satz wahr – da lügt Tom aber. An den anderen Tagen wäre er gelogen – da sagt Tom die Wahrheit. Der Satz passt also nie.' },
+    { id: 'h2l-mindestens-katzen', fam: 'verschachtelte-angaben', cat: 'Logik', type: 'number',
+      q: 'Von drei Sätzen über Frau Kern stimmt genau einer: „Sie hat mindestens eine Katze.“ „Mindestens zwei.“ „Mindestens drei.“ Wie viele Katzen hat sie?',
+      a: 1, r: [2, 1, 1, 0, 0],
+      ex: 'Mit zwei Katzen wären zwei Sätze wahr, mit drei oder mehr alle drei, ohne Katze keiner. Nur bei genau einer Katze stimmt allein der erste Satz.' },
+    { id: 'h2l-brueder-luegen', fam: 'alle-anderen-luegen', cat: 'Logik', type: 'number',
+      q: 'Drei Brüder: Jeder sagt immer die Wahrheit oder lügt immer. Jeder behauptet: „Meine beiden Brüder lügen.“ Wie viele der drei sagen die Wahrheit?',
+      a: 1, r: [2, 1, 1, 0, 0],
+      ex: 'Lügen alle drei, wäre der Satz wahr – Widerspruch. Zwei oder drei Ehrliche würden einander Lügner nennen – das wäre gelogen. Bei genau einem Ehrlichen passt alles: Sein Satz stimmt, und die beiden anderen lügen, denn einer ihrer Brüder ist ja ehrlich.' },
+    { id: 'h2l-drei-becher', fam: 'schatzkisten-schilder', cat: 'Logik', type: 'number',
+      q: 'Unter einem von drei Bechern liegt eine Münze, nur eine Aufschrift stimmt. Becher 1: „Hier.“ Becher 2: „Nicht hier.“ Becher 3: „Nicht unter 1.“ Wo liegt sie?',
+      a: 2, r: [2, 1, 1, 0, 0],
+      ex: 'Läge sie unter Becher 1 oder Becher 3, wären jeweils zwei Aufschriften wahr. Liegt sie unter Becher 2, stimmt allein die dritte.' },
+    { id: 'h2l-genau-ein-satz', fam: 'gleichwertige-saetze', cat: 'Logik', type: 'text',
+      q: 'Genau einer dieser drei Sätze stimmt: „Heute ist Montag.“ „Gestern war Sonntag.“ „Morgen ist Mittwoch.“ Welcher Wochentag ist heute?',
+      a: 'DIENSTAG', falle: 'MONTAG', r: [2, 1, 1, 0, 0],
+      ex: 'Die ersten beiden Sätze sagen dasselbe – sie sind zusammen wahr oder zusammen falsch. Stimmen darf nur einer, also der dritte: Heute ist Dienstag.' },
+    { id: 'h2l-weder-noch', fam: 'verneinung-und', cat: 'Logik', type: 'text',
+      q: 'Kai lügt immer: „Mein Auto ist weder rot noch blau.“ Ina lügt nie: „Kais Auto ist nicht rot.“ Welche Farbe hat Kais Auto?',
+      a: 'BLAU', accept: ['BLAUES', 'BLAUE'], r: [2, 1, 1, 0, 0],
+      ex: 'Kais Satz ist falsch, das Auto ist also rot oder blau. Ina schließt Rot aus – es bleibt Blau.' },
+
+    // ===== Wahrscheinlichkeits-Intuition =====
+    { id: 'h2l-pasch', fam: 'pasch-chance', cat: 'Logik', type: 'choice',
+      q: 'Du wirfst zwei normale Würfel. Wie groß ist die Chance auf einen Pasch – also zweimal dieselbe Augenzahl, egal welche?',
+      opts: ['1 von 6', '1 von 36', '1 von 12', '1 von 18'], a: 0, falle: '1 von 36', r: [1, 1, 2, 0, 0],
+      ex: 'Der erste Würfel darf alles zeigen, der zweite muss nur dazu passen: 1 von 6. Die 1 von 36 gilt für einen bestimmten Pasch, etwa zwei Sechsen.' },
+    { id: 'h2l-hoeher-wuerfeln', fam: 'gleichstand-frisst-chance', cat: 'Logik', type: 'choice',
+      q: 'Du und ein Freund werft je einmal einen normalen Würfel. Die höhere Augenzahl gewinnt; bei gleicher Augenzahl gewinnt keiner, und es wird nicht neu gewürfelt. Wie groß ist die Chance, dass du gewinnst?',
+      opts: ['Unter 50 %', 'Genau 50 %', 'Über 50 %'], a: 0, falle: 'Genau 50 %', r: [1, 1, 2, 0, 0],
+      ex: 'Bei gleicher Augenzahl gewinnt keiner – das passiert in 6 von 36 Fällen. Die übrigen 30 teilt ihr euch: 15 von 36, also knapp 42 % für jeden.' },
+    { id: 'h2l-produkt-gerade', fam: 'produkt-meist-gerade', cat: 'Logik', type: 'choice',
+      q: 'Du wirfst zwei normale Würfel und multiplizierst die beiden Augenzahlen. Ist das Ergebnis eher gerade oder eher ungerade?',
+      opts: ['Eher gerade', 'Eher ungerade', 'Beides gleich wahrscheinlich'], a: 0, falle: 'Beides gleich wahrscheinlich', r: [1, 1, 2, 0, 0],
+      ex: 'Ungerade wird das Produkt nur, wenn beide Würfel ungerade zeigen – das ist einer von vier Fällen. In drei von vier Fällen ist es gerade.' },
+    { id: 'h2l-lose-reihenfolge', fam: 'los-reihenfolge-egal', cat: 'Logik', type: 'choice',
+      q: 'Im Hut liegen zehn Lose, nur eines gewinnt. Zehn Leute ziehen nacheinander, geöffnet wird erst am Schluss. Wer hat die beste Gewinnchance?',
+      opts: ['Alle dieselbe', 'Wer zuerst zieht', 'Wer zuletzt zieht', 'Wer in der Mitte zieht'], a: 0, falle: 'Wer zuerst zieht', r: [1, 1, 2, 0, 0],
+      ex: 'Jeder hält am Ende eines der zehn Lose, und jedes ist gleich wahrscheinlich das Gewinnlos: 1 von 10. Die Reihenfolge beim Ziehen ändert daran nichts.' },
+    { id: 'h2l-partner-los', fam: 'partner-auslosung', cat: 'Logik', type: 'choice',
+      q: 'Du, dein bester Freund und zwei weitere werdet per Los in zwei Zweierteams aufgeteilt. Wie groß ist die Chance, dass ihr beide zusammenspielt?',
+      opts: ['1 von 3', '1 von 2', '1 von 4', '1 von 6'], a: 0, falle: '1 von 2', r: [1, 1, 2, 0, 0],
+      ex: 'Dein Partner ist einer der drei anderen, jeder mit gleicher Chance: 1 von 3. Die zwei Teams verleiten zu 1 von 2, die vier Leute zu 1 von 4.' },
+    { id: 'h2l-regen-wochenende', fam: 'sechs-wuerfe-keine-garantie', cat: 'Logik', type: 'number',
+      q: 'Regenrisiko: Samstag 50 %, Sonntag 50 %, unabhängig voneinander. Wie viel Prozent beträgt die Chance, dass es an mindestens einem der beiden Tage regnet?',
+      a: 75, falle: '100', r: [1, 1, 2, 0, 0],
+      ex: 'Vier gleich wahrscheinliche Fälle: Regen an beiden Tagen, nur Samstag, nur Sonntag, an keinem. Nur einer bleibt trocken – also 75 %, nicht 100 %.' },
+
+    // ===== Reihenfolgen =====
+    { id: 'h2l-abstand-alter', fam: 'abstand-ueber-mitte', cat: 'Logik', type: 'number',
+      q: 'Ina ist 3 Jahre älter als Tom und 5 Jahre jünger als Ole. Wie viele Jahre liegen zwischen Tom und Ole?',
+      a: 8, falle: '2', r: [1, 0, 2, 1, 0],
+      ex: 'Ina liegt in der Mitte: Tom ist 3 Jahre jünger als sie, Ole 5 Jahre älter. Die Abstände zeigen in verschiedene Richtungen, also 3 + 5 = 8.' },
+    { id: 'h2l-ringschluss', fam: 'ringschluss-reihenfolge', cat: 'Logik', type: 'number',
+      q: 'Drei Sätze: „Ina ist älter als Tom.“ „Tom ist älter als Ole.“ „Ole ist älter als Ina.“ Wie viele davon können höchstens zugleich wahr sein?',
+      a: 2, r: [1, 1, 1, 0, 0],
+      ex: 'Alle drei zusammen ergäben einen Kreis: Ina wäre älter als sie selbst. Zwei gehen aber, etwa Ina vor Tom vor Ole – dann ist nur der dritte Satz falsch.' },
+  ]);
+})();
+
+// ---- show2t.js ----
+// Show-Paket Akt 2 · Zeit: Intuitionsfallen mit Kalender, Uhr, Dauer, Tempo und Alter – je ein Gedanke.
+(function () {
+  QUIZ_ADD([
+    // ===== Tempo =====
+    { id: 'h2t-schnitt-futsch', fam: 'schnitt-unerreichbar', cat: 'Zeit', type: 'choice',
+      q: 'Du hast für 60 km genau eine Stunde Zeit. Die ersten 30 km fährst du nur mit 30 km/h. Wie schnell musst du die restlichen 30 km fahren, um es noch zu schaffen?',
+      opts: ['Das ist nicht zu schaffen', '90 km/h', '120 km/h', '180 km/h'], a: 0, falle: '90 km/h', r: [1, 1, 2, 0, 0],
+      ex: 'Die ersten 30 km mit 30 km/h dauern schon die ganze Stunde – für den Rest bleibt keine Zeit. 90 km/h wirkt richtig, weil (30 + 90) : 2 = 60 ist. Doch der Schnitt ist Gesamtstrecke durch Gesamtzeit: Den langsamen Teil fährst du länger, deshalb zählt er stärker.' },
+    { id: 'h2t-halbzeit-im-lauf', fam: 'halbzeit-nicht-halbe-strecke', cat: 'Zeit', type: 'choice',
+      q: 'Du läufst 10 km: die ersten 5 km in 30 Minuten, die zweiten 5 km in 20 Minuten. Wo bist du zur Halbzeit deiner Laufzeit?',
+      opts: ['Noch vor der 5-km-Marke', 'Genau bei 5 km', 'Schon hinter 5 km'], a: 0, falle: 'Genau bei 5 km', r: [2, 1, 2, 1, 0],
+      ex: 'Du läufst insgesamt 50 Minuten, die Halbzeit ist also nach 25 Minuten. Für die ersten 5 km brauchst du aber 30 Minuten – nach 25 Minuten bist du noch davor. Die halbe Zeit ist nicht die halbe Strecke.' },
+
+    // ===== Kalender =====
+    { id: 'h2t-52-wochen', fam: 'zweiundfuenfzig-wochen', cat: 'Zeit', type: 'choice',
+      q: 'Heute ist der 1. März. Welches Datum ist in genau 52 Wochen?',
+      opts: ['28. Februar', '1. März', '2. März', '29. Februar'], a: 0, falle: '1. März', r: [1, 1, 2, 1, 0],
+      ex: '52 Wochen sind 364 Tage. Vom 1. März bis zum 28. Februar sind es immer genau 364 Tage – ein möglicher 29. Februar käme erst danach. Also landet man am 28. Februar.' },
+    { id: 'h2t-maerz-wie-februar', fam: 'monatsanfang-wochentag', cat: 'Zeit', type: 'choice',
+      q: 'In einem Jahr ohne Schalttag beginnt genau ein Monat am selben Wochentag wie der Monat direkt vor ihm. Welcher?',
+      opts: ['März', 'Februar', 'Januar', 'April'], a: 0, r: [2, 1, 1, 0, 0],
+      ex: 'Nur der Februar hat mit 28 Tagen genau vier Wochen. Deshalb fängt der März am selben Wochentag an wie der Februar.' },
+    { id: 'h2t-halbjahre', fam: 'jahresmitte', cat: 'Zeit', type: 'choice',
+      q: 'Das Jahr hat zwei Hälften zu je sechs Monaten: Januar bis Juni und Juli bis Dezember. Welche Hälfte hat mehr Tage?',
+      opts: ['Die zweite Hälfte', 'Die erste Hälfte', 'Beide gleich viele', 'Gleich nur im Schaltjahr'], a: 0, r: [2, 1, 1, 1, 0],
+      ex: 'Der kurze Februar steckt in der ersten Hälfte: Sie hat 181 Tage, im Schaltjahr 182. Die zweite Hälfte hat immer 184.' },
+    { id: 'h2t-tonne-dreimal', fam: 'alle-zwei-wochen-oder-monat', cat: 'Zeit', type: 'number',
+      q: 'Die Papiertonne wird alle zwei Wochen am selben Wochentag geleert. Wie oft kann das in einem einzigen Kalendermonat höchstens passieren?',
+      a: 3, falle: '2', r: [1, 1, 2, 0, 0],
+      ex: 'Wird am 1. geleert, dann auch am 15. und am 29. – dreimal. Das klappt, weil fast jeder Monat länger ist als vier Wochen.' },
+    { id: 'h2t-drei-kalendertage', fam: 'kalendertage-beruehrt', cat: 'Zeit', type: 'number',
+      q: 'Eine Zugfahrt dauert genau 26 Stunden. Auf wie viele verschiedene Kalendertage kann sie sich höchstens verteilen?',
+      a: 3, falle: '2', r: [1, 1, 2, 0, 0],
+      ex: 'Abfahrt um 23 Uhr: eine Stunde am ersten Tag, 24 am zweiten, eine am dritten. 26 Stunden können also drei Kalendertage berühren.' },
+    { id: 'h2t-jeden-zweiten-tag', fam: 'wochentage-ueberspringen', cat: 'Zeit', type: 'number',
+      q: 'Du joggst jeden zweiten Tag. Diese Woche (Montag bis Sonntag) warst du viermal laufen. Wie oft läufst du in der nächsten Woche?',
+      a: 3, r: [1, 1, 1, 1, 0],
+      ex: 'Viermal geht nur mit Mo, Mi, Fr, So. Danach folgen Di, Do, Sa – dreimal. Sieben Tage gehen in Zweierschritten nicht auf.' },
+    { id: 'h2t-urlaubswochen', fam: 'urlaubstage-wochen', cat: 'Zeit', type: 'number',
+      q: 'Du arbeitest montags bis freitags und hast 30 Urlaubstage. Wie viele ganze Wochen kannst du damit freinehmen, wenn kein Feiertag hilft?',
+      a: 6, falle: '4', r: [1, 0, 2, 1, 0],
+      ex: 'Eine freie Woche kostet nur 5 Urlaubstage, das Wochenende ist ohnehin frei: 30 : 5 = 6 Wochen – nicht 4, wie „30 Tage“ klingt.' },
+    { id: 'h2t-urlaub-am-stueck', fam: 'urlaubstage-wochen', cat: 'Zeit', type: 'number',
+      q: 'Du arbeitest montags bis freitags und nimmst zehn Urlaubstage am Stück. Wie viele Tage hintereinander hast du dann höchstens frei (ohne Feiertage)?',
+      a: 16, falle: '14', r: [1, 1, 2, 0, 0],
+      ex: 'Urlaub von Montag bis Freitag der Folgewoche: Davor, dazwischen und danach liegt je ein freies Wochenende. 10 + 3 × 2 = 16 Tage.' },
+    { id: 'h2t-jahr-zifferblatt', fam: 'jahr-als-zifferblatt', cat: 'Zeit', type: 'number',
+      q: 'Ein Jahr wird auf ein Zifferblatt gelegt: Der Januar beginnt bei der 12, jeder Monat reicht bis zur nächsten Zahl. Bei welcher Zahl beginnt der Dezember?',
+      a: 11, falle: '12', r: [1, 1, 2, 0, 0],
+      ex: 'Der Januar reicht von der 12 bis zur 1, der Februar beginnt bei der 1, der März bei der 2 – jeder Monat beginnt eine Zahl vor seiner Nummer. Der Dezember, der 12. Monat, beginnt also bei der 11.' },
+
+    // ===== Uhr und Dauer =====
+    { id: 'h2t-bis-mitternacht', fam: 'mittag-mitternacht-anteil', cat: 'Zeit', type: 'choice',
+      q: 'Seit 12 Uhr mittags ist doppelt so viel Zeit vergangen, wie noch bis Mitternacht bleibt. Wie spät ist es?',
+      opts: ['20 Uhr', '18 Uhr', '16 Uhr', '21 Uhr'], a: 0, r: [2, 1, 1, 1, 0],
+      ex: 'Die 12 Stunden teilen sich im Verhältnis 2 : 1: 8 Stunden sind seit Mittag vergangen, 4 bleiben. Also 20 Uhr – bei 16 Uhr wäre es umgekehrt.' },
+    { id: 'h2t-sanduhr', fam: 'sanduhr-umdrehen', cat: 'Zeit', type: 'choice',
+      q: 'Eine Sanduhr läuft genau 5 Minuten. Nach 3 Minuten drehst du sie um. Wie lange dauert es jetzt, bis der ganze Sand wieder unten ist?',
+      opts: ['3 Minuten', '2 Minuten', '5 Minuten', '8 Minuten'], a: 0, falle: '2 Minuten', r: [1, 1, 2, 0, 0],
+      ex: 'Unten liegt der Sand von 3 Minuten. Nach dem Umdrehen ist genau dieser Sand oben – und braucht wieder 3 Minuten nach unten.' },
+    { id: 'h2t-arbeitsanteil', fam: 'arbeitsanteil-woche', cat: 'Zeit', type: 'choice',
+      q: 'Eine Woche hat 168 Stunden, eine volle Stelle 40 Arbeitsstunden. Welchen Anteil der ganzen Woche verbringt man damit bei der Arbeit?',
+      opts: ['Weniger als ein Viertel', 'Genau ein Viertel', 'Etwa ein Drittel', 'Mehr als ein Drittel'], a: 0, falle: 'Etwa ein Drittel', r: [1, 0, 2, 1, 0],
+      ex: 'Ein Viertel von 168 Stunden wären 42 – mehr als 40. Das gefühlte Drittel (8 von 24 Stunden) gilt nur an Arbeitstagen, nicht am Wochenende.' },
+    { id: 'h2t-sekunden-minuten', fam: 'sekunden-stunde-minuten-tag', cat: 'Zeit', type: 'choice',
+      q: 'Was ist mehr: die Sekunden einer Stunde oder die Minuten eines ganzen Tages?',
+      opts: ['Die Sekunden einer Stunde', 'Die Minuten eines Tages', 'Beides gleich viele'], a: 0, r: [1, 1, 1, 1, 0],
+      ex: 'Eine Stunde hat 60 × 60 = 3600 Sekunden, ein Tag nur 24 × 60 = 1440 Minuten. Es genügt der Vergleich: 60 ist mehr als 24.' },
+    { id: 'h2t-halbe-stunden', fam: 'halbe-stunden-halber-tag', cat: 'Zeit', type: 'number',
+      q: 'Ein Tag hat 24 Stunden. Wie viele halbe Stunden hat ein halber Tag?',
+      a: 24, falle: '12', r: [1, 0, 2, 1, 0],
+      ex: 'Ein halber Tag hat 12 Stunden, jede davon zwei halbe: 12 × 2 = 24. Das doppelte „halb“ hebt sich auf – weder 12 noch 6.' },
+    { id: 'h2t-fuenfter-in-schlange', fam: 'wartezeit-bis-dran', cat: 'Zeit', type: 'number',
+      q: 'Du bist der Fünfte in der Schlange, der Erste kommt gerade dran. Jeder braucht genau 3 Minuten. Nach wie vielen Minuten bist du an der Reihe?',
+      a: 12, falle: '15', r: [1, 0, 2, 1, 0],
+      ex: 'Vor dir sind nur vier Leute an der Reihe: 4 × 3 = 12 Minuten. Nach 15 Minuten bist du selbst schon fertig.' },
+
+    // ===== Alter =====
+    { id: 'h2t-doppelt-in-fuenf', fam: 'alter-zeitspanne-verdoppelt', cat: 'Zeit', type: 'choice',
+      q: 'In 5 Jahren ist Mia doppelt so alt, wie sie vor 5 Jahren war. Wie alt ist Mia heute?',
+      opts: ['15 Jahre', '10 Jahre', '20 Jahre', '25 Jahre'], a: 0, r: [2, 1, 1, 1, 0],
+      ex: 'Zwischen „vor 5“ und „in 5 Jahren“ liegen 10 Jahre. Verdoppelt sich das Alter in dieser Zeit, war Mia damals 10 – heute ist sie 15.' },
+    { id: 'h2t-bruder-damals', fam: 'alter-damals-als', cat: 'Zeit', type: 'number',
+      q: 'Mein Bruder ist 3 Jahre älter als ich. Als er so alt war, wie ich heute bin, war ich 10. Wie alt bin ich heute?',
+      a: 13, r: [2, 1, 1, 0, 0],
+      ex: 'Mein Bruder war vor genau 3 Jahren so alt wie ich heute. Damals war ich 10 – also bin ich jetzt 13 und er 16.' },
+    { id: 'h2t-abstand-bleibt', fam: 'age-half', cat: 'Zeit', type: 'choice',
+      q: 'Tom ist heute genau dreimal so alt wie seine Tochter Mia. Wie alt ist er in zehn Jahren, verglichen mit ihr?',
+      opts: ['Weniger als dreimal so alt', 'Immer noch dreimal so alt', 'Mehr als dreimal so alt'], a: 0, falle: 'Immer noch dreimal so alt', r: [1, 1, 2, 0, 0],
+      ex: 'Beide werden gleich viele Jahre älter, der Abstand bleibt – das Verhältnis schrumpft. Aus 30 und 10 werden 40 und 20: nur noch doppelt.' },
+    { id: 'h2t-drittel-verheiratet', fam: 'drittel-verheiratet', cat: 'Zeit', type: 'number',
+      q: 'Jana ist 36 Jahre alt. Genau ein Drittel ihres Lebens ist sie schon verheiratet. Wie alt war sie bei ihrer Hochzeit?',
+      a: 24, falle: '12', r: [2, 0, 2, 0, 0],
+      ex: 'Ein Drittel von 36 sind 12 Jahre Ehe. Geheiratet hat Jana also vor 12 Jahren – mit 24, nicht mit 12.' },
+    { id: 'h2t-baby-schnitt', fam: 'schnitt-mit-nulltagen', cat: 'Zeit', type: 'number',
+      q: 'Ein Paar ist im Durchschnitt 30 Jahre alt. Heute kommt sein erstes Kind zur Welt. Wie hoch ist jetzt das Durchschnittsalter der drei?',
+      a: 20, r: [1, 1, 1, 1, 0],
+      ex: 'Die beiden Eltern bringen zusammen 60 Jahre mit, das Neugeborene 0. Geteilt durch drei: 20 Jahre – ein Baby drückt den Schnitt um zehn Jahre.' },
+    { id: 'h2t-jahrgang-abstand', fam: 'jahrgang-abstand', cat: 'Zeit', type: 'choice',
+      q: 'Opa ist Jahrgang 1950, Oma Jahrgang 1952. Wie viel älter als sie kann er höchstens sein?',
+      opts: ['Fast 3 Jahre', 'Genau 2 Jahre', 'Fast 2 Jahre', 'Gut 3 Jahre'], a: 0, falle: 'Genau 2 Jahre', r: [1, 1, 2, 0, 0],
+      ex: 'Er kann am 1. Januar 1950 geboren sein, sie am 31. Dezember 1952. Dazwischen liegen drei Jahre weniger einen Tag – nicht nur zwei.' },
+    { id: 'h2t-zwillinge-silvester', fam: 'zwillinge-jahreswechsel', cat: 'Zeit', type: 'choice',
+      q: 'Zwillinge: Mia kommt am 31. Dezember um 23:55 Uhr zur Welt, Leo zehn Minuten später. Wer von beiden hat im Kalenderjahr früher Geburtstag?',
+      opts: ['Leo, der Jüngere', 'Mia, die Ältere', 'Beide am selben Tag'], a: 0, falle: 'Mia, die Ältere', r: [1, 1, 2, 0, 0],
+      ex: 'Leo wurde am 1. Januar geboren, Mia am 31. Dezember. Der jüngere Zwilling feiert am ersten Tag des Jahres, die ältere am letzten.' },
+  ]);
+})();
+
+// ---- show2z.js ----
+(function () {
+  // Paket show2z – Abend-Show, Akt 2 (Quote 55–35 %), Kategorie Zahlen:
+  // Intuitionsfallen mit Prozent, Verhältnis, Durchschnitt, Wachstum und Geld.
+  // Ein Gedanke je Frage, keine Rechenketten. Starke Fallen als Auswahl (Falle steht als Option da),
+  // leichtere Dreher als Zahl. Keine Bilder.
+  QUIZ_ADD([
+    // ===== Auswahl: Prozent =====
+    { id: 'h2z-rabatt-steuer', fam: 'gutschein-reihenfolge', cat: 'Zahlen', type: 'choice',
+      q: 'Auf einen Preis kommen 20 % Steuer, und du hast 10 % Rabatt. Was ist für dich billiger: zuerst den Rabatt abziehen oder zuerst die Steuer aufschlagen?',
+      opts: ['Zuerst der Rabatt', 'Zuerst die Steuer', 'Beides gleich teuer'], a: 2, falle: 'Zuerst der Rabatt', r: [1, 1, 2, 0, 0],
+      ex: 'Beides sind Multiplikationen: mal 1,2 und mal 0,9. Die Reihenfolge ist egal – aus 100 € werden so oder so 108 €.' },
+    { id: 'h2z-puenktlich', fam: 'prozentpunkte', cat: 'Zahlen', type: 'choice',
+      q: 'Früher waren 95 % der Züge pünktlich, heute sind es 90 % – bei gleich vielen Zügen. Was gilt für die Zahl der unpünktlichen Züge?',
+      opts: ['Sie ist um 5 % gestiegen', 'Sie hat sich verdoppelt', 'Sie ist um 10 % gestiegen'], a: 1, falle: 'Sie ist um 5 % gestiegen', r: [1, 1, 2, 0, 0],
+      ex: 'Unpünktlich waren früher 5 von 100 Zügen, heute 10 von 100 – doppelt so viele, also plus 100 %. Um 5 gestiegen ist nur die Quote, in Prozentpunkten.' },
+    { id: 'h2z-fahrschule', fam: 'anteil-ist-keine-anzahl', cat: 'Zahlen', type: 'choice',
+      q: 'In Fahrschule A fallen 10 % der Prüflinge durch, in Fahrschule B 20 %. In welcher Fahrschule fallen mehr Menschen durch?',
+      opts: ['In Fahrschule A', 'In Fahrschule B', 'Das lässt sich nicht sagen'], a: 2, falle: 'In Fahrschule B', r: [1, 1, 2, 0, 0],
+      ex: 'Prozente sind keine Anzahlen: Bei je 100 Prüflingen fallen in B mehr durch (20 statt 10), bei 500 in A und 100 in B aber in A (50 statt 20). Ohne die Zahl der Prüflinge bleibt es offen.' },
+    { id: 'h2z-kosten-250', fam: 'um-200-prozent', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Bauprojekt war mit 20 Millionen € geplant und kostet am Ende 50 Millionen €. Wie viel Prozent der geplanten Summe sind die Endkosten?',
+      opts: ['150 %', '250 %', '40 %'], a: 1, falle: '150 %', r: [1, 0, 2, 1, 0],
+      ex: '50 ist das Zweieinhalbfache von 20, also 250 % der geplanten Summe. 150 % ist nur der Aufschlag, der obendrauf kam.' },
+
+    // ===== Auswahl: Geld =====
+    { id: 'h2z-gewinn-hebel', fam: 'gewinn-hebel', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Café nimmt im Monat 10.000 € ein und hat 9000 € Kosten. Die Einnahmen steigen um 10 %, die Kosten bleiben gleich. Um wie viel wächst der Gewinn?',
+      opts: ['Um 10 %', 'Um 20 %', 'Um 100 %'], a: 2, falle: 'Um 10 %', r: [2, 0, 2, 1, 0],
+      ex: 'Der Gewinn war 1000 €. 10 % mehr Einnahmen bringen 1000 € zusätzlich bei gleichen Kosten – der Gewinn verdoppelt sich: plus 100 %.' },
+    { id: 'h2z-lohn-miete', fam: 'alles-plus-zehn-prozent', cat: 'Zahlen', type: 'choice',
+      q: 'Dein Lohn steigt um 10 %, deine Miete ebenfalls um 10 %. Bleibt dir nach Abzug der Miete jetzt mehr oder weniger Geld als vorher?',
+      opts: ['Mehr als vorher', 'Genauso viel wie vorher', 'Weniger als vorher'], a: 0, falle: 'Genauso viel wie vorher', r: [1, 1, 2, 0, 0],
+      ex: 'Wächst beides um 10 %, wächst auch der Rest um 10 %: Bei 3000 € Lohn und 1000 € Miete bleiben 2200 € statt 2000 €.' },
+    { id: 'h2z-zahnbuerste', fam: 'aktion-nur-bei-bedarf', cat: 'Zahlen', type: 'choice',
+      q: 'Du brauchst genau eine Zahnbürste. Laden A wirbt mit „2 zum Preis von 1“, Laden B mit „50 % Rabatt“. Der Normalpreis ist gleich. Wo zahlst du weniger?',
+      opts: ['In Laden A', 'In Laden B', 'In beiden gleich viel'], a: 1, falle: 'In beiden gleich viel', r: [1, 1, 2, 0, 0],
+      ex: 'In Laden A zahlst du den vollen Preis und bekommst eine Bürste dazu, die du nicht brauchst. Laden B halbiert den Preis für deine eine.' },
+    { id: 'h2z-zehn-euro', fam: 'differenz-halbieren', cat: 'Zahlen', type: 'choice',
+      q: 'Anna und Ben haben gleich viel Geld im Portemonnaie. Dann gibt Anna Ben 10 €. Wie viel Geld hat Ben jetzt mehr als Anna?',
+      opts: ['10 €', '20 €', '5 €'], a: 1, falle: '10 €', r: [1, 1, 2, 0, 0],
+      ex: 'Anna hat danach 10 € weniger, Ben 10 € mehr als vorher. Der Abstand wächst also von beiden Seiten – auf 20 €.' },
+
+    // ===== Auswahl: Verhältnis und Durchschnitt =====
+    { id: 'h2z-chor', fam: 'mischverhaeltnis-teile', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Chor besteht nur aus Frauen und Männern – und zwar aus dreimal so vielen Frauen wie Männern. Wie viel Prozent der Mitglieder sind Männer?',
+      opts: ['25 %', '33 %', '75 %'], a: 0, falle: '33 %', r: [1, 1, 2, 0, 0],
+      ex: 'Auf jeden Mann kommen drei Frauen – er ist also einer von vier. Das ist ein Viertel, 25 %. Ein Drittel wäre er bei doppelt so vielen Frauen.' },
+    { id: 'h2z-erbe', fam: 'drittel-vom-rest', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Erbe wird verteilt: Anna erhält die Hälfte, Ben ein Drittel vom Rest, Cem alles, was dann noch übrig ist. Wer bekommt am wenigsten?',
+      opts: ['Anna', 'Ben', 'Cem', 'Ben und Cem gleich viel'], a: 1, falle: 'Cem', r: [2, 0, 2, 1, 0],
+      ex: 'Ben bekommt ein Drittel der halben Erbschaft, also ein Sechstel. Für Cem bleiben zwei Sechstel – doppelt so viel wie für Ben.' },
+    { id: 'h2z-team-wechsel', fam: 'wechsel-hebt-beide-schnitte', cat: 'Zahlen', type: 'choice',
+      q: 'Team A: drei Spieler mit 190, 180 und 170 cm. Team B: zwei mit 160 und 150 cm. Der Kleinste von A wechselt zu B. Was passiert mit den Durchschnittsgrößen?',
+      opts: ['Nur die von A steigt', 'Nur die von B steigt', 'Beide steigen', 'Beide bleiben gleich'], a: 2, falle: 'Nur die von B steigt', r: [2, 1, 1, 1, 0],
+      ex: 'A verliert seinen Kleinsten: 180 → 185 cm. B bekommt jemanden, der größer ist als alle dort: 155 → 160 cm. Beide Schnitte steigen.' },
+
+    // ===== Auswahl: Wachstum =====
+    { id: 'h2z-papierstapel', fam: 'verdoppeln-schlaegt-million', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Blatt Papier ist 0,1 mm dick. Du verdoppelst den Stapel 20-mal hintereinander: 2 Blatt, 4 Blatt, 8 Blatt … Wie hoch ist er am Ende ungefähr?',
+      opts: ['Etwa 2 mm', 'Etwa 2 m', 'Etwa 100 m', 'Etwa 10 km'], a: 2, falle: 'Etwa 2 mm', r: [2, 1, 1, 1, 0],
+      ex: '20-mal verdoppeln heißt mal 1.048.576. Aus 0,1 mm werden rund 105 m. 20 Blatt dazulegen ergäbe nur 2 mm – Verdoppeln ist kein Dazulegen.' },
+    { id: 'h2z-verdopplungszeit', fam: 'zinseszins-verdopplung', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Depot wächst jedes Jahr um 10 % – gerechnet immer vom aktuellen Stand. Wann hat sich sein Wert verdoppelt?',
+      opts: ['Nach weniger als 10 Jahren', 'Nach genau 10 Jahren', 'Nach mehr als 10 Jahren'], a: 0, falle: 'Nach genau 10 Jahren', r: [1, 1, 2, 0, 0],
+      ex: 'Die 10 % gelten jedes Jahr für einen größeren Betrag. Aus 100 € sind schon nach 8 Jahren über 214 € geworden – der Zinseszinseffekt.' },
+    { id: 'h2z-umsatz-mitte', fam: 'wachstum-gleicher-faktor', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Umsatz wächst in zwei Jahren von 100 auf 400 Millionen € – in jedem Jahr um denselben Faktor. Wie hoch war er nach dem ersten Jahr?',
+      opts: ['200 Millionen €', '250 Millionen €', '300 Millionen €'], a: 0, falle: '250 Millionen €', r: [1, 1, 2, 0, 0],
+      ex: 'Gleicher Faktor heißt zweimal mal 2: 100 → 200 → 400. Bei 250 wäre es erst mal 2,5 und dann nur noch mal 1,6 gewesen.' },
+
+    // ===== Zahl: Prozent =====
+    { id: 'h2z-jeder-zwanzigste', fam: 'anteil-sprechweisen', cat: 'Zahlen', type: 'number',
+      q: 'Bei einer Verlosung gewinnt genau jedes zwanzigste Los. Wie viel Prozent der Lose gewinnen?',
+      a: 5, falle: '20', r: [1, 0, 2, 1, 0],
+      ex: 'Jedes zwanzigste Los heißt 1 von 20 – das sind 5 von 100, also 5 %. 20 % wären jedes fünfte Los.' },
+    { id: 'h2z-wahlbeteiligung', fam: 'pct-chain', cat: 'Zahlen', type: 'number',
+      q: '60 % der Wahlberechtigten gehen zur Bürgermeisterwahl, jede Person hat eine Stimme. Die Siegerin holt 40 % der abgegebenen Stimmen. Wie viel Prozent aller Wahlberechtigten haben sie gewählt?',
+      a: 24, falle: '40', r: [1, 1, 1, 1, 0],
+      ex: '40 % von 60 % sind 24 % von allen: Von 100 Wahlberechtigten gehen 60 hin, und 24 davon wählen die Siegerin.' },
+    { id: 'h2z-stimmen-vorsprung', fam: 'prozent-vorsprung-in-stimmen', cat: 'Zahlen', type: 'number',
+      q: 'Im Verein stimmen 20 Mitglieder ab: 55 % sagen Ja, 45 % Nein. Mit wie vielen Stimmen Vorsprung gewinnt das Ja?',
+      a: 2, falle: '10', r: [1, 0, 2, 1, 0],
+      ex: '55 % von 20 sind 11 Stimmen, 45 % sind 9 Stimmen – der Vorsprung beträgt nur 2 Stimmen. Die 55 − 45 = 10 sind Prozentpunkte, keine Stimmen.' },
+    { id: 'h2z-schlussverkauf', fam: 'vom-teil-aufs-ganze', cat: 'Zahlen', type: 'number',
+      q: 'Im Schlussverkauf ist alles um 20 % reduziert. Bei einer Jacke sparst du dadurch genau 10 €. Wie viele Euro zahlst du für die Jacke?',
+      a: 40, falle: '50', r: [2, 0, 1, 1, 0],
+      ex: '10 € sind 20 %, also ein Fünftel des alten Preises: Der lag bei 50 €. Bezahlen musst du 50 € − 10 € = 40 €.' },
+
+    // ===== Zahl: Verhältnis und Geld =====
+    { id: 'h2z-gaeste-gegangen', fam: 'vom-teil-aufs-ganze', cat: 'Zahlen', type: 'number',
+      q: 'Ein Drittel der Gäste ist schon gegangen, 20 sind noch da. Wie viele Gäste waren es am Anfang?',
+      a: 30, falle: '60', r: [1, 0, 2, 1, 0],
+      ex: 'Die 20 Gebliebenen sind zwei Drittel aller Gäste. Ein Drittel sind also 10 – am Anfang waren es 30, und 10 sind gegangen.' },
+    { id: 'h2z-foto', fam: 'vergroessern-mal-statt-plus', cat: 'Zahlen', type: 'number',
+      q: 'Ein Foto ist 10 cm hoch und 15 cm breit. Es wird ohne Verzerrung vergrößert, bis es 30 cm hoch ist. Wie viele Zentimeter ist es dann breit?',
+      a: 45, falle: '35', r: [1, 0, 2, 1, 0],
+      ex: 'Die Höhe wird verdreifacht, also auch die Breite: 3 × 15 cm = 45 cm. Wer bei beiden Seiten 20 cm addiert, verzerrt das Bild.' },
+    { id: 'h2z-taxi', fam: 'grundpreis-nicht-verdoppeln', cat: 'Zahlen', type: 'number',
+      q: 'Ein Taxi kostet 4 € Grundpreis plus 2 € pro Kilometer. Für 5 km zahlst du also 14 €. Wie viele Euro kosten 10 km?',
+      a: 24, falle: '28', r: [1, 0, 2, 1, 0],
+      ex: 'Der Grundpreis fällt nur einmal an: 4 € + 10 × 2 € = 24 €. Wer die 14 € einfach verdoppelt, zahlt den Grundpreis zweimal.' },
+    { id: 'h2z-sparquote', fam: 'sparquote-jahreslohn', cat: 'Zahlen', type: 'number',
+      q: 'Du legst jeden Monat 10 % deines Lohns zurück, ohne Zinsen und bei gleichem Lohn. Nach wie vielen Monaten hast du einen ganzen Jahreslohn (zwölf Monatslöhne) gespart?',
+      a: 120, r: [2, 0, 1, 1, 0],
+      ex: 'Für einen Monatslohn brauchst du 10 Monate, für die zwölf Monatslöhne eines Jahres also 120 Monate – das sind 10 Jahre.' },
+    { id: 'h2z-halbe-belegschaft', fam: 'lohnrunde-fuer-die-haelfte', cat: 'Zahlen', type: 'number',
+      q: 'In einer Firma verdienen alle gleich viel. Nun bekommt genau die Hälfte der Belegschaft 10 % mehr Lohn. Um wie viel Prozent steigt die Lohnsumme?',
+      a: 5, falle: '10', r: [1, 1, 1, 1, 0],
+      ex: 'Nur die halbe Lohnsumme wächst um 10 %, die andere Hälfte bleibt gleich. Aufs Ganze gerechnet sind das 5 % mehr.' },
+
+    // ===== Zahl: Durchschnitt =====
+    { id: 'h2z-wochenschnitt', fam: 'schnitt-mit-nulltagen', cat: 'Zahlen', type: 'number',
+      q: 'Du arbeitest von Montag bis Freitag jeden Tag 7 Stunden, am Wochenende gar nicht. Wie viele Stunden sind das im Schnitt pro Tag der ganzen Woche?',
+      a: 5, falle: '7', r: [1, 0, 2, 1, 0],
+      ex: '5 × 7 = 35 Stunden verteilen sich auf alle 7 Tage der Woche: 35 : 7 = 5. Die beiden freien Tage zählen im Schnitt mit.' },
+    { id: 'h2z-tanzpaare', fam: 'tanzpaare-doppelt-gezaehlt', cat: 'Zahlen', type: 'number',
+      q: 'Auf einem Ball sind gleich viele Frauen wie Männer. Jede Frau tanzt mit genau 3 verschiedenen Männern. Mit wie vielen Frauen tanzt ein Mann im Schnitt?',
+      a: 3, r: [1, 2, 0, 0, 0],
+      ex: 'Jedes Tanzpaar zählt einmal bei den Frauen und einmal bei den Männern. Bei gleich vielen Frauen und Männern ist der Schnitt gleich: 3.' },
+
+    // ===== Zahl: Wachstum =====
+    { id: 'h2z-app-nutzer', fam: 'dreimal-verdoppeln', cat: 'Zahlen', type: 'number',
+      q: 'Die Nutzerzahl einer App verdoppelt sich jedes Jahr. Auf das Wievielfache von heute wächst sie in drei Jahren?',
+      a: 8, falle: '6', r: [1, 0, 2, 1, 0],
+      ex: 'Dreimal verdoppeln heißt 2 × 2 × 2 = 8, nicht 2 + 2 + 2 = 6: Jede Verdopplung baut auf der vorigen auf.' },
+    { id: 'h2z-konto-gebuehr', fam: 'verdoppeln-minus-gebuehr', cat: 'Zahlen', type: 'number',
+      q: 'Ein Wunderkonto verdoppelt dein Guthaben jeden Monat und zieht direkt danach 10 € Gebühr ab. Du zahlst 10 € ein. Wie viele Euro hast du nach einem Jahr?',
+      a: 10, r: [1, 1, 1, 1, 0],
+      ex: 'Aus 10 € werden 20 €, minus 10 € Gebühr sind es wieder 10 €. Das wiederholt sich jeden Monat – das Guthaben kommt nie vom Fleck.' },
+  ]);
+})();
+
+// ---- show3a.js ----
+// Zahlen und Zeit – Show-Paket 3a (Akt 3, Quote 30–15 %): starke Fallen als Auswahlfrage.
+// Die intuitive Falschantwort steht immer als Option da (Feld `falle`), ein Gedanke je Frage, kein Rechenweg mit Zettel.
+(function () {
+  QUIZ_ADD([
+    // ===================== Zahlen =====================
+    { id: 'h3a-seil-aequator', fam: 'seil-um-die-erde', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Seil liegt straff um den Äquator einer glatten Erdkugel. Es soll ringsum genau 1 m über dem Boden schweben. Um wie viel muss es dafür länger werden?',
+      opts: ['Um rund 6 Meter', 'Um rund 100 Meter', 'Um rund 40 Kilometer', 'Um rund 6000 Kilometer'], a: 0, r: [1, 3, 3, 1, 1], falle: 'Um rund 40 Kilometer',
+      ex: 'Der Umfang ist π mal Durchmesser. Schwebt das Seil 1 m hoch, wird der Durchmesser auf beiden Seiten um je 1 m größer, also um 2 m – egal, wie groß die Erde ist. Das Seil wird also nur um 2 × 3,14 ≈ 6,3 m länger.' },
+
+    { id: 'h3a-quadratmeter-reihe', fam: 'flaeche-aufgereiht', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Quadratmeter Papier wird in lauter kleine Quadrate mit 1 cm Seitenlänge zerschnitten. Legt man sie alle in einer Reihe aneinander: Wie lang wird die Reihe?',
+      opts: ['1 Meter', '10 Meter', '100 Meter', '10 Kilometer'], a: 2, r: [2, 1, 2, 1, 0], falle: '1 Meter',
+      ex: 'In einen Quadratmeter passen 100 × 100 = 10.000 Quadrate von 1 cm Seitenlänge. Aneinandergelegt sind das 10.000 cm, also 100 Meter.' },
+
+    { id: 'h3a-schnitt-bis-hundert', fam: 'schnitt-eins-bis-hundert', cat: 'Zahlen', type: 'choice',
+      q: 'Was ist der Durchschnitt aller ganzen Zahlen von 1 bis 100?',
+      opts: ['49,5', '50', '50,5', '51'], a: 2, r: [1, 1, 3, 0, 0], falle: '50',
+      ex: 'Paare wie 1 und 100, 2 und 99, 3 und 98 ergeben immer 101 – im Schnitt also 50,5 je Zahl. Die 50 wäre die Mitte von 0 bis 100.' },
+
+    { id: 'h3a-steigung', fam: 'hundert-prozent-steigung', cat: 'Zahlen', type: 'choice',
+      q: '10 % Steigung heißt: Auf 100 m waagerechter Strecke geht es 10 m nach oben. Wie steil ist dann ein Hang mit 100 % Steigung?',
+      opts: ['Senkrecht wie eine Wand', '45 Grad', '60 Grad', 'So steil geht es gar nicht'], a: 1, r: [1, 2, 2, 0, 0], falle: 'Senkrecht wie eine Wand',
+      ex: '100 % heißt: 100 m hinauf auf 100 m waagerechter Strecke – die Diagonale eines Quadrats, also 45 Grad. Senkrecht wäre eine unendliche Steigung, weil eine Wand waagerecht keinen Meter vorankommt; Hänge mit mehr als 100 % gibt es also auch.' },
+
+    { id: 'h3a-holzwuerfel', fam: 'volumen-hoch-drei', cat: 'Zahlen', type: 'choice',
+      q: 'Ein massiver Holzwürfel wiegt 1 kg. Wie viel wiegt ein Würfel aus demselben Holz, dessen Kanten doppelt so lang sind?',
+      opts: ['2 kg', '4 kg', '6 kg', '8 kg'], a: 3, r: [1, 2, 2, 0, 0], falle: '2 kg',
+      ex: 'Der große Würfel ist doppelt so lang, doppelt so breit und doppelt so hoch: Es passen 2 × 2 × 2 = 8 kleine hinein. Er wiegt 8 kg.' },
+
+    { id: 'h3a-fuenf-reifen', fam: 'reifen-durchwechseln', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Auto fährt 20.000 km. Die fünf Reifen – vier montiert, einer als Reserve – werden so getauscht, dass am Ende jeder gleich weit gelaufen ist. Wie weit?',
+      opts: ['4000 km', '5000 km', '16.000 km', '20.000 km'], a: 2, r: [2, 2, 2, 1, 0], falle: '4000 km',
+      ex: 'Es rollen immer vier Reifen: zusammen 4 × 20.000 = 80.000 Reifen-Kilometer. Auf fünf Reifen verteilt sind das 16.000 km – nicht 20.000 : 5.' },
+
+    { id: 'h3a-bis-zum-sohn', fam: 'kinder-bis-zum-sohn', cat: 'Zahlen', type: 'choice',
+      q: 'In einem Land bekommt jedes Paar Kinder, bis der erste Sohn da ist – dann keines mehr. Jede Geburt ist zu 50 % ein Junge. Was wird dort häufiger geboren?',
+      opts: ['Mädchen', 'Jungen', 'Beide etwa gleich oft'], a: 2, r: [1, 3, 2, 0, 0], falle: 'Mädchen',
+      ex: 'Die Regel bestimmt nur, wann ein Paar aufhört – nicht, was zur Welt kommt. Jede einzelne Geburt bleibt 50 : 50, also auch alle zusammen.' },
+
+    { id: 'h3a-inflation', fam: 'rate-sinkt-preise-steigen', cat: 'Zahlen', type: 'choice',
+      q: 'Die Inflationsrate eines Landes sinkt von 8 % auf 4 %. Was passiert dort mit den Preisen?',
+      opts: ['Sie sinken', 'Sie bleiben gleich', 'Sie steigen langsamer', 'Sie halbieren sich'], a: 2, r: [1, 2, 2, 0, 0], falle: 'Sie sinken',
+      ex: 'Die Inflationsrate sagt, wie schnell die Preise steigen. Auch bei 4 % wird alles teurer – nur langsamer als vorher. Gesunken ist bloß das Tempo.' },
+
+    // ===================== Zeit =====================
+    { id: 'h3a-vollmond', fam: 'monat-ohne-vollmond', cat: 'Zeit', type: 'choice',
+      q: 'Von Vollmond zu Vollmond vergehen rund 29,5 Tage. Welcher Monat kann deshalb ganz ohne Vollmond bleiben?',
+      opts: ['Keiner', 'Nur der Februar', 'Jeder Monat mit 30 Tagen', 'Jeder Monat'], a: 1, r: [1, 2, 2, 0, 0], falle: 'Keiner',
+      ex: 'Nur der Februar ist mit 28 oder 29 Tagen kürzer als der Abstand zweier Vollmonde. In jeden längeren Monat fällt mindestens ein Vollmond.' },
+
+    { id: 'h3a-drei-schlaege', fam: 'einzelschlag-dreimal', cat: 'Zeit', type: 'choice',
+      q: 'Eine Uhr schlägt zur vollen Stunde die Stundenzahl, zur halben einmal. Dreimal in Folge hörst du im Halbstundentakt nur einen Schlag. Wie spät ist es jetzt?',
+      opts: ['Halb eins', 'Ein Uhr', 'Halb zwei', 'Nicht zu bestimmen'], a: 2, r: [2, 2, 2, 1, 0], falle: 'Nicht zu bestimmen',
+      ex: 'Zur vollen Stunde gibt es einen einzelnen Schlag nur um ein Uhr. Davor und danach liegt je ein Halbstundenschlag: halb eins, eins, halb zwei.' },
+
+    { id: 'h3a-laufband', fam: 'laufband-pause', cat: 'Zeit', type: 'choice',
+      q: 'Auf dem Weg zum Gate gehst du ein Stück über ein Laufband. Einmal musst du kurz stehen bleiben und den Schuh binden. Wo kostet dich das am wenigsten Zeit?',
+      opts: ['Auf dem Laufband', 'Auf festem Boden', 'Egal – beides gleich'], a: 0, r: [1, 2, 2, 0, 0], falle: 'Egal – beides gleich',
+      ex: 'Die Pause dauert überall gleich lang, aber auf dem Band fährst du währenddessen weiter. Dieses Stück musst du danach nicht mehr gehen.' },
+
+    { id: 'h3a-sekundenzeiger', fam: 'sekundenzeiger-einholen', cat: 'Zeit', type: 'choice',
+      q: 'Um 12:00 Uhr stehen Sekunden- und Minutenzeiger genau übereinander. Nach welcher Zeit holt der Sekundenzeiger den Minutenzeiger zum ersten Mal wieder ein?',
+      opts: ['Nach genau 60 Sekunden', 'Nach rund 61 Sekunden', 'Nach knapp 59 Sekunden', 'Nach 2 Minuten'], a: 1, r: [1, 2, 3, 0, 0], falle: 'Nach genau 60 Sekunden',
+      ex: 'Nach 60 Sekunden steht der Sekundenzeiger wieder auf der 12 – der Minutenzeiger ist aber einen Minutenstrich weiter. Das kostet noch rund 1 Sekunde.' },
+
+    { id: 'h3a-zwei-linien', fam: 'wartezeit-ungleicher-takt', cat: 'Zeit', type: 'choice',
+      q: 'Linie A fährt alle 10 Minuten, Linie B jeweils eine Minute nach A. Du kommst zu einer zufälligen Zeit und nimmst die erste Bahn. Wie oft ist es Linie A?',
+      opts: ['In der Hälfte der Fälle', 'In 2 von 3 Fällen', 'In 9 von 10 Fällen', 'In 1 von 10 Fällen'], a: 2, r: [1, 2, 3, 0, 0], falle: 'In der Hälfte der Fälle',
+      ex: 'Nur wer in der einen Minute zwischen A und B ankommt, erwischt Linie B. In den neun Minuten danach ist die nächste Bahn immer Linie A.' },
+
+    { id: 'h3a-uhr-geglaubt', fam: 'zwei-uhren-falsch', cat: 'Zeit', type: 'choice',
+      q: 'Deine Uhr geht 5 Minuten vor, du glaubst aber, sie gehe 5 Minuten nach. Du willst genau um 12:00 Uhr am Treffpunkt sein. Wann kommst du tatsächlich an?',
+      opts: ['11:50 Uhr', '11:55 Uhr', '12:00 Uhr', '12:10 Uhr'], a: 0, r: [2, 2, 2, 1, 0], falle: '12:00 Uhr',
+      ex: 'Du triffst ein, wenn die Uhr 11:55 zeigt – das hältst du für 12:00 Uhr. In Wahrheit ist es da erst 11:50 Uhr: Die beiden Fehler addieren sich.' },
+
+    { id: 'h3a-einholen', fam: 'vorsprung-einholen', cat: 'Zeit', type: 'choice',
+      q: 'Dein Freund geht los. Du startest 10 Minuten nach ihm am selben Ort und gehst doppelt so schnell wie er. Wie lange brauchst du, bis du ihn eingeholt hast?',
+      opts: ['5 Minuten', '10 Minuten', '15 Minuten', '20 Minuten'], a: 1, r: [2, 1, 2, 1, 0], falle: '5 Minuten',
+      ex: 'Nach 5 Minuten bist du erst dort, wo er bei deinem Start war – er ist längst weiter. Nach 10 Minuten hast du geschafft, wofür er 20 braucht.' },
+
+    { id: 'h3a-vorrat', fam: 'abspieltempo-ersparnis', cat: 'Zeit', type: 'choice',
+      q: 'Dein Kaffeevorrat reicht normalerweise genau 30 Tage. Diesmal verbrauchst du jeden Tag die Hälfte mehr als sonst. Wie lange reicht er jetzt?',
+      opts: ['10 Tage', '15 Tage', '20 Tage', '25 Tage'], a: 2, r: [2, 1, 2, 1, 0], falle: '15 Tage',
+      ex: 'Jeder Tag kostet jetzt anderthalb normale Tagesrationen: 30 : 1,5 = 20 Tage. Nach 15 Tagen wäre erst bei doppeltem Verbrauch Schluss.' },
+
+    { id: 'h3a-ampel-warten', fam: 'ampel-wartezeit-schnitt', cat: 'Zeit', type: 'choice',
+      q: 'Eine Ampel zeigt immer abwechselnd 60 Sekunden Rot und 60 Sekunden Grün. Du kommst zu einer zufälligen Zeit an. Wie lange musst du im Schnitt warten?',
+      opts: ['15 Sekunden', '30 Sekunden', '45 Sekunden', '60 Sekunden'], a: 0, r: [2, 2, 2, 1, 0], falle: '30 Sekunden',
+      ex: 'In der Hälfte der Fälle ist Grün: Wartezeit null. Sonst wartest du im Mittel die halbe Rotphase, 30 Sekunden. Der Schnitt aus beidem: 15 Sekunden.' },
+  ]);
+})();
+
+// ---- show3b.js ----
+// Show 3b (Präfix h3b-) – Akt 3 der Abend-Show (Quote 30–15 %): starke Fallen als Auswahlfrage.
+// Die intuitive Falschantwort steht immer als Option da (Feld `falle`). Kategorien: Logik, Sprache, Bilder.
+(function () {
+  const { svg } = (typeof window !== 'undefined' ? window : globalThis).QSVG;
+
+  // ---------- Bausteine ----------
+  const PINK = '#ff7ab6', CYAN = '#22d3ee', GOLD = '#ffc940', WHITE = '#f3f4ff', DARK = '#1a1240',
+    SOFT = '#b9bde8', GREEN = '#34d399', CYANF = 'rgba(34,211,238,.16)';
+  const f1 = (v) => Math.round(v * 10) / 10;
+  const pts = (arr) => arr.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' ');
+  const tx = (x, y, t, size = 18) => `<text class="tx" x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${size}" font-weight="700">${t}</text>`;
+  const line = (x1, y1, x2, y2, col = WHITE, w = 3, extra = '') =>
+    `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"${extra ? ' ' + extra : ''}/>`;
+  const rect = (x, y, w, h, extra) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" ${extra}/>`;
+  const circ = (cx, cy, r, extra) => `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" ${extra}/>`;
+  const polyline = (arr, col, w) => `<polyline points="${pts(arr)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const poly = (arr, extra) => `<polygon points="${pts(arr)}" ${extra}/>`;
+
+  // ---------- Bilder ----------
+
+  // Ein großer Kreis im Quadrat A, neun kleine im gleich großen Quadrat B
+  function svgKreiseQuadrat() {
+    const S = 120, y0 = 12;
+    let s = '';
+    for (const [x0, n] of [[15, 1], [165, 3]]) {
+      const r = S / (2 * n);
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) s += circ(x0 + r + 2 * r * i, y0 + r + 2 * r * j, r, `fill="${GOLD}"`);
+      s += rect(x0, y0, S, S, `fill="none" stroke="${WHITE}" stroke-width="3"`);
+    }
+    s += tx(75, 160, 'A', 22) + tx(225, 160, 'B', 22);
+    return svg('0 0 300 170', s);
+  }
+
+  // Zwei Gläser in Seitenansicht: A schmal und hoch (44 × 150), B doppelt so breit und halb so hoch (88 × 75)
+  function svgGlaeser() {
+    const glass = (cx, w, h) => {
+      const rx = w / 2, ry = rx * 0.28, yb = 172, yt = yb - h;
+      return `<path d="M ${cx - rx} ${yt} L ${cx - rx} ${yb} A ${rx} ${f1(ry)} 0 0 0 ${cx + rx} ${yb} L ${cx + rx} ${yt}" fill="${CYANF}" stroke="${CYAN}" stroke-width="3.5" stroke-linejoin="round"/>` +
+        `<ellipse cx="${cx}" cy="${yt}" rx="${rx}" ry="${f1(ry)}" fill="rgba(34,211,238,.06)" stroke="${CYAN}" stroke-width="3.5"/>`;
+    };
+    let s = glass(82, 44, 150) + glass(212, 88, 75);
+    s += line(20, 186, 280, 186, SOFT, 2);
+    s += tx(82, 212, 'A', 22) + tx(212, 212, 'B', 22);
+    return svg('0 0 300 222', s);
+  }
+
+  // Viertelkreis (Radius 170 px = 10 cm) mit einbeschriebenem Rechteck; gelb: die Diagonale, die nicht durch den Mittelpunkt geht
+  function svgViertelkreis() {
+    const ox = 34, oy = 196, R = 170, ang = 35 * Math.PI / 180;
+    const px = ox + R * Math.cos(ang), py = oy - R * Math.sin(ang);
+    let s = `<path class="ln" d="M ${ox} ${oy} L ${ox + R} ${oy} A ${R} ${R} 0 0 0 ${ox} ${oy - R} Z"/>`;
+    s += rect(ox, py, px - ox, oy - py, `fill="${CYANF}" stroke="${CYAN}" stroke-width="3"`);
+    s += line(px, oy, ox, py, GOLD, 6);
+    s += circ(px, py, 5, `fill="${WHITE}"`);
+    // Maßlinie für den Radius
+    s += line(ox, oy + 16, ox + R, oy + 16, SOFT, 2) + line(ox, oy + 10, ox, oy + 22, SOFT, 2) + line(ox + R, oy + 10, ox + R, oy + 22, SOFT, 2);
+    s += tx(ox + R / 2, oy + 38, '10 cm', 17);
+    return svg('0 0 240 240', s);
+  }
+
+  // Würfel in Schrägansicht; gelb: je eine Diagonale der Vorder-, Deck- und rechten Seitenfläche
+  function svgWuerfelDreieck() {
+    const x0 = 28, y0 = 62, S = 140, dx = 44, dy = -30;
+    const FTL = [x0, y0], FTR = [x0 + S, y0], FBL = [x0, y0 + S], FBR = [x0 + S, y0 + S];
+    const b = ([x, y]) => [x + dx, y + dy];
+    const BTL = b(FTL), BTR = b(FTR), BBL = b(FBL), BBR = b(FBR);
+    const dash = 'stroke-dasharray="4 6"';
+    let s = poly([FTL, FTR, FBR, FBL], `fill="rgba(255,255,255,.05)"`) + poly([FTL, FTR, BTR, BTL], `fill="rgba(255,255,255,.10)"`) + poly([FTR, BTR, BBR, FBR], `fill="rgba(255,255,255,.02)"`);
+    for (const [p, q] of [[BBL, BTL], [BBL, BBR], [BBL, FBL]]) s += line(p[0], p[1], q[0], q[1], SOFT, 1.5, dash);
+    for (const [p, q] of [[FTL, FTR], [FTR, FBR], [FBR, FBL], [FBL, FTL], [FTL, BTL], [FTR, BTR], [FBR, BBR], [BTL, BTR], [BTR, BBR]]) s += line(p[0], p[1], q[0], q[1], WHITE, 3);
+    for (const [p, q] of [[FTL, FBR], [FTL, BTR], [FBR, BTR]]) s += line(p[0], p[1], q[0], q[1], GOLD, 5.5);
+    for (const p of [FTL, FBR, BTR]) s += circ(p[0], p[1], 6, `fill="${GOLD}"`);
+    return svg('0 0 240 216', s);
+  }
+
+  // Zwei Weiden mit gleich langem Zaun (je 160 m): A = 40 m × 40 m, B = 50 m × 30 m (2,2 px je Meter)
+  function svgZaun() {
+    const u = 2.2;
+    const field = (x0, y0, w, h) => rect(x0, y0, w * u, h * u, `fill="${GREEN}" fill-opacity=".28" stroke="${GOLD}" stroke-width="5" stroke-linejoin="round"`) +
+      tx(x0 + w * u / 2, y0 - 10, w + ' m', 18) + tx(x0 + w * u + 29, y0 + h * u / 2 + 6, h + ' m', 18);
+    let s = field(8, 30, 40, 40) + field(160, 41, 50, 30);
+    s += tx(52, 146, 'A', 22) + tx(215, 146, 'B', 22);
+    return svg('0 0 326 156', s);
+  }
+
+  // Heißluftballon im Wind (Pfeile links); am Korb ein Ausleger, an dem die Fahne hinge – ihr Zustand ist gefragt
+  function svgBallon() {
+    let s = '';
+    for (const y of [56, 104, 152]) s += line(14, y, 58, y, SOFT, 4) + poly([[72, y], [54, y - 9], [54, y + 9]], `fill="${SOFT}"`);
+    s += tx(43, 32, 'Wind', 17);
+    s += `<path d="M 176 14 C 222 14 244 50 244 82 C 244 120 206 148 192 168 L 160 168 C 146 148 108 120 108 82 C 108 50 130 14 176 14 Z" fill="${PINK}"/>`;
+    s += `<path d="M 176 14 C 198 46 198 128 184 168 L 168 168 C 154 128 154 46 176 14 Z" fill="${GOLD}"/>`;
+    s += line(160, 168, 164, 192, WHITE, 2) + line(192, 168, 188, 192, WHITE, 2);
+    s += rect(161, 192, 30, 24, `rx="4" fill="#c08457" stroke="${WHITE}" stroke-width="2"`);
+    s += line(191, 196, 232, 196, WHITE, 4) + circ(232, 196, 4, `fill="${WHITE}"`);
+    s += `<text x="232" y="230" text-anchor="middle" font-size="26" font-weight="800" fill="${GOLD}" style="font-family: Arial, Helvetica, sans-serif">?</text>`;
+    return svg('0 0 300 240', s);
+  }
+
+  // Drei Gläser kopfüber auf dem Tisch (Boden oben, Öffnung unten)
+  function svgDreiGlaeser() {
+    let s = line(20, 132, 280, 132, SOFT, 3);
+    for (const cx of [70, 150, 230]) {
+      s += `<path d="M ${cx - 30} 130 L ${cx - 21} 44 L ${cx + 21} 44 L ${cx + 30} 130" fill="${CYANF}" stroke="${CYAN}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
+      s += rect(cx - 22, 36, 44, 12, `rx="3" fill="${CYAN}"`);
+    }
+    return svg('0 0 300 150', s);
+  }
+
+  // Person vor einem Wandspiegel; die nötige Spiegelhöhe ist offen (gestrichelt, Fragezeichen) – das Bild verrät sie nicht
+  function svgWandspiegel() {
+    let s = line(14, 200, 226, 200, SOFT, 2) + line(196, 42, 196, 200, SOFT, 3);
+    s += rect(186, 46, 10, 124, `fill="${CYANF}" stroke="${CYAN}" stroke-width="3" stroke-dasharray="7 5"`);
+    s += circ(70, 56, 16, `fill="none" stroke="${GOLD}" stroke-width="4"`) + circ(78, 53, 2.5, `fill="${GOLD}"`);
+    s += line(70, 72, 70, 140, GOLD, 4) + line(70, 140, 56, 198, GOLD, 4) + line(70, 140, 84, 198, GOLD, 4);
+    s += line(70, 90, 52, 130, GOLD, 4) + line(70, 90, 88, 130, GOLD, 4);
+    s += `<text x="218" y="118" text-anchor="middle" font-size="30" font-weight="800" fill="${GOLD}" style="font-family: Arial, Helvetica, sans-serif">?</text>`;
+    s += tx(191, 34, 'Spiegel', 13);
+    return svg('0 0 240 214', s);
+  }
+
+  // Von A nach B: ein großer Halbkreis (Radius 120) oder drei kleine (Radius 40) – beide π · 120 lang
+  function svgHalbkreise() {
+    const ax = 30, bx = 270, y = 150;
+    let s = line(ax, y, bx, y, SOFT, 1.5, 'stroke-dasharray="4 6"');
+    s += `<path d="M ${ax} ${y} A 120 120 0 0 1 ${bx} ${y}" fill="none" stroke="${PINK}" stroke-width="6" stroke-linecap="round"/>`;
+    s += `<path d="M ${ax} ${y} A 40 40 0 0 1 ${ax + 80} ${y} A 40 40 0 0 1 ${ax + 160} ${y} A 40 40 0 0 1 ${bx} ${y}" fill="none" stroke="${CYAN}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += circ(ax, y, 9, `fill="${GOLD}"`) + circ(bx, y, 9, `fill="${GOLD}"`);
+    s += tx(ax, y + 34, 'A', 22) + tx(bx, y + 34, 'B', 22);
+    return svg('0 0 300 192', s);
+  }
+
+  // Farbwörter in „falscher“ Farbe: GELB steht in Pink, PINK in Türkis, TÜRKIS in Gelb
+  function svgFarbwoerter() {
+    const w = (y, t, col) => `<text x="150" y="${y}" text-anchor="middle" font-size="46" font-weight="800" fill="${col}" style="font-family: Arial, Helvetica, sans-serif">${t}</text>`;
+    return svg('0 0 300 190', w(52, 'GELB', PINK) + w(112, 'PINK', CYAN) + w(172, 'TÜRKIS', GOLD));
+  }
+
+  // Blechplatte (Quadrat 150 × 150) mit rechteckiger Kerbe (50 breit, 50 tief) in der Mitte der Oberkante; gestrichelt: das herausgeschnittene Stück
+  function svgKerbe() {
+    const x0 = 55, y0 = 22, S = 150, nx = 105, nw = 50, nd = 50;
+    let s = poly([[x0, y0], [nx, y0], [nx, y0 + nd], [nx + nw, y0 + nd], [nx + nw, y0], [x0 + S, y0], [x0 + S, y0 + S], [x0, y0 + S]],
+      `fill="rgba(255,201,64,.22)" stroke="${GOLD}" stroke-width="5" stroke-linejoin="round"`);
+    s += `<path d="M ${nx} ${y0} L ${nx + nw} ${y0}" fill="none" stroke="${SOFT}" stroke-width="2.5" stroke-dasharray="6 6"/>`;
+    return svg('0 0 260 194', s);
+  }
+
+  QUIZ_ADD([
+    // ===================== Logik =====================
+    { id: 'h3b-blickkette', fam: 'fallunterscheidung-blickkette', cat: 'Logik', type: 'choice', noShuffle: true,
+      q: 'Anna schaut Ben an, Ben schaut Clara an. Anna ist verheiratet, Clara nicht. Schaut hier ein verheirateter Mensch einen unverheirateten an?',
+      opts: ['Ja, sicher', 'Nein, sicher nicht', 'Kann man nicht wissen'], a: 0, falle: 'Kann man nicht wissen', r: [2, 3, 3, 0, 0],
+      ex: 'Ist Ben verheiratet, schaut er die unverheiratete Clara an. Ist er es nicht, schaut ihn die verheiratete Anna an. So oder so: Ja.' },
+
+    { id: 'h3b-tierheim', fam: 'komplement-zaehlen', cat: 'Logik', type: 'choice',
+      q: 'Im Tierheim leben nur Hunde, Katzen und Vögel. Alle bis auf zwei sind Hunde, alle bis auf zwei Katzen, alle bis auf zwei Vögel. Wie viele Tiere sind es?',
+      opts: ['3 Tiere', '4 Tiere', '6 Tiere'], a: 0, falle: '6 Tiere', noShuffle: true, r: [2, 2, 2, 0, 0],
+      ex: 'Ein Hund, eine Katze, ein Vogel: Zu jeder Art gehören dann genau zwei Tiere nicht. Bei 6 Tieren (je zwei) wären es jeweils vier.' },
+
+    { id: 'h3b-seiten-reissen', fam: 'seiten-und-blaetter', cat: 'Logik', type: 'choice', noShuffle: true,
+      q: 'In einem Buch ist Seite 1 eine rechte Seite. Du willst die Seiten 8 bis 11 herausreißen. Wie viele Blätter musst du dafür mindestens herausreißen?',
+      opts: ['2 Blätter', '3 Blätter', '4 Blätter'], a: 1, falle: '2 Blätter', r: [2, 2, 2, 0, 0],
+      ex: 'Jedes Blatt trägt vorn eine ungerade, hinten die nächste gerade Seite: 7/8, 9/10 und 11/12. Die vier Seiten liegen auf drei Blättern.' },
+
+    { id: 'h3b-aufzug', fam: 'aufzug-pendelt-richtung', cat: 'Logik', type: 'choice', noShuffle: true,
+      q: 'Ein Aufzug pendelt ohne Pause gleichmäßig zwischen Erdgeschoss und 20. Stock. Du kommst zufällig irgendwann in den 2. Stock. Von wo kommt er eher als Nächstes?',
+      opts: ['Eher von oben', 'Eher von unten', 'Beides gleich wahrscheinlich'], a: 0, falle: 'Beides gleich wahrscheinlich', r: [1, 3, 2, 0, 0],
+      ex: 'Die Fahrstrecke ist 20 Stockwerke lang, 18 davon liegen über dem 2. Stock. Also ist der Aufzug neun Zehntel der Zeit oberhalb von dir unterwegs, und von dort erreicht er dich als Nächstes von oben.' },
+
+    { id: 'h3b-neun-oder-zehn', fam: 'zwei-wuerfel-summe', cat: 'Logik', type: 'choice', noShuffle: true,
+      q: 'Du wirfst zwei Würfel. Die Summe 9 gibt es als 3 + 6 oder 4 + 5, die Summe 10 als 4 + 6 oder 5 + 5. Welche Summe fällt auf Dauer häufiger?',
+      opts: ['Die 9', 'Die 10', 'Beide gleich häufig'], a: 0, falle: 'Beide gleich häufig', r: [1, 2, 3, 1, 0],
+      ex: '3 + 6, 4 + 5 und 4 + 6 fallen je auf zwei Arten (welcher Würfel zeigt was), 5 + 5 nur auf eine. Die 9 hat 4 von 36 Fällen, die 10 nur 3.' },
+
+    { id: 'h3b-erster-kopf', fam: 'wer-zuerst-kopf-wirft', cat: 'Logik', type: 'choice', noShuffle: true,
+      q: 'Anna und Ben werfen abwechselnd eine faire Münze, Anna beginnt. Wer zuerst Kopf wirft, gewinnt. Wie groß ist Annas Gewinnchance?',
+      opts: ['Die Hälfte', 'Zwei Drittel', 'Drei Viertel'], a: 1, falle: 'Die Hälfte', r: [2, 2, 3, 0, 0],
+      ex: 'Annas erster Wurf ist in der Hälfte der Fälle Zahl. Nur dann ist Ben dran – und zwar genau in Annas Ausgangslage. Seine Chance ist also halb so groß wie ihre. Da einer von beiden sicher gewinnt: zwei Drittel für Anna, ein Drittel für Ben.' },
+
+    // ===================== Sprache =====================
+    { id: 'h3b-fuenf-woerter', fam: 'satz-und-verneinung-wahr', cat: 'Sprache', type: 'choice', noShuffle: true,
+      q: 'Tim schreibt: „Dieser Satz hat fünf Wörter.“ Tina schreibt: „Dieser Satz hat nicht fünf Wörter.“ Wessen Satz ist wahr?',
+      opts: ['Nur Tims Satz', 'Nur Tinas Satz', 'Beide Sätze', 'Keiner von beiden'], a: 2, falle: 'Nur Tims Satz', r: [1, 2, 2, 1, 0],
+      ex: 'Tims Satz hat fünf Wörter, Tinas hat sechs – also wirklich nicht fünf. Jeder Satz spricht nur über sich selbst, darum stimmen beide.' },
+
+    { id: 'h3b-woerterbuch-zahl', fam: 'alpha-numbers', cat: 'Sprache', type: 'choice',
+      q: 'Welches dieser Zahlwörter steht im Wörterbuch zwischen „vier“ und „zwei“?',
+      opts: ['drei', 'zehn', 'acht', 'sechs'], a: 1, falle: 'drei', r: [1, 2, 2, 0, 0],
+      ex: 'Gefragt ist das Alphabet, nicht der Zahlenwert: vier – zehn – zwei. „drei“ beginnt mit D und steht deshalb weit vor „vier“.' },
+
+    // ===================== Bilder =====================
+    { id: 'h3b-kreise-quadrat', fam: 'kreise-im-quadrat-anteil', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Beide Quadrate sind gleich groß. In A berührt ein großer Kreis alle vier Seiten des Quadrats, in B liegen 3 × 3 gleich große Kreise dicht an dicht. Wo bedecken die Kreise mehr Fläche?', svg: svgKreiseQuadrat(),
+      opts: ['In Quadrat A', 'In Quadrat B', 'In beiden gleich viel'], a: 2, falle: 'In Quadrat A', r: [1, 3, 2, 0, 0],
+      ex: 'Jeder kleine Kreis bedeckt von seinem Neuntel des Quadrats genau denselben Anteil wie der große Kreis vom ganzen Quadrat. Neunmal derselbe Anteil bleibt derselbe Anteil.' },
+
+    { id: 'h3b-glaeser', fam: 'flaeche-quadratisch', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Glas B ist doppelt so breit wie Glas A, aber nur halb so hoch. Beide sind runde Zylinder. In welches passt mehr?', svg: svgGlaeser(),
+      opts: ['In Glas A', 'In Glas B', 'In beide gleich viel'], a: 1, falle: 'In beide gleich viel', r: [1, 2, 3, 0, 0],
+      ex: 'Doppelte Breite heißt vierfache Bodenfläche, die halbe Höhe nimmt davon nur die Hälfte weg. In Glas B passt doppelt so viel.' },
+
+    { id: 'h3b-viertelkreis', fam: 'rechteck-diagonale-radius', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Ein Rechteck steckt im Viertelkreis mit Radius 10 cm: Eine Ecke sitzt im Mittelpunkt, die gegenüberliegende Ecke liegt auf dem Bogen. Wie lang ist die gelbe Diagonale?', svg: svgViertelkreis(),
+      opts: ['Genau 10 cm', 'Etwas weniger als 10 cm', 'Etwas mehr als 10 cm', 'Hängt vom Rechteck ab'], a: 0, falle: 'Hängt vom Rechteck ab', r: [1, 3, 2, 0, 0],
+      ex: 'Die andere Diagonale reicht vom Kreismittelpunkt zum Bogen, ist also ein Radius. Im Rechteck sind beide Diagonalen gleich lang: 10 cm.' },
+
+    { id: 'h3b-wuerfel-dreieck', fam: 'wuerfel-diagonalen-dreieck', cat: 'Bilder', type: 'choice',
+      q: 'Die drei gelben Linien sind Diagonalen von Würfelseiten. Was für ein Dreieck bilden sie am echten Würfel?', svg: svgWuerfelDreieck(),
+      opts: ['Ein gleichseitiges', 'Ein rechtwinkliges', 'Nur zwei Seiten gleich lang'], a: 0, falle: 'Nur zwei Seiten gleich lang', r: [1, 2, 2, 0, 0],
+      ex: 'Jede gelbe Linie ist die Diagonale eines gleich großen Quadrats – alle drei sind gleich lang. Nur die schräge Ansicht verzerrt sie.' },
+
+    { id: 'h3b-zaun', fam: 'gleicher-umfang-flaeche', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Beide Weiden sind von einem gleich langen Zaun umgeben: je 160 m. Auf welcher Weide ist mehr Platz?', svg: svgZaun(),
+      opts: ['Auf Weide A', 'Auf Weide B', 'Auf beiden gleich viel'], a: 0, falle: 'Auf beiden gleich viel', r: [1, 2, 2, 1, 0],
+      ex: 'Gleicher Umfang heißt nicht gleiche Fläche: 40 × 40 sind 1600 m², 50 × 30 nur 1500 m². Unter allen Rechtecken holt das Quadrat aus dem Zaun am meisten heraus.' },
+
+    { id: 'h3b-ballon', fam: 'ballon-fahne-windstill', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Ein Heißluftballon treibt in gleicher Höhe mit gleichmäßigem Wind nach rechts. Wie verhält sich die Fahne am Korb?', svg: svgBallon(),
+      opts: ['Sie weht nach links', 'Sie weht nach rechts', 'Sie hängt schlaff herab'], a: 2, falle: 'Sie weht nach links', r: [1, 3, 2, 0, 0],
+      ex: 'Der Ballon treibt genau so schnell wie die Luft um ihn herum. Für die Fahne gibt es weder Wind noch Fahrtwind – sie hängt schlaff.' },
+
+    { id: 'h3b-drei-glaeser', fam: 'glaeser-umdrehen-paritaet', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Drei Gläser stehen kopfüber. Pro Zug musst du genau zwei umdrehen. Wann stehen frühestens alle drei aufrecht?', svg: svgDreiGlaeser(),
+      opts: ['Nach 2 Zügen', 'Nach 3 Zügen', 'Das gelingt nie'], a: 2, falle: 'Nach 3 Zügen', r: [1, 3, 2, 0, 0],
+      ex: 'Jeder Zug ändert die Zahl der kopfüber stehenden Gläser um 2 oder gar nicht. Aus drei wird so nie null – sie bleibt immer ungerade.' },
+
+    { id: 'h3b-wandspiegel', fam: 'spiegel-halbe-hoehe', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Du stehst aufrecht vor einem flachen, senkrecht hängenden Wandspiegel. Wie hoch muss er mindestens sein, damit du dich darin von Kopf bis Fuß siehst?', svg: svgWandspiegel(),
+      opts: ['So hoch wie du', 'Halb so hoch wie du', 'Hängt davon ab, wie weit du entfernt stehst'], a: 1, falle: 'Hängt davon ab, wie weit du entfernt stehst', r: [1, 2, 3, 0, 1],
+      ex: 'Dein Spiegelbild steht genauso weit hinter dem Spiegel wie du davor. Deshalb trifft der Blick zum Scheitel deines Spiegelbilds den Spiegel genau auf halber Höhe zwischen Augen und Scheitel, der Blick zu seinen Füßen auf halber Augenhöhe. Dazwischen liegt genau deine halbe Größe – egal, wie weit du entfernt stehst.' },
+
+    { id: 'h3b-halbkreise', fam: 'halbkreis-boegen-gleich-lang', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Von A nach B: über den großen pinken Halbkreis oder über die drei kleinen türkisen Halbkreise. Welcher Weg ist kürzer?', svg: svgHalbkreise(),
+      opts: ['Der große Bogen', 'Die drei kleinen Bögen', 'Beide sind gleich lang'], a: 2, falle: 'Die drei kleinen Bögen', r: [1, 3, 3, 0, 0],
+      ex: 'Jeder kleine Halbkreis ist der große im Maßstab 1 : 3, also ein Drittel so lang. Drei davon ergeben genau die Länge des großen Bogens.' },
+
+    { id: 'h3b-farbkette', fam: 'farbwort-farbe-kette', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Welche Farbe hat das Wort, das die Farbe nennt, in der das Wort PINK geschrieben ist?', svg: svgFarbwoerter(),
+      opts: ['Pink', 'Türkis', 'Gelb'], a: 2, falle: 'Türkis', r: [2, 1, 2, 1, 0],
+      ex: 'PINK ist türkis geschrieben. Die Farbe Türkis nennt das Wort TÜRKIS – und das ist gelb geschrieben. Wer einen Schritt auslässt, sagt Türkis.' },
+
+    { id: 'h3b-kerbe', fam: 'kerbe-umfang-waechst', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Aus der quadratischen Platte wurde oben eine rechteckige Kerbe geschnitten. Wie lang ist der Rand der Platte jetzt?', svg: svgKerbe(),
+      opts: ['Kürzer als vorher', 'Genauso lang wie vorher', 'Länger als vorher'], a: 2, falle: 'Kürzer als vorher', r: [1, 2, 3, 0, 0],
+      ex: 'Der Boden der Kerbe ersetzt genau das fehlende Stück der Oberkante. Die beiden Seitenwände der Kerbe kommen neu dazu – der Rand wächst.' },
+  ]);
+})();
+
+// ---- show4t.js ----
+// Zeit – Show-Paket 4t (Akt 1, obere Hälfte, Ziel-Quote 80–70 %): wirklich leichte Fragen zu Uhr, Kalender,
+// Dauer und Alter mit kleinem Dreh. Nur Auswahlfragen, kein Rechnen über einen Schritt hinaus, ein Gedanke je Frage.
+// Wo es eine verlockende Falschantwort gibt, steht sie als Option da (Feld `falle`).
+(function () {
+  QUIZ_ADD([
+    // ---------- Uhr ----------
+    { id: 'h4t-stundenzeiger-genau', fam: 'nur-stundenzeiger', cat: 'Zeit', type: 'choice',
+      q: 'Die Zeiger einer Uhr laufen gleichmäßig. Der kurze Zeiger steht genau auf der 4. Wohin zeigt der lange Zeiger?',
+      opts: ['Auf die 12', 'Auf die 4', 'Auf die 6', 'Das lässt sich nicht sagen'], a: 0, r: [0, 1, 1, 0, 0], falle: 'Das lässt sich nicht sagen',
+      ex: 'Der kurze Zeiger wandert stetig weiter: Um halb fünf steht er schon zwischen 4 und 5. Genau auf der 4 steht er nur zur vollen Stunde, um 4 oder um 16 Uhr – dann zeigt der lange auf die 12.' },
+
+    { id: 'h4t-24-stunden-uhr', fam: 'jahr-als-zifferblatt', cat: 'Zeit', type: 'choice',
+      q: 'Bei einer 24-Stunden-Uhr dreht sich der Stundenzeiger nur einmal am Tag im Uhrzeigersinn herum, Mitternacht ist oben. Wohin zeigt er um 18 Uhr?',
+      opts: ['Nach links', 'Nach unten', 'Nach rechts', 'Nach oben'], a: 0, r: [1, 0, 1, 0, 0], falle: 'Nach unten',
+      ex: '18 Uhr sind drei Viertel des Tages, also eine Dreivierteldrehung von oben im Uhrzeigersinn: nach links. Nach unten zeigt er bei dieser Uhr schon um 12 Uhr mittags.' },
+
+    { id: 'h4t-naeher-an-mitternacht', fam: 'naeher-an-mitternacht', cat: 'Zeit', type: 'choice',
+      q: 'Welche Uhrzeit liegt näher an Mitternacht: 23:30 Uhr oder 0:45 Uhr?',
+      opts: ['23:30 Uhr', '0:45 Uhr', 'Beide gleich nah'], a: 0, r: [1, 0, 1, 0, 0], falle: '0:45 Uhr',
+      ex: '23:30 Uhr ist eine halbe Stunde vor Mitternacht, 0:45 Uhr eine Dreiviertelstunde danach. Die Null vorn sieht näher aus, aber 45 Minuten sind mehr als 30.' },
+
+    { id: 'h4t-nachtzug', fam: 'vierundzwanzig-uhr', cat: 'Zeit', type: 'choice',
+      q: 'Laut Ticket fährt dein Nachtzug am Samstag um 0:12 Uhr ab. Wann musst du am Bahnsteig stehen?',
+      opts: ['In der Nacht auf Samstag', 'In der Nacht auf Sonntag', 'Am Samstagmittag'], a: 0, r: [0, 0, 2, 0, 0], falle: 'In der Nacht auf Sonntag',
+      ex: '0:12 Uhr am Samstag ist zwölf Minuten nach Mitternacht, also direkt nach dem Freitagabend. In der Nacht auf Sonntag wäre der Zug schon einen Tag weg.' },
+
+    // ---------- Dauer ----------
+    { id: 'h4t-anderthalb-stunden', fam: 'dezimalstunden', cat: 'Zeit', type: 'choice',
+      q: 'Film A dauert 1,5 Stunden, Film B dauert 100 Minuten. Welcher Film ist länger?',
+      opts: ['Film B', 'Film A', 'Beide gleich lang'], a: 0, r: [1, 0, 1, 0, 0], falle: 'Film A',
+      ex: '1,5 Stunden sind anderthalb Stunden, also 90 Minuten – Film B ist 10 Minuten länger. Die 5 hinter dem Komma ist eine halbe Stunde, keine 50 Minuten.' },
+
+    { id: 'h4t-hotelnacht', fam: 'hotelnacht-stunden', cat: 'Zeit', type: 'choice',
+      q: 'Im Hotel gilt: Einchecken ab 15 Uhr, Auschecken bis 11 Uhr am nächsten Tag. Wie lange kannst du das Zimmer für eine Nacht höchstens nutzen?',
+      opts: ['Weniger als 24 Stunden', 'Genau 24 Stunden', 'Mehr als 24 Stunden'], a: 0, r: [1, 0, 1, 0, 0], falle: 'Genau 24 Stunden',
+      ex: 'Von 15 Uhr bis 11 Uhr am nächsten Tag sind es nur 20 Stunden – 4 weniger als ein voller Tag. Eine Hotelnacht ist hier also deutlich kürzer als 24 Stunden.' },
+
+    { id: 'h4t-sieben-naechte', fam: 'urlaub-naechte', cat: 'Zeit', type: 'choice',
+      q: 'Du buchst eine Ferienwohnung für 7 Nächte und reist an einem Samstag an. An welchem Wochentag reist du ab?',
+      opts: ['Samstag', 'Freitag', 'Sonntag'], a: 0, r: [1, 0, 1, 0, 0], falle: 'Freitag',
+      ex: 'Die erste Nacht ist die von Samstag auf Sonntag, die siebte die von Freitag auf Samstag. Abreise ist also wieder ein Samstag, genau eine Woche später.' },
+
+    // ---------- Kalender ----------
+    { id: 'h4t-oktober', fam: 'monatsname-zahl', cat: 'Zeit', type: 'choice',
+      q: 'Der Name „Oktober“ kommt vom lateinischen Wort für „acht“. Der wievielte Monat des Jahres ist der Oktober?',
+      opts: ['Der zehnte', 'Der achte', 'Der neunte', 'Der elfte'], a: 0, r: [1, 0, 1, 0, 0], falle: 'Der achte',
+      ex: 'Der Oktober ist der zehnte Monat, der 3.10. ist der 3. Oktober. Die „Acht“ im Namen stammt aus dem alten Rom, wo das Jahr einst im März begann.' },
+
+
+    // ---------- Alter ----------
+    { id: 'h4t-einen-tag-aelter', fam: 'altersgrenze-stichtag', cat: 'Zeit', type: 'choice',
+      q: 'Jan kam am 9. Mai zur Welt, Lea im selben Jahr am 10. Mai. Wie alt ist Lea an Jans 30. Geburtstag?',
+      opts: ['29 Jahre', '30 Jahre', '31 Jahre'], a: 0, r: [1, 0, 1, 0, 0], falle: '30 Jahre',
+      ex: 'Lea ist einen Tag jünger, ihr 30. Geburtstag ist erst am 10. Mai, einen Tag nach Jans. An Jans Geburtstag ist sie noch 29 – es ist ihr letzter Tag als 29-Jährige.' },
+
+    { id: 'h4t-gleicher-jahrgang', fam: 'jahrgang-abstand', cat: 'Zeit', type: 'choice',
+      q: 'Ida und Ole werden im selben Jahr 40 – Ida im Januar, Ole im Dezember. Wer von beiden ist älter?',
+      opts: ['Ida', 'Ole', 'Beide gleich alt'], a: 0, r: [1, 0, 1, 0, 0], falle: 'Beide gleich alt',
+      ex: 'Beide kamen im selben Jahr zur Welt, Ida aber im Januar und Ole erst Monate später im Dezember. Gleicher Jahrgang heißt nicht gleich alt.' },
+
+    { id: 'h4t-alter-plus-geburtsjahr', fam: 'alter-plus-geburtsjahr', cat: 'Zeit', type: 'choice',
+      q: 'Du hattest dieses Jahr schon Geburtstag. Was kommt heraus, wenn du dein Alter und dein Geburtsjahr zusammenzählst?',
+      opts: ['Das aktuelle Jahr', 'Das Vorjahr', 'Das nächste Jahr', 'Bei jedem etwas anderes'], a: 0, r: [1, 0, 1, 0, 0], falle: 'Bei jedem etwas anderes',
+      ex: 'Nach dem Geburtstag gilt: Alter = aktuelles Jahr minus Geburtsjahr. Zählt man das Geburtsjahr wieder dazu, kommt bei jedem das aktuelle Jahr heraus.' },
+
+    { id: 'h4t-mutter-doppelt', fam: 'age-double', cat: 'Zeit', type: 'choice',
+      q: 'Deine Mutter ist heute genau doppelt so alt wie du. Wie alt war sie bei deiner Geburt?',
+      opts: ['So alt wie du heute', 'Halb so alt wie du heute', 'Doppelt so alt wie du heute'], a: 0, r: [1, 1, 0, 0, 0],
+      ex: 'Doppelt so alt heißt: Der Abstand zwischen euch ist genau dein Alter, etwa 60 und 30. Bei deiner Geburt war sie so alt wie dieser Abstand – also 30.' },
+  ]);
+})();
+
+// ---- show4z.js ----
+(function () {
+  // Paket show4z – Abend-Show, Akt 1 obere Hälfte (Ziel-Quote 80–70 %), Kategorie Zahlen:
+  // wirklich leichte Zahlenfragen mit kleinem Dreh – Geld, Preise, Prozente in der Werbung, Mengen.
+  // Ein Gedanke je Frage, kaum Rechnen, nur Auswahl; die verlockende Falschantwort steht als Option da
+  // und ist als `falle` hinterlegt. Keine Bilder.
+  QUIZ_ADD([
+    // ===== Geld und Preise =====
+    { id: 'h4z-tassenpfand', fam: 'pfand-pro-flasche', cat: 'Zahlen', type: 'choice',
+      q: 'Am Glühweinstand zahlst du 4 € für den Wein und 3 € Pfand für die Tasse. Die leere Tasse gibst du später zurück. Was hat dich der Glühwein gekostet?',
+      opts: ['4 €', '7 €', '1 €'], a: 0, falle: '7 €', r: [1, 0, 1, 0, 0],
+      ex: 'Die 3 € Pfand bekommst du für die leere Tasse zurück – sie waren nur hinterlegt. Gekostet hat dich nur der Glühwein: 4 €.' },
+    { id: 'h4z-rabatt-schwelle', fam: 'mehr-kaufen-billiger', cat: 'Zahlen', type: 'choice',
+      q: 'Ab 50 € Einkaufswert gibt es 10 € Rabatt. Dein Einkauf liegt bei 49 €. Du legst noch einen Kaugummi für 1 € dazu. Was zahlst du jetzt?',
+      opts: ['40 €', '50 €', '49 €', '39 €'], a: 0, falle: '50 €', r: [1, 0, 1, 0, 0],
+      ex: 'Mit dem Kaugummi sind es genau 50 € – ab da gilt der Rabatt: 50 € − 10 € = 40 €. Der Kaugummi macht den Einkauf also billiger.' },
+    { id: 'h4z-stimmt-so', fam: 'trinkgeld-aufrunden-ansage', cat: 'Zahlen', type: 'choice',
+      q: 'Die Rechnung im Café macht 17,50 €. Du gibst der Bedienung einen 20-€-Schein und sagst: „Stimmt so.“ Wie viel Trinkgeld gibst du?',
+      opts: ['2,50 €', '0,50 €', '0 €'], a: 0, falle: '0 €', r: [1, 0, 1, 0, 0],
+      ex: '„Stimmt so“ heißt: Das Wechselgeld darf die Bedienung behalten. Von den 20 € sind 17,50 € für die Rechnung, 2,50 € sind Trinkgeld.' },
+    { id: 'h4z-raten-guenstiger', fam: 'raten-nachrechnen', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Handy kostet bar 999 €. Du kannst stattdessen 10 Monatsraten zu je 99 € zahlen, ohne weitere Kosten. Was ist für dich günstiger?',
+      opts: ['Die Raten', 'Bar zahlen', 'Beides gleich teuer'], a: 0, falle: 'Bar zahlen', r: [1, 0, 1, 0, 0],
+      ex: '10 Raten zu je 99 € sind 990 € – 9 € weniger als bar. Raten sind nicht automatisch teurer; hier lohnt sich das Nachrechnen.' },
+    { id: 'h4z-konto-minus', fam: 'kontostand-unter-null', cat: 'Zahlen', type: 'choice',
+      q: 'Dein Konto steht mit 50 € im Minus. Du zahlst 100 € ein. Wie viel Geld ist jetzt auf deinem Konto?',
+      opts: ['50 €', '150 €', '100 €'], a: 0, falle: '150 €', r: [1, 0, 1, 0, 0],
+      ex: 'Im Minus heißt: Du schuldest der Bank 50 €. Von den 100 € gleichen 50 € erst die Schulden aus – übrig bleiben 50 € Guthaben.' },
+    { id: 'h4z-ziffern-preis', fam: 'preis-pro-ziffer', cat: 'Zahlen', type: 'choice',
+      q: 'Im Baumarkt kostet jede einzelne Ziffer für Hausnummern 2 €, ganz egal welche. Was kostet dich die Hausnummer 108?',
+      opts: ['6 €', '18 €', '216 €', '2 €'], a: 0, falle: '216 €', r: [0, 1, 1, 0, 0],
+      ex: 'Die 108 besteht aus drei Ziffern: 1, 0 und 8. Jede kostet 2 €, zusammen also 6 € – wie groß die Zahl ist, spielt keine Rolle.' },
+    { id: 'h4z-lohn-minute', fam: 'lohn-pro-minute', cat: 'Zahlen', type: 'choice',
+      q: 'Zwei Nebenjobs: Der eine zahlt 1 € pro Minute, der andere 50 € pro Stunde. Welcher zahlt für dieselbe Arbeitszeit mehr?',
+      opts: ['Der mit 1 € pro Minute', 'Der mit 50 € pro Stunde', 'Beide gleich viel'], a: 0, falle: 'Der mit 50 € pro Stunde', r: [1, 0, 1, 0, 0],
+      ex: 'Eine Stunde hat 60 Minuten: 1 € pro Minute sind also 60 € pro Stunde – 10 € mehr als beim anderen Job.' },
+    { id: 'h4z-taxi-bus', fam: 'gruppe-taxi-statt-bus', cat: 'Zahlen', type: 'choice',
+      q: 'Ihr seid zu viert. Der Bus kostet 6 € pro Person, ein Taxi für alle zusammen 20 €. Was ist für euch günstiger?',
+      opts: ['Das Taxi', 'Der Bus', 'Beides gleich teuer'], a: 0, falle: 'Der Bus', r: [1, 0, 1, 0, 0],
+      ex: 'Mit dem Bus zahlt ihr zu viert 24 €, das Taxi kostet nur 20 €. Das vermeintlich teure Taxi ist hier die billigere Wahl.' },
+    { id: 'h4z-schein-wechseln', fam: 'wechseln-mehr-scheine', cat: 'Zahlen', type: 'choice',
+      q: 'Du lässt dir einen 100-€-Schein in 10-€-Scheine wechseln. Wie viele Scheine hast du danach mehr als vorher?',
+      opts: ['9', '10', '11'], a: 0, falle: '10', r: [0, 1, 1, 0, 0],
+      ex: 'Aus einem Schein werden zehn – das sind 9 Scheine mehr, nicht 10. Den Hunderter hast du ja abgegeben.' },
+    { id: 'h4z-tombola', fam: 'gewinn-minus-einsatz', cat: 'Zahlen', type: 'choice',
+      q: 'Bei der Tombola kostet ein Los 2 €. Du kaufst 5 Lose, und eines davon gewinnt 10 €. Wie viel Geld hast du unterm Strich gewonnen?',
+      opts: ['Nichts', '10 €', '8 €', '2 €'], a: 0, falle: '10 €', r: [0, 1, 1, 0, 0],
+      ex: 'Zwar gewinnt ein Los 10 €, doch die 5 Lose haben dich zusammen 10 € gekostet. Unterm Strich bleibt also genau nichts übrig.' },
+    { id: 'h4z-bonuspunkte', fam: 'geld-abrunden', cat: 'Zahlen', type: 'choice',
+      q: 'Für jeden vollen Euro Einkaufswert gibt es einen Bonuspunkt. Dein Einkauf kostet 9,99 €. Wie viele Punkte bekommst du?',
+      opts: ['9 Punkte', '10 Punkte', '0 Punkte'], a: 0, falle: '10 Punkte', r: [1, 0, 1, 0, 0],
+      ex: 'Nur volle Euro zählen: 9,99 € sind 9 volle Euro und 99 Cent – also 9 Punkte. Der zehnte Euro ist eben nicht voll.' },
+
+    // ===== Prozente in der Werbung =====
+    { id: 'h4z-fettfrei', fam: 'prozent-fettfrei', cat: 'Zahlen', type: 'choice',
+      q: 'Stell dir vor, ein Joghurt wirbt groß mit „90 % fettfrei“. Wie viel Fett steckt dann in diesem Joghurt?',
+      opts: ['10 % Fett', '1 % Fett', '0,1 % Fett', 'Gar kein Fett'], a: 0, falle: '1 % Fett', r: [0, 1, 1, 0, 0],
+      ex: '„90 % fettfrei“ heißt: 90 % des Gewichts sind kein Fett – die übrigen 10 % schon. Zum Vergleich: Vollmilchjoghurt hat nur etwa 3,5 % Fett.' },
+    { id: 'h4z-bis-zu', fam: 'bis-zu-obergrenze', cat: 'Zahlen', type: 'choice',
+      q: 'Im Schaufenster hängt ein Schild: „Bis zu 50 % reduziert!“ Was heißt das?',
+      opts: ['Höchstens 50 % Rabatt', 'Mindestens 50 % Rabatt', 'Genau 50 % auf alles'], a: 0, falle: 'Mindestens 50 % Rabatt', r: [0, 1, 1, 0, 0],
+      ex: '„Bis zu“ nennt nur die Obergrenze: Kein Artikel ist um mehr als 50 % reduziert – manche vielleicht nur um 10 %.' },
+    { id: 'h4z-mogelpackung', fam: 'mogelpackung-grundpreis', cat: 'Zahlen', type: 'choice',
+      q: 'In einer Packung Kekse sind jetzt nur noch 400 statt 500 Gramm – der Preis ist gleich geblieben. Was zahlst du nun für 100 Gramm Kekse?',
+      opts: ['Mehr als vorher', 'Genauso viel wie vorher', 'Weniger als vorher'], a: 0, falle: 'Genauso viel wie vorher', r: [1, 0, 1, 0, 0],
+      ex: 'Für dasselbe Geld gibt es 400 statt 500 Gramm – jedes Gramm kostet also ein Viertel mehr. Der gleiche Packungspreis täuscht.' },
+
+    // ===== Mengen =====
+    { id: 'h4z-liter-milliliter', fam: 'einheit-groessere-zahl', cat: 'Zahlen', type: 'choice',
+      q: 'In Flasche A sind 0,3 Liter Saft, in Flasche B sind 250 Milliliter. In welcher Flasche ist mehr Saft?',
+      opts: ['In Flasche A', 'In Flasche B', 'In beiden gleich viel'], a: 0, falle: 'In Flasche B', r: [1, 0, 1, 0, 0],
+      ex: '0,3 Liter sind 300 Milliliter – also 50 ml mehr als in Flasche B. Die größere Zahl 250 gehört zur kleineren Einheit.' },
+    { id: 'h4z-eimer-halb', fam: 'gefaess-mitgewogen', cat: 'Zahlen', type: 'choice',
+      q: 'Ein voller Eimer Wasser wiegt 10 kg, der leere Eimer allein 1 kg. Du schüttest die Hälfte des Wassers aus. Wie viel wiegt der Eimer samt Wasser jetzt?',
+      opts: ['5,5 kg', '5 kg', '4,5 kg', '6 kg'], a: 0, falle: '5 kg', r: [2, 0, 1, 1, 0],
+      ex: 'Das Wasser allein wiegt nur 9 kg, davon schüttest du 4,5 kg aus. Es bleiben 4,5 kg Wasser plus 1 kg Eimer = 5,5 kg – der Eimer wird ja nicht halbiert.' },
+    { id: 'h4z-umfuellen', fam: 'umfuellen-anderes-gefaess', cat: 'Zahlen', type: 'choice',
+      q: 'Eine Kanne ist halb voll mit Tee. Du gießt alles in eine kleinere Kanne, die nur halb so viel fasst. Wie voll ist die kleine Kanne jetzt?',
+      opts: ['Ganz voll', 'Halb voll', 'Zu einem Viertel', 'Sie läuft über'], a: 0, falle: 'Halb voll', r: [0, 1, 1, 0, 0],
+      ex: 'In der großen Kanne ist genauso viel Tee, wie die kleine fasst: die Hälfte der großen. Die kleine wird also randvoll – nicht halb voll.' },
+
+    // ===== Zahlen im Alltag =====
+    { id: 'h4z-milliarde', fam: 'milliarde-tausend-millionen', cat: 'Zahlen', type: 'choice',
+      q: 'Was ist mehr: eine Milliarde oder tausend Millionen?',
+      opts: ['Beides gleich viel', 'Eine Milliarde', 'Tausend Millionen'], a: 0, falle: 'Eine Milliarde', r: [1, 0, 1, 0, 0],
+      ex: 'Tausend Millionen sind 1000 × 1.000.000 = 1.000.000.000 – genau eine Milliarde, eine 1 mit neun Nullen.' },
+    { id: 'h4z-hausnummer-nachbar', fam: 'hausnummern-strassenseite', cat: 'Zahlen', type: 'choice',
+      q: 'Auf deiner Straßenseite stehen nur gerade Hausnummern, gegenüber nur ungerade. Du wohnst in Nr. 14. Welche Nummer kann das Haus direkt neben deinem haben?',
+      opts: ['Nr. 16', 'Nr. 15', 'Nr. 13'], a: 0, falle: 'Nr. 15', r: [1, 0, 1, 0, 0],
+      ex: 'Neben dir stehen nur gerade Nummern, normalerweise also die 12 oder die 16. Die 13 und die 15 liegen auf der anderen Straßenseite.' },
+    { id: 'h4z-schnitt-kinder', fam: 'durchschnitt-kein-einzelwert', cat: 'Zahlen', type: 'choice',
+      q: 'In einer Kleinstadt haben die Familien im Schnitt 1,5 Kinder. Wie viele Familien dort haben genau 1,5 Kinder?',
+      opts: ['Keine einzige', 'Die meisten', 'Etwa die Hälfte'], a: 0, falle: 'Die meisten', r: [1, 1, 0, 0, 0],
+      ex: 'Halbe Kinder gibt es nicht – also kann keine Familie genau 1,5 Kinder haben. Der Schnitt 1,5 entsteht zum Beispiel, wenn die Hälfte der Familien 1 Kind hat und die andere Hälfte 2.' },
+  ]);
+})();
+
+// ---- show5l.js ----
+(function () {
+  // Paket show5l – Abend-Show, Akt 2 (Quote 55–35 %), Kategorie Logik:
+  // Denkfallen und Schlussfolgerungen in EINEM Gedanken (höchstens zwei Namen),
+  // Alltagslogik, kleine Wahrscheinlichkeits-Intuition. Keine Rechenketten, keine Bilder.
+  // `falle` = typische Falschantwort (bei Auswahl: Text der verlockenden Option).
+  QUIZ_ADD([
+    // ===== Wahrscheinlichkeits-Intuition =====
+    { id: 'h5l-vier-wuerfe', fam: 'kleine-stichprobe-schwankt', cat: 'Logik', type: 'choice',
+      q: 'Mia wirft eine faire Münze 4-mal, Jan wirft sie 400-mal. Bei wem zeigen eher mindestens drei Viertel aller Würfe Kopf?',
+      opts: ['Bei Mia', 'Bei Jan', 'Beides gleich wahrscheinlich'], a: 0, falle: 'Beides gleich wahrscheinlich', r: [1, 1, 2, 0, 0],
+      ex: 'Bei 4 Würfen sind 3- oder 4-mal Kopf nichts Besonderes – knapp jedes dritte Mal. Bei 400 Würfen gleicht sich das aus: 300-mal Kopf kommt praktisch nie vor.' },
+    { id: 'h5l-zehn-sechsen', fam: 'genau-erwartung-selten', cat: 'Logik', type: 'choice',
+      q: 'Du würfelst 60-mal mit einem normalen Würfel. Was ist wahrscheinlicher: genau 10 Sechsen – oder nicht genau 10 Sechsen?',
+      opts: ['Nicht genau 10 Sechsen', 'Genau 10 Sechsen', 'Beides gleich wahrscheinlich'], a: 0, falle: 'Genau 10 Sechsen', r: [1, 1, 2, 0, 0],
+      ex: 'Zehn ist zwar die häufigste Anzahl, trifft aber nur in rund 14 % der Fälle genau ein. 8, 9, 11, 12 und alle übrigen Anzahlen sind zusammen viel häufiger.' },
+    { id: 'h5l-kassen', fam: 'andere-schlange-schneller', cat: 'Logik', type: 'choice',
+      q: 'Drei gleich lange Kassenschlangen, du stehst in einer. Welche schneller vorankommt, ist reiner Zufall. Wie oft ist mindestens eine andere schneller als deine?',
+      opts: ['In 2 von 3 Fällen', 'In 1 von 2 Fällen', 'In 1 von 3 Fällen'], a: 0, falle: 'In 1 von 2 Fällen', r: [1, 1, 2, 0, 0],
+      ex: 'Jede der drei Schlangen ist mit gleicher Chance die schnellste – deine also nur in 1 von 3 Fällen. In den übrigen 2 von 3 zieht eine andere an dir vorbei.' },
+    { id: 'h5l-wichteln', fam: 'mantel-zufall', cat: 'Logik', type: 'choice',
+      q: 'Zehn Kollegen wichteln: Nacheinander zieht jeder blind einen Zettel aus einem Hut mit allen zehn Namen. Was ist wahrscheinlicher?',
+      opts: ['Jemand zieht sich selbst', 'Niemand zieht sich selbst', 'Beides etwa gleich'], a: 0, falle: 'Niemand zieht sich selbst', r: [1, 1, 2, 0, 0],
+      ex: 'Jeder hat nur 10 % Chance, sich selbst zu ziehen – aber es sind zehn Leute. In rund 63 % der Runden erwischt mindestens einer seinen eigenen Namen.' },
+    { id: 'h5l-zwei-schalen', fam: 'anteil-ist-keine-anzahl', cat: 'Logik', type: 'choice',
+      q: 'Du gewinnst, wenn du blind eine rote Kugel ziehst. Schale A: 1 rote unter 10 Kugeln. Schale B: 9 rote unter 100 Kugeln. Wo greifst du hinein?',
+      opts: ['In Schale A', 'In Schale B', 'Egal, gleiche Chance'], a: 0, falle: 'In Schale B', r: [1, 1, 2, 0, 0],
+      ex: 'In A ist jede zehnte Kugel rot: 10 %. In B sind es 9 von 100, also nur 9 % – zwar mehr rote Kugeln, aber auch viel mehr andere.' },
+    { id: 'h5l-mehr-als-drei', fam: 'bedingte-chance-wuerfel', cat: 'Logik', type: 'choice',
+      q: 'Ina würfelt verdeckt mit einem normalen Würfel und verrät ehrlich: „Es ist mehr als 3.“ Wie wahrscheinlich ist es eine 6?',
+      opts: ['1 von 3', '1 von 6', '1 von 2', '1 von 4'], a: 0, falle: '1 von 6', r: [1, 1, 2, 0, 0],
+      ex: 'Nach Inas Hinweis bleiben nur 4, 5 und 6, alle gleich wahrscheinlich: 1 von 3. Die 1 von 6 gilt nur, solange man gar nichts über den Wurf weiß.' },
+    { id: 'h5l-weinkeller', fam: 'ohne-zuruecklegen', cat: 'Logik', type: 'choice',
+      q: 'Im dunklen Keller liegen noch vier Flaschen: zwei Rotwein, zwei Weißwein. Du greifst blind zwei. Was ist wahrscheinlicher?',
+      opts: ['Ein Rot- und ein Weißwein', 'Zweimal dieselbe Sorte', 'Beides gleich wahrscheinlich'], a: 0, falle: 'Beides gleich wahrscheinlich', r: [1, 1, 2, 0, 0],
+      ex: 'Nach der ersten Flasche bleiben drei: eine von derselben Sorte, zwei von der anderen. Die zweite ist also in 2 von 3 Fällen die andere Sorte.' },
+    { id: 'h5l-zufallsgegner', fam: 'zufallsgegner-egal', cat: 'Logik', type: 'choice',
+      q: 'Dein Gegner bei Schere, Stein, Papier wählt jede Runde rein zufällig, jedes Zeichen mit gleicher Chance. Womit gewinnst du auf Dauer am häufigsten?',
+      opts: ['Mit allen gleich oft', 'Mit Papier', 'Mit Stein', 'Mit Schere'], a: 0, falle: 'Mit Papier', r: [1, 1, 1, 0, 0],
+      ex: 'Gegen reinen Zufall gewinnt jedes Zeichen in 1 von 3 Runden. Tipps wie „Anfänger nehmen oft Stein“ helfen nur gegen Menschen, nicht gegen den Zufall.' },
+
+    // ===== Schlussfolgerungen in einem Gedanken =====
+    { id: 'h5l-bonus', fam: 'leere-bedingung', cat: 'Logik', type: 'choice',
+      q: 'Die Chefin verspricht: „Seid ihr bis Freitag fertig, gibt es einen Bonus.“ Das Team schafft es nicht und bekommt trotzdem einen. Hat sie ihr Wort gebrochen?',
+      opts: ['Nein', 'Ja', 'Kann man nicht sagen'], a: 0, falle: 'Ja', r: [1, 1, 2, 0, 0],
+      ex: 'Versprochen war nur: fertig, dann Bonus. Dass es sonst keinen gibt, hat sie nie gesagt – wer mehr gibt als versprochen, bricht kein Versprechen.' },
+    { id: 'h5l-nicht-alle-bezahlt', fam: 's2c-quantor-verneinung', cat: 'Logik', type: 'choice',
+      q: 'Der Kellner behauptet: „An Tisch 5 haben alle bezahlt.“ Das stimmt nicht. Was ist damit sicher?',
+      opts: ['Jemand hat nicht bezahlt', 'Keiner hat bezahlt', 'Mindestens einer hat bezahlt', 'Genau einer hat nicht bezahlt'], a: 0, falle: 'Keiner hat bezahlt', r: [1, 1, 2, 0, 0],
+      ex: 'Das Gegenteil von „alle“ ist nicht „keiner“, sondern „nicht alle“: Mindestens einer hat nicht bezahlt. Ob einer, mehrere oder der ganze Tisch, bleibt offen – also auch, ob überhaupt jemand bezahlt hat.' },
+    { id: 'h5l-nicht-kleiner', fam: 'verneinung-vergleich', cat: 'Logik', type: 'choice',
+      q: 'Es stimmt: Paul ist nicht kleiner als Nina. Was folgt daraus sicher?',
+      opts: ['Nina überragt Paul nicht', 'Paul ist größer als Nina', 'Beide sind gleich groß', 'Nichts davon'], a: 0, falle: 'Paul ist größer als Nina', r: [1, 1, 2, 0, 0],
+      ex: '„Nicht kleiner“ heißt: größer oder gleich groß. Die beiden können also auch gleich groß sein – sicher ist nur, dass Nina Paul nicht überragt.' },
+    { id: 'h5l-katzen-luege', fam: 'verneinung-vergleich', cat: 'Logik', type: 'number',
+      q: 'Udo lügt immer. Er sagt: „Ich habe mehr als drei Katzen.“ Wie viele Katzen hat Udo höchstens?',
+      a: 3, falle: '2', r: [1, 1, 2, 0, 0],
+      ex: 'Gelogen heißt: nicht mehr als drei, also drei oder weniger. Genau drei sind möglich – denn drei sind eben nicht „mehr als drei“.' },
+    { id: 'h5l-keks', fam: 'widerspruch-ohne-info', cat: 'Logik', type: 'choice',
+      q: 'Entweder Lea oder Tom hat den letzten Keks gegessen. Lea: „Tom war’s.“ Tom: „Ich war’s nicht.“ Genau einer von beiden lügt. Wer war’s?',
+      opts: ['Kann man nicht wissen', 'Tom', 'Lea'], a: 0, falle: 'Tom', r: [2, 1, 2, 0, 0],
+      ex: 'Die beiden Sätze widersprechen sich – einer ist also immer gelogen, egal wer den Keks hatte. „Genau einer lügt“ verrät daher nichts Neues.' },
+    { id: 'h5l-einziger-bruder', fam: 'einziger-nicht-umkehrbar', cat: 'Logik', type: 'choice',
+      q: 'Ben ist Saras einziger Bruder. Ist Sara damit auch Bens einzige Schwester?',
+      opts: ['Kann man nicht wissen', 'Ja, sicher', 'Nein, sicher nicht'], a: 0, falle: 'Ja, sicher', r: [1, 1, 2, 0, 0],
+      ex: 'Ben kann weitere Schwestern haben – die wären auch Saras Schwestern, und Ben bliebe trotzdem ihr einziger Bruder. Ausschließen lässt sich das nicht.' },
+
+    // ===== Alltagslogik =====
+    { id: 'h5l-flugzeuge', fam: 'ueberlebende-verzerrung', cat: 'Logik', type: 'choice',
+      q: 'Heimkehrende Kampfflugzeuge haben viele Löcher an den Flügeln, kaum welche am Motor. Beide Stellen werden gleich oft getroffen. Wo ist ein Treffer gefährlicher?',
+      opts: ['Am Motor', 'An den Flügeln', 'Beides gleich'], a: 0, falle: 'An den Flügeln', r: [1, 2, 2, 0, 0],
+      ex: 'Motortreffer gibt es genauso oft – nur kamen diese Flugzeuge nicht heim. Die Löcher der Heimkehrer zeigen, wo ein Treffer verkraftbar ist.' },
+    { id: 'h5l-wetter-app', fam: 'prognose-einzelfall', cat: 'Logik', type: 'choice',
+      q: 'Die Wetter-App meldete für heute 30 % Regenrisiko. Dann hat es den ganzen Tag geregnet. Lag die App damit falsch?',
+      opts: ['Nicht unbedingt', 'Ja, eindeutig', 'Ja, zu 70 %'], a: 0, falle: 'Ja, eindeutig', r: [1, 1, 2, 0, 0],
+      ex: '30 % heißt: An etwa 3 von 10 solchen Tagen regnet es. Ein einzelner Regentag widerlegt das nicht – erst viele Tage zeigen, ob die App gut schätzt.' },
+    { id: 'h5l-zehn-birnen', fam: 'letzter-ergibt-sich', cat: 'Logik', type: 'number',
+      q: 'Von zehn Glühbirnen ist genau eine kaputt. Du testest sie einzeln. Wie viele musst du höchstens testen, um sicher zu wissen, welche kaputt ist?',
+      a: 9, falle: '10', r: [1, 1, 2, 0, 0],
+      ex: 'Leuchten die ersten neun, muss die zehnte die kaputte sein – sie zu testen ist überflüssig. Im ungünstigsten Fall reichen also 9 Tests.' },
+  ]);
+})();
+
+// ---- show5z.js ----
+(function () {
+  // Paket show5z – Abend-Show, Akt 2 (Quote 55–35 %), Kategorie Zahlen:
+  // Intuitionsfallen mit Prozent, Verhältnis, Durchschnitt und Geld – ein Gedanke je Frage, keine Rechenketten.
+  // Überwiegend Auswahl (die verlockende Falschantwort steht als Option da), zwei Zahlfragen mit hinterlegter Falle.
+  // Keine Bilder.
+  QUIZ_ADD([
+    // ===== Auswahl: Prozent =====
+    { id: 'h5z-eiskugel', fam: 'preisanstieg-vom-alten-preis', cat: 'Zahlen', type: 'choice',
+      q: 'Eine Kugel Eis kostete 2 €, jetzt kostet sie 2,50 €. Um wie viel Prozent ist sie teurer geworden?',
+      opts: ['Um 20 %', 'Um 25 %', 'Um 50 %', 'Um 125 %'], a: 1, falle: 'Um 20 %', r: [1, 0, 2, 1, 0],
+      ex: '50 Cent mehr sind ein Viertel des alten Preises von 2 €, also 25 %. Auf 20 % kommt nur, wer fälschlich vom neuen Preis 2,50 € aus rechnet.' },
+    { id: 'h5z-besucher-minus', fam: 'um-mehr-als-hundert-gesunken', cat: 'Zahlen', type: 'choice',
+      q: 'Die Besucherzahl eines Museums hat sich gegenüber dem Vorjahr verändert. Welche dieser Meldungen kann nicht stimmen?',
+      opts: ['Um 150 % gestiegen', 'Um 150 % gesunken', 'Um 90 % gesunken', 'Auf 300 % gestiegen'], a: 1, falle: 'Um 150 % gestiegen', r: [1, 1, 2, 0, 0],
+      ex: 'Um 100 % gesunken hieße schon: kein einziger Besucher mehr. Um 150 % sinken ergäbe weniger als null. Steigen kann eine Zahl dagegen um beliebig viel Prozent.' },
+    { id: 'h5z-bier-schnaps', fam: 'alkohol-prozent-mal-menge', cat: 'Zahlen', type: 'choice',
+      q: 'Was enthält mehr reinen Alkohol: ein halber Liter Bier mit 5 % oder ein doppelter Schnaps, also 4 cl mit 40 %?',
+      opts: ['Das Bier', 'Der Schnaps', 'Beide gleich viel'], a: 0, falle: 'Der Schnaps', r: [1, 1, 2, 1, 0],
+      ex: 'Bier: 5 % von 500 ml sind 25 ml Alkohol. Schnaps: 40 % von 40 ml sind nur 16 ml. Der hohe Prozentwert gilt für eine winzige Menge.' },
+
+    // ===== Auswahl: Geld =====
+    { id: 'h5z-sparkonto-inflation', fam: 'geldillusion-realzins', cat: 'Zahlen', type: 'choice',
+      q: 'Auf deinem Sparkonto werden aus 1000 € mit Zinsen in einem Jahr 1020 €. Die Preise steigen im selben Jahr um 4 %. Kannst du dir jetzt mehr kaufen als vorher?',
+      opts: ['Ja, für 20 € mehr', 'Nein, weniger', 'Genauso viel'], a: 1, falle: 'Ja, für 20 € mehr', r: [1, 1, 2, 0, 0],
+      ex: 'Was vorher 1000 € kostete, kostet jetzt 1040 €. Deine 1020 € reichen dafür nicht mehr: Du hast mehr Euro, kannst dir aber weniger dafür kaufen.' },
+    { id: 'h5z-mwst-erlassen', fam: 'mwst-erlassen-statt-rabatt', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Sofa kostet in zwei Läden gleich viel. Laden A gibt 19 % Rabatt, Laden B erlässt dir die enthaltene Mehrwertsteuer von 19 %. Wo zahlst du weniger?',
+      opts: ['In Laden A', 'In Laden B', 'In beiden gleich viel'], a: 0, falle: 'In beiden gleich viel', r: [1, 1, 2, 1, 0],
+      ex: 'Die 19 % kommen auf den Nettopreis: Bei 119 € Preis sind nur 19 € Steuer, knapp 16 %. B verlangt dann 100 €, A zieht volle 19 % ab: 96,39 €.' },
+    { id: 'h5z-tanken-betrag', fam: 'fester-betrag-statt-fester-menge', cat: 'Zahlen', type: 'choice',
+      q: 'Der Benzinpreis schwankt jede Woche. Was ist im Schnitt pro Liter billiger: jede Woche für denselben Betrag tanken oder jede Woche gleich viele Liter?',
+      opts: ['Immer gleicher Betrag', 'Immer gleich viele Liter', 'Beides gleich teuer'], a: 0, falle: 'Beides gleich teuer', r: [1, 2, 2, 0, 0],
+      ex: 'Mit festem Betrag tankst du mehr, wenn es billig ist. Beispiel: eine Woche 1,50 €/l, eine Woche 2,00 €/l. Je 60 € ergeben 40 l + 30 l, also 120 € für 70 l: im Schnitt 1,71 €/l. Je 40 l kosten 60 € + 80 €, also 140 € für 80 l: im Schnitt 1,75 €/l.' },
+    { id: 'h5z-zins-monatlich', fam: 'zinseszins-verdopplung', cat: 'Zahlen', type: 'choice',
+      q: 'Was bringt in einem Jahr mehr: jeden Monat 1 % Zinsen mit Zinseszins – oder einmal 12 % Zinsen am Jahresende?',
+      opts: ['Jeden Monat 1 %', 'Einmal 12 %', 'Beides gleich viel'], a: 0, falle: 'Beides gleich viel', r: [1, 1, 2, 0, 0],
+      ex: 'Ab dem zweiten Monat gibt es Zinsen auch auf die schon gutgeschriebenen Zinsen. Zwölfmal 1 % mit Zinseszins ergibt gut 12,68 % – mehr als 12 %.' },
+
+    // ===== Auswahl: Verhältnis und Durchschnitt =====
+    { id: 'h5z-tempo-verdoppeln', fam: 'tempo-gewinn-bei-langsam', cat: 'Zahlen', type: 'choice',
+      q: 'Auf einer 60 km langen Strecke: Was spart mehr Fahrzeit – 60 statt 30 km/h oder 120 statt 60 km/h?',
+      opts: ['60 statt 30 km/h', '120 statt 60 km/h', 'Beides gleich viel'], a: 0, falle: 'Beides gleich viel', r: [1, 1, 2, 1, 0],
+      ex: 'Mit 30 km/h dauern 60 km zwei Stunden, mit 60 km/h nur eine: 60 Minuten gespart. Von 60 auf 120 km/h sinkt die Fahrzeit nur von 60 auf 30 Minuten.' },
+    { id: 'h5z-klassengroesse', fam: 'klassengroesse-aus-kindersicht', cat: 'Zahlen', type: 'choice',
+      q: 'Eine Schule hat nur zwei Klassen: eine mit 10, eine mit 30 Kindern. Jedes Kind nennt die Größe seiner Klasse. Was ergibt der Schnitt dieser 40 Antworten?',
+      opts: ['Weniger als 20', 'Genau 20', 'Mehr als 20'], a: 2, falle: 'Genau 20', r: [1, 1, 2, 0, 0],
+      ex: '30 Kinder sagen „30“, nur 10 sagen „10“: (30 · 30 + 10 · 10) : 40 = 25. Die 20 wäre der Schnitt der zwei Klassen, nicht der 40 Antworten.' },
+    { id: 'h5z-trefferquote', fam: 'simpson-trefferquote', cat: 'Zahlen', type: 'choice',
+      q: 'Ina hat beim Basketball sowohl bei Nah- als auch bei Weitwürfen eine höhere Trefferquote als Tom. Kann Toms Gesamtquote trotzdem höher sein als ihre?',
+      opts: ['Ja, das ist möglich', 'Nein, das ist unmöglich'], a: 0, falle: 'Nein, das ist unmöglich', r: [1, 2, 2, 0, 0],
+      ex: 'Ja, wenn Tom fast nur nah wirft und Ina fast nur weit: Ina trifft nah 9 von 10 (90 %), weit 30 von 90 (33 %). Tom trifft nah 80 von 90 (89 %), weit 3 von 10 (30 %). Ina ist beide Male besser – und hat gesamt doch nur 39 %, Tom 83 %. Nahwürfe sind viel leichter, und Tom macht fast nur die leichten.' },
+    { id: 'h5z-gleicher-geburtstag', fam: 'geburtstagsparadoxon', cat: 'Zahlen', type: 'choice',
+      q: 'In einer Klasse sind 30 Kinder, ihre Geburtstage sind zufällig übers Jahr verteilt. Was ist wahrscheinlicher: Mindestens zwei haben am selben Tag Geburtstag – oder alle an verschiedenen Tagen?',
+      opts: ['Mindestens zwei am selben Tag', 'Alle an verschiedenen Tagen'], a: 0, falle: 'Alle an verschiedenen Tagen', r: [1, 3, 3, 0, 0],
+      ex: 'Es kommt nicht auf ein bestimmtes Kind an, sondern auf alle 435 Kinderpaare. Jedes Paar hat nur eine Chance von 1 in 365 – aber dass bei keinem einzigen der 435 Paare die Tage übereinstimmen, ist mit etwa 30 % unwahrscheinlich. Genau gerechnet haben mit gut 70 % Chance mindestens zwei am selben Tag Geburtstag.' },
+
+    // ===== Zahl: Geld =====
+    { id: 'h5z-rabattkarte', fam: 'tageskarte-ab-wann', cat: 'Zahlen', type: 'number',
+      q: 'Eine Bahn-Rabattkarte kostet 100 € und halbiert ein Jahr lang jeden Fahrpreis. Bei wie vielen Euro Fahrkosten ohne Karte zahlst du mit Karte genau gleich viel?',
+      a: 200, falle: '100', r: [1, 0, 2, 1, 0],
+      ex: 'Die Karte spart nur die Hälfte des Fahrpreises. Erst bei 200 € Fahrkosten zahlst du mit Karte 100 € + 100 € = 200 € – genauso viel wie ohne.' },
+    { id: 'h5z-minus-ein-monat', fam: 'jahreszins-anteilig', cat: 'Zahlen', type: 'number',
+      q: 'Dein Konto ist genau einen Monat lang mit 1200 € im Minus. Die Bank verlangt 10 % Zinsen pro Jahr, für kürzere Zeit anteilig. Wie viele Euro Zinsen zahlst du?',
+      a: 10, falle: '120', r: [1, 0, 2, 1, 0],
+      ex: '10 % von 1200 € sind 120 € – aber für ein ganzes Jahr. Ein Monat ist ein Zwölftel davon: 120 € : 12 = 10 €.' },
+  ]);
+})();
+
+// ---- show6.js ----
+// Show 6 (Präfix h6-) – Akt 3 der Abend-Show (Quote 30–15 %): starke Fallen als Auswahlfrage.
+// Die intuitive Falschantwort steht immer als Option da (Feld `falle`). Die vier Sprache-Fragen taugen fürs Finale (F ≥ 2).
+(function () {
+  const { svg } = (typeof window !== 'undefined' ? window : globalThis).QSVG;
+
+  // ---------- Bausteine ----------
+  const CYAN = '#22d3ee', GOLD = '#ffc940', WHITE = '#f3f4ff', SOFT = '#b9bde8', CYANF = 'rgba(34,211,238,.35)';
+  const f1 = (v) => Math.round(v * 10) / 10;
+  const pts = (arr) => arr.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' ');
+  const tx = (x, y, t, size = 18) => `<text class="tx" x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${size}" font-weight="700">${t}</text>`;
+  const line = (x1, y1, x2, y2, col = WHITE, w = 3, extra = '') =>
+    `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"${extra ? ' ' + extra : ''}/>`;
+  const poly = (arr, extra) => `<polygon points="${pts(arr)}" ${extra}/>`;
+  const polyline = (arr, col, w) => `<polyline points="${pts(arr)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+  // ---------- Bilder ----------
+
+  // Kegelglas (Spitze unten): Höhe 140, oben 160 breit; Wasser bis zur halben Höhe (kleiner Kegel 70 hoch, 80 breit)
+  function svgKegelglas() {
+    const ax = 110, ay = 178, top = 38, half = 108, R = 80;
+    let s = poly([[ax - R / 2, half], [ax + R / 2, half], [ax, ay]], `fill="${CYANF}" stroke="${CYAN}" stroke-width="2"`);
+    s += polyline([[ax - R, top], [ax, ay], [ax + R, top]], WHITE, 4) + line(ax - R, top, ax + R, top, WHITE, 2.5);
+    s += line(ax, ay, ax, 222, WHITE, 4) + `<ellipse cx="${ax}" cy="224" rx="42" ry="7" fill="none" stroke="${WHITE}" stroke-width="3.5"/>`;
+    // Höhenmaß rechts: zwei gleich lange Hälften
+    const mx = 222;
+    s += line(mx, top, mx, ay, SOFT, 2.5) + line(mx - 7, top, mx + 7, top, SOFT, 2.5) + line(mx - 7, half, mx + 7, half, GOLD, 3) + line(mx - 7, ay, mx + 7, ay, SOFT, 2.5);
+    s += line(ax + R / 2 + 6, half, mx - 10, half, GOLD, 2, 'stroke-dasharray="5 5"');
+    s += tx(mx + 18, (top + half) / 2 + 6, '½', 18) + tx(mx + 18, (half + ay) / 2 + 6, '½', 18);
+    return svg('0 0 252 240', s);
+  }
+
+  // Schachbrett 8 × 8 mit einem Läufer auf c1 (dunkles Feld)
+  function svgLaeufer() {
+    const c = 26, o = 6;
+    let s = '';
+    for (let r = 0; r < 8; r++) for (let k = 0; k < 8; k++) {
+      const dark = (r + k) % 2 === 1;
+      s += `<rect x="${o + k * c}" y="${o + r * c}" width="${c}" height="${c}" fill="${dark ? '#4b3f8f' : '#d9d6f2'}"/>`;
+    }
+    s += `<rect x="${o}" y="${o}" width="${8 * c}" height="${8 * c}" fill="none" stroke="${WHITE}" stroke-width="2.5"/>`;
+    const cx = o + 2 * c + c / 2, cy = o + 7 * c + c / 2;
+    s += `<circle cx="${cx}" cy="${cy}" r="9" fill="${GOLD}" stroke="#1a1240" stroke-width="1.5"/>`;
+    s += `<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="#1a1240" style="font-family: Arial, Helvetica, sans-serif">L</text>`;
+    return svg('0 0 220 220', s);
+  }
+
+  // Drei Spuren über dem Boden: A runde Welle, B Zykloide (Bögen mit Spitzen am Boden), C Schleifen
+  function svgKaugummi() {
+    const x0 = 40, rows = [72, 152, 232];
+    let s = '';
+    const r = 20, P = 2 * Math.PI * r;
+    // A: glatte Welle, berührt den Boden waagerecht
+    let A = [];
+    for (let x = x0; x <= x0 + 2 * P; x += 2) A.push([x, rows[0] - r * (1 - Math.cos(2 * Math.PI * (x - x0) / P))]);
+    // B: Zykloide x = r(t − sin t), Höhe r(1 − cos t)
+    let B = [];
+    for (let t = 0; t <= 4 * Math.PI + 1e-9; t += 0.05) B.push([x0 + r * (t - Math.sin(t)), rows[1] - r * (1 - Math.cos(t))]);
+    // C: Schleifen (Punkt außerhalb des Rollkreises), unten am Boden
+    const r2 = 15, d = 26;
+    let C = [];
+    for (let t = 0; t <= 4 * Math.PI + 1e-9; t += 0.05) C.push([x0 + 6 + r2 * t - d * Math.sin(t) + d, rows[2] - d * (1 - Math.cos(t))]);
+    for (const [k, curve] of [[0, A], [1, B], [2, C]]) {
+      s += line(x0 - 8, rows[k] + 3, 296, rows[k] + 3, SOFT, 2);
+      s += polyline(curve, GOLD, 4);
+      s += tx(16, rows[k] - 14, 'ABC'[k], 22);
+    }
+    return svg('0 0 300 244', s);
+  }
+
+  QUIZ_ADD([
+    // ===================== Logik =====================
+    { id: 'h6-lehrer-marathon', fam: 'konjunktion-wahrscheinlicher', cat: 'Logik', type: 'choice', noShuffle: true,
+      q: 'Tom ist 35, sehr schlank und läuft jeden Morgen 15 Kilometer. Was ist wahrscheinlicher?',
+      opts: ['Tom ist Lehrer', 'Tom ist Lehrer und Marathonläufer', 'Beides gleich wahrscheinlich'], a: 0, falle: 'Tom ist Lehrer und Marathonläufer', r: [1, 2, 3, 0, 0],
+      ex: 'Wer Lehrer und Marathonläufer ist, ist auch Lehrer – aber nicht jeder Lehrer läuft Marathon, und auch wer täglich 15 km läuft, muss keine Marathons laufen. Die zweite Aussage verlangt mehr und ist darum weniger wahrscheinlich; die Beschreibung lenkt nur ab.' },
+
+    { id: 'h6-liter-eis', fam: 'liter-eis-wasser', cat: 'Logik', type: 'choice', noShuffle: true,
+      q: 'Was wiegt mehr: ein Liter Wasser oder ein Eisblock mit genau einem Liter Volumen?',
+      opts: ['Der Liter Wasser', 'Der Eisblock', 'Beide gleich viel'], a: 0, falle: 'Beide gleich viel', r: [1, 2, 3, 0, 0],
+      ex: 'Eis schwimmt auf Wasser, ist also leichter als gleich viel Wasser: Der Eisblock wiegt nur gut 900 Gramm, der Liter Wasser rund 1000.' },
+
+    { id: 'h6-summe-sieben', fam: 'summe-sieben-ein-sechstel', cat: 'Logik', type: 'choice', noShuffle: true,
+      q: 'Was ist wahrscheinlicher: mit zwei Würfeln zusammen genau 7 zu werfen – oder mit einem einzigen Würfel eine 6?',
+      opts: ['Die Summe 7', 'Die 6 mit einem Würfel', 'Beides gleich wahrscheinlich'], a: 2, falle: 'Die Summe 7', r: [1, 2, 2, 1, 0],
+      ex: 'Egal, was der erste Würfel zeigt: Genau eine Zahl des zweiten ergänzt ihn zu 7. Das klappt in 1 von 6 Fällen – genau wie die 6 mit einem Würfel.' },
+
+    { id: 'h6-basisrate-taeter', fam: 'basisrate-test', cat: 'Logik', type: 'choice', noShuffle: true,
+      q: 'Der Täter wohnt in einer Stadt mit 100 000 Einwohnern und hat ein Merkmal, das nur jeder Tausendste hat. Tom wohnt dort und hat das Merkmal auch; sonst weiß man nichts über ihn. Wie wahrscheinlich ist es, dass Tom der Täter ist?',
+      opts: ['Über 99 %', 'Etwa 50 %', 'Etwa 10 %', 'Etwa 1 %'], a: 3, falle: 'Über 99 %', r: [1, 2, 3, 1, 0],
+      ex: 'In der Stadt haben rund 100 Menschen das Merkmal, nur einer davon ist der Täter. Ohne weitere Hinweise ist Tom einer von 100: etwa 1 %.' },
+
+    { id: 'h6-holz-waage', fam: 'gewicht-bein-hochziehen', cat: 'Logik', type: 'choice', noShuffle: true,
+      q: 'Eine Schüssel Wasser steht auf der Küchenwaage: 2000 g. Du legst ein 100-g-Holzstück hinein, es schwimmt, nichts läuft über. Was zeigt die Waage jetzt?',
+      opts: ['2000 g', '2100 g', 'Etwas dazwischen'], a: 1, falle: '2000 g', r: [1, 2, 3, 0, 0],
+      ex: 'Alles in der Schüssel drückt auf die Waage, auch das schwimmende Holz: Das Wasser trägt es und gibt sein Gewicht an den Boden weiter. 2100 g.' },
+
+    // ===================== Zahlen =====================
+    { id: 'h6-umfrage-mindestens', fam: 'umfrage-mindestzahl', cat: 'Zahlen', type: 'choice', noShuffle: true,
+      q: 'Bei einer Umfrage sagen genau 40 % Ja, genau 35 % Nein und genau 25 % „weiß nicht“. Wie viele Leute wurden mindestens befragt?',
+      opts: ['10', '20', '40', '100'], a: 1, falle: '100', r: [2, 2, 2, 1, 0],
+      ex: 'Bei 20 Befragten geht alles auf: 8 Ja, 7 Nein, 5 „weiß nicht“. 35 % sind 7/20 – das lässt sich nicht kürzen, also muss die Zahl der Befragten durch 20 teilbar sein.' },
+
+    { id: 'h6-risiko-halbiert', fam: 'risiko-halbiert-absolut', cat: 'Zahlen', type: 'choice', noShuffle: true,
+      q: 'Ein Mittel halbiert ein Risiko: Statt 2 von 1000 Menschen erkrankt nur noch 1 von 1000. Wie viele müssen es nehmen, damit eine Erkrankung weniger auftritt?',
+      opts: ['2', '50', '500', '1000'], a: 3, falle: '2', r: [1, 2, 3, 1, 0],
+      ex: 'Von 1000 Menschen, die es nehmen, erkrankt einer statt zwei. Es braucht also 1000, um einen Fall zu verhindern – „halbiert“ klingt nach viel mehr.' },
+
+    { id: 'h6-vier-kinder', fam: 'vier-kinder-verteilung', cat: 'Zahlen', type: 'choice', noShuffle: true,
+      q: 'Eine Familie hat vier Kinder. Jedes Kind ist mit gleicher Chance ein Junge oder ein Mädchen. Was ist wahrscheinlicher?',
+      opts: ['2 Jungen und 2 Mädchen', 'Drei zu eins, egal wie', 'Beides gleich wahrscheinlich'], a: 1, falle: '2 Jungen und 2 Mädchen', r: [2, 2, 3, 1, 0],
+      ex: 'Von 16 gleich wahrscheinlichen Reihenfolgen ergeben 6 ein 2:2, aber 8 ein 3:1 (je 4 mit drei Jungen und mit drei Mädchen). Nur 2 sind 4:0.' },
+
+    { id: 'h6-beine-schnitt', fam: 'durchschnitt-ausreisser', cat: 'Zahlen', type: 'choice', noShuffle: true,
+      q: 'Wie viele Menschen haben mehr Beine als der Durchschnitt aller Menschen?',
+      opts: ['Fast niemand', 'Etwa die Hälfte', 'Fast alle'], a: 2, falle: 'Fast niemand', r: [1, 3, 3, 0, 0],
+      ex: 'Manche Menschen haben weniger als zwei Beine, mehr hat kaum jemand. Der Schnitt liegt also knapp unter 2 – und fast jeder mit zwei Beinen darüber.' },
+
+    // ===================== Zeit =====================
+    { id: 'h6-zeigerspitze', fam: 'zeigerspitze-tempo', cat: 'Zeit', type: 'choice', noShuffle: true,
+      q: 'Der Minutenzeiger einer normalen Zeigeruhr ist doppelt so lang wie der Stundenzeiger, beide laufen gleichmäßig. Wievielmal so schnell wie die Spitze des Stundenzeigers bewegt sich die Spitze des Minutenzeigers?',
+      opts: ['2-mal', '6-mal', '12-mal', '24-mal'], a: 3, falle: '12-mal', r: [2, 2, 2, 1, 0],
+      ex: 'Der Minutenzeiger schafft eine Runde pro Stunde, der Stundenzeiger braucht dafür 12 Stunden. Dazu ist der Kreis, den die Spitze des Minutenzeigers zieht, doppelt so lang: 12 · 2 = 24-mal so schnell.' },
+
+    { id: 'h6-februar-wochen', fam: 'volle-kalenderwochen', cat: 'Zeit', type: 'choice', noShuffle: true,
+      q: 'Ein Februar hat 28 Tage. Wie viele vollständige Wochen von Montag bis Sonntag liegen mindestens darin?',
+      opts: ['2', '3', '4'], a: 1, falle: '4', r: [1, 2, 3, 0, 0],
+      ex: 'Nur wenn der 1. Februar ein Montag ist, passen vier ganze Wochen hinein. Sonst sind Anfang und Ende angeschnitten, und es bleiben drei.' },
+
+    // ===================== Bilder =====================
+    { id: 'h6-kegelglas', fam: 'volumen-hoch-drei', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Das kegelförmige Glas ist bis zur halben Höhe gefüllt. Welcher Teil des Glases ist voll?', svg: svgKegelglas(),
+      opts: ['Die Hälfte', 'Ein Viertel', 'Ein Achtel'], a: 2, falle: 'Die Hälfte', r: [1, 2, 3, 1, 0],
+      ex: 'Das Wasser bildet einen kleinen Kegel, halb so hoch und halb so breit wie das Glas – in allen drei Richtungen halb: ½ · ½ · ½ = ein Achtel.' },
+
+    { id: 'h6-laeufer-felder', fam: 'laeufer-feldfarbe', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Der Läufer zieht nur schräg. Wie viele Felder kann er mit beliebig vielen Zügen erreichen – sein eigenes mitgezählt?', svg: svgLaeufer(),
+      opts: ['64', '63', '32', '16'], a: 2, falle: '64', r: [1, 2, 3, 0, 0],
+      ex: 'Wer nur schräg zieht, bleibt immer auf derselben Feldfarbe. Der Läufer erreicht die 32 dunklen Felder – die aber alle, kein einziges helles.' },
+
+    { id: 'h6-kaugummi-spur', fam: 'zykloide-spur', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Auf der Lauffläche eines rollenden Fahrradreifens klebt ein Kaugummi. Welche Spur zieht er durch die Luft?', svg: svgKaugummi(),
+      opts: ['A', 'B', 'C'], a: 1, falle: 'A', r: [1, 3, 3, 0, 0],
+      ex: 'Wo der Reifen den Boden berührt, steht er kurz still. Der Kaugummi setzt dort senkrecht auf und hebt senkrecht ab: Bögen mit Spitzen, keine runde Welle.' },
+
+    // ===================== Sprache (finaletauglich) =====================
+    { id: 'h6-butterbrot-urlaub', fam: 'nichts-doppelsinn', cat: 'Sprache', type: 'choice', noShuffle: true,
+      q: '„Nichts ist besser als Urlaub.“ – „Ein Butterbrot ist besser als nichts.“ Beides stimmt. Ist ein Butterbrot dann besser als Urlaub?',
+      opts: ['Ja', 'Nein', 'Kann man nicht sagen'], a: 1, falle: 'Ja', r: [1, 3, 2, 0, 0],
+      ex: '„Nichts ist besser als Urlaub“ heißt: Es gibt nichts Besseres – also auch kein Butterbrot, die Antwort steht schon im ersten Satz. Im zweiten meint „nichts“ dagegen: gar nichts zu haben.' },
+
+    { id: 'h6-verheiratet', fam: 'satz-doppeldeutig', cat: 'Sprache', type: 'choice', noShuffle: true,
+      q: '„Lisa und Ben sind verheiratet.“ Steht damit fest, dass die beiden miteinander verheiratet sind?',
+      opts: ['Ja, miteinander', 'Nein, das bleibt offen', 'Nein, sie sind es nicht'], a: 1, falle: 'Ja, miteinander', r: [1, 3, 2, 0, 0],
+      ex: 'Der Satz stimmt auch, wenn jeder mit jemand anderem verheiratet ist: „Lisa und Ben sind verheiratet – aber nicht miteinander.“ Gemeint ist es oft – sicher ist es nicht.' },
+
+    { id: 'h6-rast-rost', fam: 'modus-tollens', cat: 'Sprache', type: 'choice', noShuffle: true,
+      q: '„Wer rastet, der rostet.“ Angenommen, das gilt ausnahmslos. Welcher Satz folgt daraus sicher?',
+      opts: ['Ohne Rast kein Rost', 'Ohne Rost keine Rast', 'Wo Rost ist, war Rast'], a: 1, falle: 'Ohne Rast kein Rost', r: [1, 2, 3, 0, 0],
+      ex: 'Wer rastet, rostet – wer nicht rostet, kann also nicht gerastet haben. Rost kann aber auch andere Gründe haben, darum folgen die anderen beiden Sätze nicht.' },
+
+    { id: 'h6-aelterer-herr', fam: 'absoluter-komparativ', cat: 'Sprache', type: 'choice', noShuffle: true,
+      q: 'Im Bus sitzen „ein älterer Herr“ und „ein alter Herr“. Wer ist nach üblichem Sprachgebrauch eher der Jüngere?',
+      opts: ['Der ältere Herr', 'Der alte Herr', 'Beide gleich alt'], a: 0, falle: 'Der alte Herr', r: [1, 2, 3, 0, 0],
+      ex: 'Ohne Vergleich schwächt „älter“ ab: Ein älterer Herr ist nicht mehr ganz jung, ein alter Herr ist richtig alt. Der Komparativ macht ihn hier jünger.' },
+  ]);
+})();
+
+// ---- showfa.js ----
+// Paket showfa – Finale der Abend-Show als AUSWAHL: „Alle sind sich sicher und liegen falsch.“
+// Jede Frage hat eine sehr verlockende Falschantwort, die als Option dasteht (Feld `falle`).
+// Ein Gedanke, keine Rechenkette; die Erklärzeile räumt den absehbaren Einwand ab.
+(function () {
+  const { svg } = (typeof window !== 'undefined' ? window : globalThis).QSVG;
+
+  // ---------- kleine Bausteine ----------
+  const GOLD = '#ffc940';
+  const tx = (x, y, t, size = 16, extra = '') => `<text class="tx" x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="700"${extra ? ' ' + extra : ''}>${t}</text>`;
+
+  // Schild mit Sprichwort – das „IM“ steht am Zeilenende und noch einmal am Zeilenanfang.
+  function svgSchild() {
+    let s = `<rect class="card" x="16" y="12" width="236" height="150" rx="12"/>`;
+    ['MORGENSTUND', 'HAT GOLD IM', 'IM MUND'].forEach((t, i) => { s += tx(134, 56 + i * 42, t, 24, 'letter-spacing="0.5"'); });
+    return svg('0 0 268 174', s);
+  }
+
+  // Zwei Wege von A nach B: weiß ums Eck (rechts, dann hoch), gelb als Treppe (hoch, dann rechts …).
+  // Stufen: senkrecht 35 + 40 + 25 + 40 = 140, waagerecht 50 + 50 + 60 + 40 = 200 – genau wie der weiße Weg.
+  function svgTreppenweg() {
+    const A = [34, 168], B = [234, 28];
+    const stairs = [[34, 168], [34, 133], [84, 133], [84, 93], [134, 93], [134, 68], [194, 68], [194, 28], [234, 28]];
+    let s = `<polyline class="ln" points="${A[0]},${A[1]} ${B[0]},${A[1]} ${B[0]},${B[1]}"/>`;
+    s += `<polyline points="${stairs.map(p => p.join(',')).join(' ')}" fill="none" stroke="${GOLD}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += `<circle class="accent" cx="${A[0]}" cy="${A[1]}" r="6"/><circle class="accent" cx="${B[0]}" cy="${B[1]}" r="6"/>`;
+    s += tx(18, 190, 'A', 20) + tx(250, 22, 'B', 20);
+    return svg('0 0 268 200', s);
+  }
+
+  // Weg-Zeit-Diagramm: hin (weiß), Pause (weiß, waagerecht), zurück zum Start (gelb, bis auf null).
+  function svgWegZeit() {
+    const ox = 44, oy = 158;
+    let s = `<polyline class="ln" points="${ox},22 ${ox},${oy} 276,${oy}"/>`;
+    s += `<polyline class="ln" points="${ox},${oy} 112,62 168,62"/>`;
+    s += `<line x1="168" y1="62" x2="248" y2="${oy}" stroke="${GOLD}" stroke-width="5" stroke-linecap="round"/>`;
+    s += `<text class="tx" x="${ox + 8}" y="20" font-size="14" font-weight="700">Entfernung vom Start</text>`;
+    s += tx(250, oy + 20, 'Zeit', 14);
+    return svg('0 0 290 186', s);
+  }
+
+  QUIZ_ADD([
+    // ================= Sprache =================
+    { id: 'hfa-elfhundert', fam: 'elftausend-elfhundert-elf', cat: 'Sprache', type: 'choice',
+      q: 'Jemand diktiert dir eine Zahl: „elftausend-elfhundert-elf“. Welche Zahl schreibst du auf?',
+      opts: ['11 111', '12 111', '11 211', '111 111'], a: 1, falle: '11 111', r: [1, 1, 3, 1, 0],
+      ex: 'Elfhundert sind 1100. Also 11 000 + 1100 + 11 = 12 111. Die 11 111 hieße elftausend-einhundert-elf.' },
+    { id: 'hfa-abc-mitte', fam: 'abc-mitte', cat: 'Sprache', type: 'choice',
+      q: 'Welcher Buchstabe steht genau in der Mitte des Alphabets von A bis Z – mit gleich vielen Buchstaben vor ihm wie nach ihm?',
+      opts: ['Das M', 'Das N', 'Keiner'], a: 2, falle: 'Das M', r: [1, 1, 2, 1, 0],
+      ex: 'Das Alphabet hat 26 Buchstaben, eine gerade Zahl. Vor dem M stehen 12 und nach ihm 13, beim N umgekehrt – eine genaue Mitte gibt es nicht.' },
+    { id: 'hfa-auf-ein-drittel', fam: 'auf-oder-um-senken', cat: 'Sprache', type: 'choice',
+      q: 'Ein Mantel kostet 90 €. Im Schlussverkauf wird sein Preis auf ein Drittel gesenkt. Wie viel kostet der Mantel jetzt?',
+      opts: ['60 €', '30 €', '45 €', '33 €'], a: 1, falle: '60 €', r: [1, 1, 2, 1, 0],
+      ex: '„Auf ein Drittel“ nennt den neuen Preis: 90 € : 3 = 30 €. Die 60 € kämen heraus, wenn der Preis „um ein Drittel“ gesenkt würde.' },
+
+    // ================= Zeit =================
+    { id: 'hfa-gegenwind', fam: 'rueckenwind-gegenwind', cat: 'Zeit', type: 'choice',
+      q: 'Ein Flugzeug fliegt mit Rückenwind hin und bei gleich starkem Gegenwind dieselbe Strecke zurück. Wie lange dauern Hin- und Rückflug zusammen, verglichen mit Windstille?',
+      opts: ['Genauso lang', 'Länger', 'Kürzer'], a: 1, falle: 'Genauso lang', r: [1, 2, 3, 0, 0],
+      ex: 'Beispiel: 300 km, Flugzeug 100 km/h, Wind 50 km/h. Hin (150 km/h) dauert es 2 h, zurück (50 km/h) 6 h – zusammen 8 h statt 3 + 3 = 6 h. Das gilt bei jedem Wind, der schwächer ist als das Flugzeug: Im Gegenwind ist man langsamer und damit länger unterwegs, deshalb verliert man zurück mehr Zeit, als man hin gewinnt.' },
+    { id: 'hfa-der-dreissigste', fam: 'datum-morgen-monatsende', cat: 'Zeit', type: 'choice',
+      q: 'Heute ist Mittwoch, der 30. Auf welchen Wochentag fällt der nächste Monatserste?',
+      opts: ['Donnerstag', 'Freitag', 'Das hängt vom Monat ab'], a: 2, falle: 'Donnerstag', r: [1, 2, 2, 0, 0],
+      ex: 'Hat der Monat 30 Tage, ist schon morgen der 1. – ein Donnerstag. Hat er 31 Tage, ist der 1. erst übermorgen, also am Freitag.' },
+    { id: 'hfa-stehende-uhr', fam: 'stehende-uhr', cat: 'Zeit', type: 'choice',
+      q: 'Welche Zeigeruhr zeigt öfter die genau richtige Zeit: eine, die stehen geblieben ist, oder eine, die jeden Tag eine Minute nachgeht?',
+      opts: ['Die stehen gebliebene', 'Die nachgehende', 'Beide gleich oft'], a: 0, falle: 'Die nachgehende', r: [1, 2, 2, 0, 0],
+      ex: 'Die stehende stimmt zweimal am Tag. Die nachgehende stimmt erst wieder, wenn sie volle 12 Stunden verloren hat – das dauert 720 Tage.' },
+
+    // ================= Bilder =================
+    { id: 'hfa-schild', fam: 'doppeltes-wort-uebersehen', cat: 'Bilder', type: 'choice',
+      q: 'Wie viele Wörter stehen insgesamt auf dem Schild?', svg: svgSchild(),
+      opts: ['Vier', 'Fünf', 'Sechs', 'Sieben'], a: 2, falle: 'Fünf', noShuffle: true, r: [1, 0, 3, 1, 0],
+      ex: 'Das „im“ steht zweimal da: am Ende der zweiten und am Anfang der dritten Zeile. Morgenstund – hat – Gold – im – im – Mund: sechs Wörter.' },
+    { id: 'hfa-treppenweg', fam: 'umfang-treppe', cat: 'Bilder', type: 'choice',
+      q: 'Alle Ecken sind rechte Winkel. Welcher Weg von A nach B ist kürzer?', svg: svgTreppenweg(),
+      opts: ['Der gelbe Treppenweg', 'Der weiße Weg ums Eck', 'Beide sind gleich lang'], a: 2, falle: 'Der gelbe Treppenweg', r: [1, 2, 2, 0, 0],
+      ex: 'Die waagerechten Stufenstücke sind zusammen so lang wie die untere weiße Strecke, die senkrechten so lang wie die rechte. Beide Wege sind gleich lang.' },
+    { id: 'hfa-weg-zeit', fam: 'weg-zeit-diagramm', cat: 'Bilder', type: 'choice',
+      q: 'Die Linie zeigt, wie weit ein Radfahrer vom Start entfernt ist. Was zeigt der gelbe Abschnitt?', svg: svgWegZeit(),
+      opts: ['Er fährt bergab', 'Er fährt zurück zum Start', 'Er bremst immer stärker'], a: 1, falle: 'Er fährt bergab', r: [1, 2, 2, 0, 0],
+      ex: 'Die Linie ist kein Höhenprofil, sie zeigt die Entfernung vom Start. Sinkt sie gleichmäßig bis auf null, fährt er mit festem Tempo zum Start zurück.' },
+
+    // ================= Logik =================
+    { id: 'hfa-vorsprung', fam: 'vorsprung-kette', cat: 'Logik', type: 'choice',
+      q: 'Über 100 m gewinnt Anna, Ben ist da erst bei 90 m. Jetzt startet Anna 10 m hinter der Startlinie, beide laufen so schnell wie zuvor. Wer gewinnt?',
+      opts: ['Anna gewinnt wieder', 'Ben gewinnt', 'Beide sind gleichzeitig da'], a: 0, falle: 'Beide sind gleichzeitig da', r: [1, 2, 3, 0, 0],
+      ex: 'Nach 100 m ist Anna an der 90-m-Marke – genau dort ist dann auch Ben. Die letzten 10 m läuft die schnellere Anna vor ihm ins Ziel.' },
+    { id: 'hfa-ruecken-osten', fam: 'rueckenlage-himmelsrichtung', cat: 'Logik', type: 'choice',
+      q: 'Du liegst auf dem Rücken im Gras und schaust in den Himmel. Dein Kopf zeigt nach Norden, die Füße nach Süden. Auf welcher Seite von dir liegt Osten?',
+      opts: ['Rechts von dir', 'Links von dir'], a: 1, falle: 'Rechts von dir', r: [1, 2, 3, 0, 0],
+      ex: 'Wer nach Süden schaut und sich nach hinten ins Gras legt, hat den Kopf im Norden – und Osten wie zuvor zur Linken. Rechts ist Osten nur auf der Karte.' },
+
+    // ================= Zahlen =================
+    { id: 'hfa-zehn-haende', fam: 'zehn-haende-finger', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Mensch hat zehn Finger. Wie viele Finger haben zehn Hände?',
+      opts: ['10', '20', '50', '100'], a: 2, falle: '100', noShuffle: true, r: [1, 0, 3, 1, 0],
+      ex: 'Zehn Finger hat ein Mensch an zwei Händen – jede Hand hat fünf. Zehn Hände haben also 10 × 5 = 50 Finger, nicht 10 × 10.' },
+    { id: 'hfa-stockwerke', fam: 'stockwerk-stufen', cat: 'Zahlen', type: 'choice',
+      q: 'Vom 1. bis zum 3. Stock sind es 40 Treppenstufen. Wie viele Stufen sind es vom 1. bis zum 6. Stock, wenn alle Stockwerke gleich hoch sind?',
+      opts: ['80 Stufen', '90 Stufen', '100 Stufen', '120 Stufen'], a: 2, falle: '80 Stufen', noShuffle: true, r: [1, 1, 2, 1, 0],
+      ex: 'Vom 1. zum 3. Stock geht es nur zwei Stockwerke hoch: 20 Stufen je Stockwerk. Vom 1. zum 6. sind es fünf Stockwerke, also 5 × 20 = 100.' },
+    { id: 'hfa-eckpfaehle', fam: 'puzzle-randteile', cat: 'Zahlen', type: 'choice',
+      q: 'Ein quadratisches Beet ist eingezäunt. An jeder der vier Seiten stehen 5 Pfähle, die Eckpfähle mitgezählt. Wie viele Pfähle hat der Zaun insgesamt?',
+      opts: ['16', '18', '20', '24'], a: 0, falle: '20', noShuffle: true, r: [1, 0, 3, 1, 0],
+      ex: 'Jeder Eckpfahl gehört zu zwei Seiten zugleich. 4 × 5 = 20 zählt die vier Ecken doppelt – es sind 20 − 4 = 16 Pfähle.' },
+  ]);
+})();
+
+// ---- showfb.js ----
+// Show-Paket „Finale als Zahl“: Alle sind sich sicher und liegen falsch –
+// eine Zahl springt ins Auge und ist falsch. Nur Zahlfragen, jede mit Feld `falle`.
+(function () {
+  QUIZ_ADD([
+    // ---------- Sprache: am Wortlaut hängt es ----------
+    { id: 'hfb-nuechtern', fam: 'nuechterner-magen', cat: 'Sprache', type: 'number',
+      q: 'Herr Kraus isst gleich nach dem Aufstehen vier Eier, eines nach dem anderen. Wie viele davon isst er auf nüchternen Magen?',
+      a: 1, falle: '4', r: [1, 1, 2, 0, 0],
+      ex: 'Nüchtern ist der Magen nur, solange er leer ist. Schon nach dem ersten Ei ist er es nicht mehr – also 1 Ei, nicht alle 4.' },
+    { id: 'hfb-markt', fam: 'entgegen-zum-markt', cat: 'Sprache', type: 'number',
+      q: 'Du gehst mit leeren Händen zum Markt. Dir kommen 3 Bauern entgegen, jeder trägt 2 Körbe mit je 4 Hühnern. Wie viele Hühner sind unterwegs zum Markt?',
+      a: 0, falle: '24', r: [1, 1, 2, 1, 0],
+      ex: 'Wer dir entgegenkommt, geht vom Markt weg – samt allen 24 Hühnern. Zum Markt gehst nur du, und du hast kein Huhn dabei.' },
+    { id: 'hfb-enten', fam: 'enten-in-reihe', cat: 'Sprache', type: 'number',
+      q: 'Enten schwimmen hintereinander: zwei Enten vor einer Ente, zwei Enten hinter einer Ente und eine Ente zwischen zwei Enten. Wie viele Enten sind es mindestens?',
+      a: 3, falle: '5', r: [1, 1, 2, 1, 0],
+      ex: 'Drei Enten in einer Reihe genügen: Vor der letzten schwimmen zwei, hinter der ersten zwei, die mittlere ist zwischen zwei. Nicht 2 + 1 + 2 = 5.' },
+
+    // ---------- Logik: beim Zusammenfügen und Zerteilen ----------
+    { id: 'hfb-tische', fam: 'tische-zusammenschieben', cat: 'Logik', type: 'number',
+      q: 'An jede Seite eines quadratischen Tisches passen 2 Stühle. Du schiebst zwei solche Tische zu einer Tafel zusammen. Wie viele Stühle passen jetzt daran?',
+      a: 12, falle: '16', r: [1, 1, 2, 1, 0],
+      ex: 'Getrennt haben die zwei Tische zusammen 16 Plätze (je 8). Wo sie aneinanderstoßen, fallen zwei Seiten mit je 2 Plätzen weg: 16 − 4 = 12 – je 4 an den langen Seiten, je 2 an den Enden.' },
+    { id: 'hfb-sockenpaare', fam: 'socken-verloren-paare', cat: 'Logik', type: 'number',
+      q: 'Du hast 5 Paar Socken, jedes Paar in einer anderen Farbe. Drei einzelne Socken gehen verloren. Wie viele vollständige Paare hast du dann mindestens noch?',
+      a: 2, falle: '3', r: [1, 1, 2, 1, 0],
+      ex: 'Im schlechtesten Fall fehlt aus drei verschiedenen Paaren je eine Socke – dann bleiben nur 2 Paare. 7 Socken sind nicht automatisch 3 Paare.' },
+    { id: 'hfb-eisblock', fam: 'koerper-flaechen', cat: 'Logik', type: 'number',
+      q: 'Ein Würfel hat 6 Flächen. Zwei gleich große Eiswürfel frieren passgenau Fläche an Fläche zu einem glatten Block zusammen, die Fuge ist nicht mehr zu sehen. Wie viele Flächen hat dieser Block?',
+      a: 6, falle: '10', r: [1, 1, 2, 0, 0],
+      ex: 'Der Block ist ein Quader und hat wie jeder Quader 6 Flächen. Nachgezählt: Die zwei Würfel haben zusammen 12 Flächen, 2 davon liegen innen an der Fuge – bleiben 10. An den vier langen Seiten wachsen aber je zwei Würfelflächen zu einer zusammen: 10 − 4 = 6.' },
+    { id: 'hfb-hefte', fam: 'genau-zwei-richtig', cat: 'Logik', type: 'number',
+      q: 'Drei Kinder bekommen ihre drei Hefte blind zurück, jedes Kind eins. Bei wie vielen der 6 möglichen Verteilungen haben genau zwei Kinder ihr eigenes Heft?',
+      a: 0, falle: '3', r: [1, 1, 2, 1, 0],
+      ex: 'Haben zwei Kinder ihr eigenes Heft, bleibt für das dritte nur sein eigenes übrig – dann sind es drei. „Genau zwei richtig“ gibt es also nie.' },
+    { id: 'hfb-quadrat-weg', fam: 'runde-zurueck-am-start', cat: 'Logik', type: 'number',
+      q: 'Ein quadratischer Platz hat 100 m lange Seiten. Du gehst von einer Ecke aus drei Seiten entlang. Wie viele Meter Luftlinie bist du dann vom Start entfernt?',
+      a: 100, falle: '300', r: [1, 1, 2, 0, 0],
+      ex: 'Nach drei Seiten stehst du an der Nachbarecke deines Startpunkts – es fehlt nur noch die vierte Seite. Luftlinie sind das 100 m, nicht 300.' },
+
+    // ---------- Zahlen: die naheliegende Rechnung stimmt nicht ----------
+    { id: 'hfb-halbzeit', fam: 'halbzeitstaende-zaehlen', cat: 'Zahlen', type: 'number',
+      q: 'Ein Fußballspiel endet 3:2. Wie viele verschiedene Halbzeitstände sind möglich?',
+      a: 12, falle: '6', r: [1, 1, 2, 1, 0],
+      ex: 'Das eine Team kann zur Pause 0, 1, 2 oder 3 Tore haben, das andere 0, 1 oder 2: 4 × 3 = 12 Stände. Wer 3 × 2 = 6 rechnet, vergisst die Null.' },
+    { id: 'hfb-gluecksrad', fam: 'ungerade-nicht-die-haelfte', cat: 'Zahlen', type: 'number',
+      q: 'Ein Glücksrad hat fünf gleich große Felder mit den Zahlen 1 bis 5. Du drehst es 100-mal. Wie oft ist dabei im Schnitt eine ungerade Zahl zu erwarten?',
+      a: 60, falle: '50', r: [1, 1, 2, 0, 0],
+      ex: 'Von 1 bis 5 sind drei Zahlen ungerade (1, 3, 5), aber nur zwei gerade. Also trifft jede Drehung mit Wahrscheinlichkeit 3/5 eine ungerade Zahl – im Schnitt 60 von 100, nicht die Hälfte.' },
+    { id: 'hfb-falten', fam: 'falten-lagen', cat: 'Zahlen', type: 'number',
+      q: 'Du faltest ein großes Blatt Papier immer wieder genau in der Mitte. Nach wie vielen Faltungen liegen 16 Lagen übereinander?',
+      a: 4, falle: '8', r: [1, 1, 2, 0, 0],
+      ex: 'Jede Faltung verdoppelt die Zahl der Lagen: 2, 4, 8, 16. Es braucht also nur 4 Faltungen – nicht 16 : 2 = 8.' },
+    { id: 'hfb-anstossen', fam: 'handshakes', cat: 'Zahlen', type: 'number',
+      q: 'Acht Freunde sitzen um einen runden Tisch. Jeder stößt genau einmal mit jedem seiner beiden Sitznachbarn an. Wie oft klingen dabei zwei Gläser aneinander?',
+      a: 8, falle: '16', r: [1, 1, 2, 0, 0],
+      ex: 'An jedem Anstoßen sind zwei Leute beteiligt. 8 × 2 = 16 zählt deshalb jedes doppelt – es klingt 8-mal, einmal je Nachbarpaar.' },
+
+    // ---------- Zeit ----------
+    { id: 'hfb-uhr-vorwaerts', fam: 'zeigerwecker-12h', cat: 'Zeit', type: 'number',
+      q: 'Deine Zeigeruhr (12-Stunden-Zifferblatt, ohne Datum) geht eine Stunde vor. Anhalten geht nicht, die Zeiger lassen sich nur vorwärts drehen. Um wie viele Stunden musst du sie mindestens weiterdrehen, damit sie stimmt?',
+      a: 11, falle: '23', r: [1, 1, 2, 1, 0],
+      ex: 'Das Zifferblatt wiederholt sich alle 12 Stunden. Statt 1 Stunde zurück drehst du also 11 Stunden vor – 23 wären eine volle Runde zu viel.' },
+    { id: 'hfb-seilbahn', fam: 'busumlauf-anzahl', cat: 'Zeit', type: 'number',
+      q: 'Nur eine Gondel pendelt: 8 Minuten pro Richtung, 4 Minuten Halt oben wie unten. Im Tal fährt sie dir eben davon. In wie vielen Minuten fährt sie dort wieder ab?',
+      a: 24, falle: '12', r: [2, 0, 2, 1, 0],
+      ex: 'Die Gondel muss hinauf (8), oben halten (4), wieder herunter (8) und unten halten (4): 24 Minuten. 12 Minuten reichen nur für eine Richtung.' },
+  ]);
+})();
+
 // ---- sprache.js ----
 (function () {
   const { seq, eq } = (typeof window !== 'undefined' ? window : globalThis).QSVG;
@@ -5659,7 +8007,7 @@
     { id: 's2b-zahlwort-silben', fam: 'zahlwort-silben', cat: 'Sprache', type: 'number',
       q: 'Wie viele Zahlen von 1 bis 99 haben ein Zahlwort mit genau drei Silben?',
       a: 0, r: [2, 2, 3, 2, 0],
-      ex: 'Keine: Bis zwölf hat jedes Zahlwort eine Silbe (nur sie-ben zwei), 13 bis 19 und die Zehner haben zwei, Zahlen wie ein-und-zwan-zig vier und solche mit sieben fünf.' },
+      ex: 'Keine: Bis zwölf hat jedes Zahlwort eine Silbe (nur sie-ben zwei), 13 bis 19 und die Zehner haben zwei, Zahlen wie ein-und-zwan-zig vier und solche mit sieben vorne (sie-ben-und-zwan-zig) fünf.' },
     { id: 's2b-gerade-zahlwoerter', fam: 'straight-letters', cat: 'Sprache', type: 'number',
       q: 'Welches ist die größte Zahl von 1 bis 12, deren Zahlwort in Großbuchstaben nur aus geraden Strichen besteht?',
       a: 11, r: [1, 1, 2, 1, 0],
@@ -5779,7 +8127,7 @@
       a: 'BALD', r: [2, 3, 2, 0, 1],
       ex: 'Laut Duden wird „bald“ so gesteigert: bald – eher – am ehesten.' },
     { id: 's2c-faecher', fam: 's2c-mehrzahl-ist-ding', cat: 'Sprache', type: 'text',
-      q: 'Die Mehrzahl welches Nomens ist zugleich ein Gegenstand, mit dem man sich an heißen Tagen Luft zuwedelt?',
+      q: 'Die Mehrzahl welches anderen Nomens lautet genau wie das Wort für einen Gegenstand, mit dem man sich an heißen Tagen Luft zuwedelt?',
       a: 'FACH', r: [2, 3, 2, 0, 0],
       ex: 'Ein Fach – viele Fächer. Und der Fächer ist das Ding, mit dem man sich Luft zuwedelt.' },
   ]);

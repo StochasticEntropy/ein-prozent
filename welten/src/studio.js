@@ -4,11 +4,22 @@
 // Liegen alle falsch, gibt es eine neue Frage. Die Gags der Welt erwischen den vordersten Spieler. Am Kristall: Siegerehrung.
 // Handy: zeigt Frage + Antwortknöpfe/Tastatur, loggt ein, zeigt danach das eigene Ergebnis und am Ende den Platz.
 // Netz: Zustand unter state.studio (Frage, eingeloggte Spieler, Auflösung, Punkte, Rangliste); Antworten als Nachricht 'ans'.
-import { AVATARS, COLORS, figModel } from './multi.js';
+// Die Antwort ist spielentscheidend: Das Handy wiederholt sie, bis der Zustand sie bestätigt (studio.ans) oder die
+// Frage vorbei ist. Während der Erklärung kann jedes Handy die Bühne mit „Weiter“ weiterschalten (Nachricht 'next').
+import { COLORS, figModel } from './multi.js';
+import { esc, exitButton, sicher } from './nav.js';
 
 const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const KEYS = ['QWERTZUIOPÜ', 'ASDFGHJKLÖÄ', 'YXCVBNMß'];
+
+// Bildschirm der Bühne wach halten: Dort tippt minutenlang niemand. Das Gerät gibt die Sperre beim Wegschalten der Seite
+// frei, deshalb nach der Rückkehr neu anfordern (wie quiz2/js/studio.js).
+let wake = null, wachWollen = false;
+async function wach() {
+  if (!wachWollen || wake || document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
+  try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } catch { wake = null; }
+}
+document.addEventListener('visibilitychange', wach);
 
 export function createStudio(api) {
   const { V, sleep } = api;
@@ -17,7 +28,7 @@ export function createStudio(api) {
 
     // ======================= Bühne =======================
     startStage(slots, hostId) {
-      S.on = true;
+      S.on = true; wachWollen = true; wach();
       S.players = Object.entries(slots).filter(([id, p]) => id !== hostId && p && p.name && !p.stage)
         .map(([id, p], i) => ({ id, name: p.name, slot: p.slot ?? i + 1, fig: p.fig, score: 0 }));
       for (const pl of S.players) { pl.actor = api.makeActor(figModel(pl), pl.name, COLORS[pl.slot % COLORS.length]); pl.actor.obj.visible = false; pl.actor.studioId = pl.id; S.scores[pl.id] = 0; }
@@ -27,6 +38,9 @@ export function createStudio(api) {
     },
     actors() { return S.players.map(p => p.actor); },
     followers() { return S.players.slice(1).map(p => p.actor); },
+    // Spieler, deren Handy gerade verbunden ist. Gefragt wird jedes Mal der Raum: Wer geht, zählt sofort nicht mehr, wer
+    // zurückkommt, sofort wieder. Figur und Punkte bleiben in jedem Fall.
+    da() { const an = new Set(((api.multi.room && api.multi.room.peers()) || []).filter(p => p.connected).map(p => p.id)); return S.players.filter(p => an.has(p.id)); },
     byActor(a) { return S.players.find(p => p.actor === a); },
     publish(patch) { api.multi.room && api.multi.room.setState({ studio: patch }, { immediate: true }); },
 
@@ -52,7 +66,9 @@ export function createStudio(api) {
         if (Math.hypot(a.pos.x - want.x, a.pos.z - want.z) > 0.55) { if (!a.target || a.target.distanceTo(want) > 0.4) a.target = want; }
       });
       for (const c of api.world.coins) if (c.visible) for (const pl of S.players) if (pl.actor.pos.distanceTo(c.position) < 0.9) {
-        c.visible = false; S.add(pl, 10); api.audio.sfx('handleCoins', { vol: 0.5 }); api.burst(c.position, { n: 14, colors: ['#ffc940'], up: 3, speed: 1.5, life: 0.6 }); api.ticker(`🪙 +10 für ${pl.name}`); break;
+        c.visible = false; S.add(pl, 10); api.audio.sfx('handleCoins', { vol: 0.5 }); api.burst(c.position, { n: 14, colors: ['#ffc940'], up: 3, speed: 1.5, life: 0.6 }); // mehrere Münzen kurz hintereinander: eine Zeile „+20 für …“ statt zweimal „+10 für …“ übereinander
+        const now = performance.now(), ct = S.coinTk && S.coinTk.id === pl.id && now < S.coinTk.until ? S.coinTk : (S.coinTk = { id: pl.id, pts: 0 });
+        ct.pts += 10; ct.until = now + 3700; api.ticker(`🪙\u00A0+${ct.pts} für ${pl.name}`, 'coin-' + pl.id); break;
       }
     },
     add(pl, pts) { pl.score += pts; S.scores[pl.id] = pl.score; S.publish({ scores: { [pl.id]: pl.score } }); S.board(); },
@@ -85,14 +101,17 @@ export function createStudio(api) {
       lead.busy = true; lead.target = null; lead.play('idle'); lead.face(gate.x, gate.z);
       for (const a of S.followers()) { a.target = V(a.pos.x, 0, Math.max(a.pos.z, gate.z + 1.4)); }
       api.gateShot(gate, true);
-      if (!gate.introduced) { gate.introduced = true; await CH.gateIntro(api.ctx, gi); }
+      if (!gate.introduced) { gate.introduced = true; await sicher('gateIntro', () => CH.gateIntro(api.ctx, gi)); }
       for (;;) {
         const q = api.nextQ(def, gate);
         const res = await S.ask(q, gate);
+        const da = S.da(), dabei = S.players.filter(p => da.includes(p) || (res[p.id] && res[p.id].val != null)); // ohne Handys, die weg sind
         // Erklärung auf der Bühne; überspringbar nur, wenn alle richtig lagen. Handys zeigen solange einen Hinweis.
-        S.publish({ expl: S.n }); await api.explain(q, null, { skippable: S.players.every(p => res[p.id] && res[p.id].ok) }); S.publish({ expl: null });
-        const right = S.players.filter(p => res[p.id] && res[p.id].ok), wrong = S.players.filter(p => !(res[p.id] && res[p.id].ok));
-        if (wrong.length) { api.audio.sfx('jingles_SAX02'); world.drawClock(gate, 0, false, right.length ? '' : 'bad'); await Promise.all(wrong.map(p => CH.slap(api.ctx, p.actor, gi))); }
+        S.publish({ expl: S.n }); S.explOpen = true;
+        try { await api.explain(q, null, { skippable: dabei.length > 0 && dabei.every(p => res[p.id] && res[p.id].ok) }); } finally { S.explOpen = false; }
+        S.publish({ expl: null });
+        const right = S.players.filter(p => res[p.id] && res[p.id].ok), wrong = dabei.filter(p => !(res[p.id] && res[p.id].ok)); // wer weg ist, bekommt auch keinen Slapstick ab
+        if (wrong.length) { api.audio.sfx('jingles_SAX02'); world.drawClock(gate, 0, false, right.length ? '' : 'bad'); await Promise.all(wrong.map(p => sicher('slap', () => CH.slap(api.ctx, p.actor, gi)))); }
         if (right.length) {
           api.audio.sfx('jingles_PIZZI01'); world.drawClock(gate, 1, false, 'ok'); await sleep(400);
           api.audio.sfx('doorOpen_1'); world.spinGate(gate, 1); api.burst(V(gate.x, 2.2, gate.z + 0.2), { n: 70 }); api.cam.shake = 0.25;
@@ -100,7 +119,7 @@ export function createStudio(api) {
           if (def.bridge && !world.bridge.built) world.buildBridge(() => api.audio.sfx(CH.bridgeSfx || 'impactMetal_heavy_002', { vol: 0.4, rate: 1.3 }));
           api.say(api.react('richtig'), { wait: false });
           await sleep(1200); world.drawClock(gate, 1, false);
-          CH.onPassed && CH.onPassed(api.ctx, gi);
+          CH.onPassed && sicher('onPassed', () => CH.onPassed(api.ctx, gi));
           break;
         }
         await api.say(api.react('falsch'));
@@ -123,23 +142,31 @@ export function createStudio(api) {
           ${text ? '<div class="st-type">✍️ Tippt die Antwort auf euren Handys!</div>' : `<div class="r-opts ${letterOpts ? 'letters' : ''}">${q.opts.map((o, i) => `<div class="r-opt" data-oi="${i}"><span>${'ABCD'[i]}</span>${letterOpts ? '' : o}</div>`).join('')}</div>`}
           <div class="st-chips">${S.players.map(p => `<div class="st-chip" data-id="${p.id}"><span class="lb-dot" style="background:${COLORS[p.slot % COLORS.length]}"></span>${esc(p.name)}<i>…</i></div>`).join('')}</div>
           <div class="r-time"><i></i></div></div>`;
-        el.hidden = false; requestAnimationFrame(() => el.classList.add('show'));
+        el.hidden = false; requestAnimationFrame(() => { el.classList.add('show'); api.tuckTalk(); });   // Sprechblase nicht hinter der Karte
         api.audio.sfx('question_001');
-        const bar = el.querySelector('.r-time i'); let teased = false, lastSec = T;
+        const bar = el.querySelector('.r-time i'); let teased = false, lastSec = T, zuletzt = t0, frist = 0;
+        // Die Uhr läuft auch weiter, wenn die Bühne kurz weg war (anderes Fenster): Alle Handys zählen gleichzeitig herunter,
+        // Anhalten auf der Bühne liefe ihnen davon. Bei der Rückkehr ist die Zeit dann oft um, die Antworten der Handys sind
+        // aber noch unterwegs (sie wiederholen sie bis zur Bestätigung) – deshalb bis zu 8 s Nachfrist zum Einsammeln.
         const tick = () => {
           if (S.cur.done) return;
-          const left = Math.max(0, T - (performance.now() - t0) / 1000), frac = left / T;
+          const jetzt = performance.now(); if (jetzt - zuletzt > 1500) frist = jetzt + 8000; zuletzt = jetzt;
+          const left = Math.max(0, T - (jetzt - t0) / 1000), frac = left / T;
           bar.style.width = frac * 100 + '%'; bar.classList.toggle('urgent', left < 6);
           api.world.drawClock(gate, frac, true); api.audio.setTension(1 - frac);
           const s = Math.ceil(left); if (s !== lastSec) { lastSec = s; if (s <= 5) api.audio.sfx('tick_004', { vol: 0.9, rate: 1.4 }); }
           if (!teased && T - left > Math.min(T * 0.4, 20)) { teased = true; api.say(api.react('denken'), { wait: false }); }
-          if (left <= 0 || S.players.every(p => answers[p.id])) return reveal();
+          // Gewartet wird nur auf Handys, die verbunden sind. Ist gerade gar keins da (WLAN kurz weg), gilt die normale Zeit.
+          const da = S.da();
+          for (const p of S.players) { const chip = el.querySelector(`.st-chip[data-id="${p.id}"]`), weg = !answers[p.id] && !da.includes(p);
+            if (chip && chip.classList.contains('weg') !== weg) { chip.classList.toggle('weg', weg); if (!answers[p.id]) chip.querySelector('i').textContent = weg ? 'weg' : '…'; } }
+          if ((left <= 0 && jetzt > frist) || (da.length && da.every(p => answers[p.id]))) return reveal();
           requestAnimationFrame(tick);
         };
         S.cur.onAnswer = (id, val) => {
           if (answers[id] || S.cur.done) return;
           answers[id] = { val, left: Math.max(0, T - (performance.now() - t0) / 1000) };
-          const chip = el.querySelector(`.st-chip[data-id="${id}"]`); if (chip) { chip.classList.add('in'); chip.querySelector('i').textContent = '🔒'; }
+          const chip = el.querySelector(`.st-chip[data-id="${id}"]`); if (chip) { chip.classList.add('da'); chip.querySelector('i').textContent = '🔒'; }
           api.audio.sfx('confirmation_002', { vol: 0.6 }); S.publish({ ans: { [id]: 1 } });
         };
         const reveal = async () => {
@@ -162,6 +189,8 @@ export function createStudio(api) {
       });
     },
     answer(from, msg) { if (S.cur && msg && msg.n === S.cur.n && S.cur.onAnswer) S.cur.onAnswer(from, msg.val); },
+    // Ein Handy tippt während der Erklärung „Weiter“: die Bühne schaltet einen Schritt weiter (wie der Knopf dort)
+    next(from, msg) { if (!S.explOpen || !msg || msg.n !== S.n) return; const b = document.querySelector('.ex-wrap .ex-next'); if (b) b.click(); },
 
     async finale() {
       const CH = api.CH(), C = api.world.crystal, rank = [...S.players].sort((a, b) => b.score - a.score), win = rank[0];
@@ -176,9 +205,9 @@ export function createStudio(api) {
       api.showRocco(V(...CH.roccoEnd));
       for (const l of CH.seq.win) await api.say(l);
       api.hideRocco(); api.progress.win(CH.id);
-      $('#end').innerHTML = `<div class="end-card"><h2>🏆 ${esc(win.name)} gewinnt!</h2><p>${esc(CH.title)} – Kristall ${CH.nr} von 19</p>
+      $('#end').innerHTML = `<div class="end-card"><h2>🏆 ${esc(win.name)} gewinnt!</h2><p>${esc(CH.title)} – Kristall geholt</p>
         <ol class="podium">${rank.map((p, i) => `<li><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'}</span><span class="lb-dot" style="background:${COLORS[p.slot % COLORS.length]}"></span><b>${esc(p.name)}</b><em>${p.score}</em></li>`).join('')}</ol>
-        <a class="btn-go" href="?k=${CH.id}">Neues Studio</a></div>`;
+        <div class="end-btns"><a class="btn-go" href="?k=${CH.id}">Neues Studio</a>${exitButton()}</div></div>`;
       $('#end').hidden = false;
     },
 
@@ -192,12 +221,14 @@ export function createStudio(api) {
       const s = state.studio || {}, me = api.multi.id, myScore = (s.scores || {})[me] || 0;
       const meP = (state.players || {})[me] || {};
       $('#pad-head').innerHTML = `<span class="lb-dot" style="background:${COLORS[(meP.slot ?? 1) % COLORS.length]}"></span><b>${esc(meP.name || 'Ich')}</b><span class="pad-pts">${myScore} Punkte</span>`;
-      if (s.end) { const i = s.end.rank.findIndex(r => r.id === me); return S.padView('end', { place: i + 1, of: s.end.rank.length, rank: s.end.rank }); }
+      // Antwort angekommen (im Zustand bestätigt) oder Frage vorbei → nicht weiter wiederholen
+      if (S.padAns && ((s.ans && s.ans[me]) || !s.q || s.q.n !== S.padAns.n || (s.rev && s.rev.n === S.padAns.n) || s.end)) { S.padAns = null; clearTimeout(S.ansTimer); }
+      if (s.end) { if (S.padDone) return; S.padDone = true; const i = s.end.rank.findIndex(r => r.id === me); return S.padView('end', { place: i + 1, of: s.end.rank.length, rank: s.end.rank }); } // einmal zeichnen: die Knöpfe bleiben stehen
       if (s.q && !(s.rev && s.rev.n === s.q.n)) {
         if (S.padN !== s.q.n) { S.padN = s.q.n; S.padLocked = false; S.padQuestion(s.q); }
         return;
       }
-      if (s.expl && s.expl === S.padN && S.padExpl !== s.expl) { S.padExpl = s.expl; const r = (s.rev && s.rev.res[me]) || {}; return S.padView('explain', { ok: r.ok, pts: r.pts, a: s.rev ? s.rev.a : '' }); }
+      if (s.expl && s.expl === S.padN && S.padExpl !== s.expl) { S.padExpl = s.expl; const r = (s.rev && s.rev.res[me]) || {}; return S.padView('explain', { ok: r.ok, pts: r.pts, a: s.rev ? s.rev.a : '', n: s.expl }); }
       if (!s.expl && S.padExpl === S.padN && S.padBack !== S.padN && S.padShown === S.padN) { S.padBack = S.padN; return S.padView('wait'); }
       if (s.rev && s.rev.n === S.padN && S.padShown !== s.rev.n) { S.padShown = s.rev.n; const r = s.rev.res[me] || {}; S.padView('result', { ok: r.ok, pts: r.pts, a: s.rev.a, none: r.val == null }); }
     },
@@ -207,9 +238,18 @@ export function createStudio(api) {
       if (kind === 'locked') body.innerHTML = `<div class="pad-msg"><div class="pad-big">🔒</div>Eingeloggt!<small>Die Auflösung gibt's auf der Bühne.</small></div>`;
       if (kind === 'result') { body.innerHTML = `<div class="pad-msg ${d.ok ? 'ok' : 'bad'}"><div class="pad-big">${d.ok ? '✓' : d.none ? '⏰' : '✗'}</div>${d.ok ? `Richtig! +${d.pts}` : d.none ? 'Zu spät!' : 'Leider falsch'}<small>Lösung: ${esc(d.a)}</small></div>`;
         api.audio.sfx(d.ok ? 'jingles_PIZZI01' : 'jingles_SAX02', { vol: 0.6 }); navigator.vibrate && navigator.vibrate(d.ok ? 40 : [80, 50, 80]); }
-      if (kind === 'explain') body.innerHTML = `<div class="pad-msg ${d.ok ? 'ok' : 'bad'}"><div class="pad-big">📖</div>Erklärung auf der Bühne<small>${d.ok ? `Du lagst richtig (+${d.pts})` : 'Diesmal daneben'} – Lösung: ${esc(d.a)}</small></div>`;
+      if (kind === 'explain') { body.innerHTML = `<div class="pad-msg ${d.ok ? 'ok' : 'bad'}"><div class="pad-big">📖</div>Erklärung auf der Bühne<small>${d.ok ? `Du lagst richtig (+${d.pts})` : 'Diesmal daneben'} – Lösung: ${esc(d.a)}</small>
+        <button class="btn-go pad-next">Weiter ▶</button><small>Schaltet die Erklärung auf der Bühne weiter.</small></div>`;
+        body.querySelector('.pad-next').onclick = () => { api.audio.unlock(); api.multi.send({ type: 'next', n: d.n }, { volatile: true }); }; }
       if (kind === 'end') body.innerHTML = `<div class="pad-msg"><div class="pad-big">${['🥇', '🥈', '🥉'][d.place - 1] || '🏁'}</div>Platz ${d.place} von ${d.of}
-        <ol class="podium small">${d.rank.map(r => `<li><b>${esc(r.name)}</b><em>${r.score}</em></li>`).join('')}</ol></div>`;
+        <ol class="podium small">${d.rank.map(r => `<li><b>${esc(r.name)}</b><em>${r.score}</em></li>`).join('')}</ol>
+        <div class="pad-btns"><button class="btn-go btn-sm" data-go="title">Nochmal mitspielen <small>mit dem neuen Code der Bühne</small></button>${exitButton()}</div></div>`;
+    },
+    // Antwort senden – wiederholt, bis die Bühne sie im Zustand bestätigt (auf dem Ersatzweg kann eine Nachricht verloren gehen)
+    sendAns() {
+      const a = S.padAns; if (!a) return;
+      api.multi.send({ type: 'ans', n: a.n, val: a.val });
+      clearTimeout(S.ansTimer); S.ansTimer = setTimeout(() => S.sendAns(), 1500);
     },
     padQuestion(sq) {
       const q = api.BANK[sq.id]; if (!q) return S.padView('wait');
@@ -224,7 +264,7 @@ export function createStudio(api) {
       api.audio.sfx('question_001'); navigator.vibrate && navigator.vibrate(30);
       const until = performance.now() + sq.T * 1000 - 300, bar = body.querySelector('.r-time i');
       S.padTimer = setInterval(() => { const f = Math.max(0, (until - performance.now()) / (sq.T * 1000)); bar.style.width = f * 100 + '%'; bar.classList.toggle('urgent', f < 0.2); if (f <= 0) { clearInterval(S.padTimer); if (!S.padLocked) S.padView('wait'); } }, 200);
-      const send = val => { if (S.padLocked) return; S.padLocked = true; api.multi.me && api.multi.me.send({ type: 'ans', n: sq.n, val }); api.audio.sfx('confirmation_002'); S.padView('locked'); };
+      const send = val => { if (S.padLocked) return; S.padLocked = true; S.padAns = { n: sq.n, val }; S.sendAns(); api.audio.sfx('confirmation_002'); S.padView('locked'); };
       if (!text) body.querySelectorAll('.r-opt').forEach(b => (b.onclick = () => { api.audio.unlock(); send(+b.dataset.oi); }));
       else {
         let typed = '';

@@ -1,8 +1,18 @@
-// Das Moderatoren-Paar: gezeichnete Figuren, Untertitel, Tonspur mit Lippenbewegung.
+// Das Moderatoren-Paar: gezeichnete Figuren, Untertitel, Tonspur mit Lippenbewegung (docs/FORMAT.md Abschnitt 8).
+// Das Duo sperrt nie den Ablauf: play() startet eine Szene und kehrt sofort zurück; der nächste Abschnitt oder ein Tipp
+// schneidet die ganze Szene ab. Stumm (?stumm=1 oder Ton aus) laufen dieselben Zeiten: gemessene Tonlänge aus
+// voice-dur.js, für noch nicht vertonte Zeilen Textlänge × 62 ms.
 (function (root) {
-  const { MUTE, SILENT, TEMPO, wait } = root.FX;
+  const FX = root.FX, { TEMPO } = FX;
   const stats = root.__bwVoice = { ended: 0, fallback: 0, errors: [] };   // für Tests
   const NAMES = { v: 'Vera', h: 'Holger' };
+  const GAP = 0.15;            // Atempause zwischen zwei Zeilen einer Szene, Sekunden
+  const PER_CHAR = 0.062;      // Untertitel ohne Tonspur: Sekunden je Zeichen
+  // Lesbare Mindeststandzeit eines Untertitels (übliche Untergrenze im Fernsehen: 5/6 bis 1 s). Sie ist nur Anzeige:
+  // Endet eine sehr kurze Zeile („Noch.“ 0,48 s Ton) als letzte ihrer Szene, bleibt der Text so lange stehen – Takt,
+  // talking() und Lippen enden mit der Tonlänge (Abschnitt 5: stumm mit denselben Zeiten). Die nächste Zeile ersetzt
+  // ihn sofort, ein Tipp oder ein abgeschnittener Satz nimmt ihn sofort weg.
+  const SUB_MIN = 1.0;
 
   // Halbporträts im Karikaturstil. Bewegliche Teile: .mouth (Öffnung), .lids (Blinzeln), .brows (Heben).
   const SVG = {
@@ -49,12 +59,13 @@
     container.innerHTML = `
       <div class="host" data-who="v">${SVG.v}<div class="plate">Vera Brandt</div></div>
       <div class="host" data-who="h">${SVG.h}<div class="plate">Holger Kranz</div></div>
-      <button class="sub" type="button" hidden><b></b><span></span><i>›</i></button>`;
+      <button class="sub" type="button" hidden aria-label="Szene überspringen"><b></b><span></span><i>›</i></button>`;
     els = {
       root: container, sub: container.querySelector('.sub'),
       host: { v: container.querySelector('[data-who=v]'), h: container.querySelector('[data-who=h]') },
     };
-    els.sub.addEventListener('click', () => skip && skip());
+    // Ein Tipp überspringt die ganze Szene, nicht eine Zeile.
+    els.sub.addEventListener('click', e => { e.stopPropagation(); cut('tipp'); });
     for (const w of ['v', 'h']) blinkLoop(els.host[w]);
   }
   function blinkLoop(host) {
@@ -64,21 +75,30 @@
   }
 
   // ---------- Tonspur + Lippen ----------
-  const audio = new Audio(); audio.preload = 'auto'; audio.setAttribute('playsinline', ''); audio.muted = SILENT;
-  let actx = null, analyser = null, buf = null;
-  function unlock() {   // beim ersten Tippen aufrufen (iOS)
-    if (MUTE || actx) return;
+  // Stumm geladen (?stumm=1) gibt es gar kein Audio-Element – dann kann auch kein Weg versehentlich etwas abspielen.
+  const audio = FX.STUMM ? null : new Audio();
+  if (audio) { audio.preload = 'auto'; audio.setAttribute('playsinline', ''); }
+  let actx = null, analyser = null, buf = null, gain = null;
+  // Nach einer Unterbrechung (Anruf, Bildschirmsperre, andere App) steht der Audio-Kontext – dann bliebe jede Zeile still.
+  function wach() { if (actx && actx.state !== 'running' && actx.state !== 'closed') FX.wecken(actx); }
+  let frei = false;
+  // Bei jeder Berührung aufrufen (iOS): Das erste Mal mit eingeschaltetem Ton richtet die Tonspur ein, danach weckt es sie nur.
+  function unlock() {
+    if (!audio || FX.muted()) return;
+    if (frei) { wach(); return; }
+    frei = true;
     try {
       actx = new (root.AudioContext || root.webkitAudioContext)();
       const src = actx.createMediaElementSource(audio);
       analyser = actx.createAnalyser(); analyser.fftSize = 512; buf = new Uint8Array(analyser.fftSize);
-      // ?leise=1: Analyse läuft echt, aber über eine Null-Verstärkung – audio.muted greift in WebKit nicht, sobald
-      // die Tonspur durch Web Audio geht.
-      const out = actx.createGain(); out.gain.value = SILENT ? 0 : 1;
-      src.connect(analyser); analyser.connect(out); out.connect(actx.destination);
+      // Lautstärke über einen eigenen Regler: audio.muted greift in WebKit nicht, sobald die Tonspur durch Web Audio geht.
+      gain = actx.createGain(); gain.gain.value = 1;
+      src.connect(analyser); analyser.connect(gain); gain.connect(actx.destination);
     } catch { actx = null; }
-    if (!SILENT) { audio.src = 'data:audio/mp4;base64,'; audio.play().catch(() => {}); }
+    audio.src = 'data:audio/mp4;base64,'; audio.play().catch(() => {});
   }
+  // Ton aus mitten im Satz: Tonspur anhalten, die Szene endet; alles Weitere läuft als Untertitel.
+  FX.ton.onChange(on => { if (gain) gain.gain.value = on ? 1 : 0; if (!on) cut('ton'); });
   function level() {
     if (!analyser) return 0;
     analyser.getByteTimeDomainData(buf);
@@ -91,59 +111,133 @@
       if (!els) break;
       const m = els.host[w].querySelector('.m-in');
       let open = 0;
-      if (speaking === w) open = analyser && !audio.paused ? level() : (Math.sin(fakeT += 0.45) * 0.5 + 0.5) * (0.4 + Math.random() * 0.6);
+      if (speaking === w) open = analyser && audio && !audio.paused ? level() : (Math.sin(fakeT += 0.45) * 0.5 + 0.5) * (0.4 + Math.random() * 0.6);
       m.setAttribute('ry', (1.5 + open * (w === 'h' ? 10 : 8)).toFixed(1));
     }
     requestAnimationFrame(mouthLoop);
   }
   requestAnimationFrame(mouthLoop);
 
-  // ---------- Szenen ----------
-  const lastVariant = {};
-  let skip = null, stopAll = false;
-  function pick(group) {
-    const vs = root.BW_LINES[group]; if (!vs) return null;
-    let i = Math.floor(Math.random() * vs.length);
-    if (vs.length > 1 && i === lastVariant[group]) i = (i + 1) % vs.length;
-    lastVariant[group] = i;
-    return i;
+  // ---------- Drehbuch: Szenen, Längen, Auswahl ----------
+  const L = root.BW_LINES, DUR = root.BW_VOICE_DUR || {};
+  const BY_ID = new Map();
+  for (const [group, list] of Object.entries(L)) for (const sc of list) { sc.group = group; BY_ID.set(sc.id, sc); }
+  const lineDur = (sc, li) => DUR[`${sc.id}-${li}`] ?? sc.lines[li][1].length * PER_CHAR;     // Abschnitt 5: Textlänge × 62 ms
+  // Länge einer Szene (oder mehrerer Szenen hintereinander) in Sekunden.
+  function dur(scenes) {
+    let n = 0, s = 0;
+    for (const sc of [].concat(scenes || [])) sc.lines.forEach((_, li) => { s += lineDur(sc, li); n++; });
+    return s + GAP * Math.max(0, n - 1);
   }
-  function playLine(id, who, text) {
+  // Keine Szene läuft zweimal in einer Sendung; über den Abend (und darüber hinaus, gemerkt im Browser) wird die am
+  // längsten nicht gehörte gezogen.
+  const store = root.BW.store;
+  let heard = store.get('heard', {}), seq = 0;
+  for (const k of Object.keys(heard)) { if (typeof heard[k] !== 'number' || !BY_ID.has(k)) delete heard[k]; else seq = Math.max(seq, heard[k]); }
+  const usedShow = new Set(), heardIn = new Map();   // heardIn: in der wievielten Sendung dieses Abends zuletzt gehört
+  let showNr = 0;
+  function newShow() { usedShow.clear(); showNr++; }
+  // refs = Gruppen oder Szenen-IDs. max = Höchstlänge in Sekunden, ok = zusätzliche Bedingung je Szene.
+  // ruhe = n: Die Szene darf in den letzten n − 1 Sendungen dieses Abends nicht gelaufen sein (für Ansagen und
+  // andere Zeilen, die auch entfallen dürfen – so wiederholt sich über drei Sendungen kaum etwas).
+  function pick(refs, { max = Infinity, ok, rng = Math.random, ruhe = 0 } = {}) {
+    const cands = [];
+    for (const r of [].concat(refs)) for (const sc of L[r] || (BY_ID.has(r) ? [BY_ID.get(r)] : []))
+      if (!usedShow.has(sc.id) && !cands.includes(sc) && dur(sc) <= max + 1e-6 && (!ok || ok(sc))
+        && !(ruhe && heardIn.has(sc.id) && heardIn.get(sc.id) > showNr - ruhe)) cands.push(sc);
+    if (!cands.length) return null;
+    const age = sc => heard[sc.id] || 0, min = Math.min(...cands.map(age));
+    const oldest = cands.filter(sc => age(sc) === min);
+    return oldest[Math.floor(rng() * oldest.length)];
+  }
+
+  // ---------- Szenen spielen ----------
+  let token = 0, stopLine = null, current = null, onCut = null, subTimer = null, subSeit = 0;
+  const now = () => Math.round(performance.now());
+  function playLine(sc, li) {
     return new Promise(resolve => {
-      let done = false;
-      const fin = () => { if (done) return; done = true; skip = null; speaking = null; audio.onended = audio.onerror = null; resolve(); };
-      skip = () => { try { audio.pause(); } catch { /* egal */ } fin(); };
+      const [who, text] = sc.lines[li], id = `${sc.id}-${li}`, d = lineDur(sc, li);
+      const ev = FX.log('zeile', { id, wer: who, dur: d, ton: false });
+      let done = false, timer = null;
+      const fin = () => {
+        if (done) return; done = true; clearTimeout(timer); ev.bis = now();
+        if (audio) audio.onended = audio.onerror = null;
+        if (stopLine === stop) stopLine = null;
+        resolve();
+      };
+      const stop = () => { if (audio && !audio.paused) try { audio.pause(); } catch { /* egal */ } fin(); };
+      stopLine = stop;
       speaking = who;
+      clearTimeout(subTimer); subSeit = performance.now();
       els.sub.hidden = false; els.sub.dataset.who = who;
       els.sub.querySelector('b').textContent = NAMES[who];
       els.sub.querySelector('span').textContent = text;
       for (const w of ['v', 'h']) els.host[w].classList.toggle('speaking', w === who);
-      const fallback = why => { if (why) { stats.fallback++; stats.errors.push(id + ':' + why); } setTimeout(fin, Math.max(1100, text.length * 62) / TEMPO); };
-      if (MUTE) return fallback();
-      audio.onended = () => { stats.ended++; setTimeout(fin, 180); };
-      audio.onerror = () => { audio.onerror = null; fallback('error'); };
+      document.body.classList.add('talking');
+      const timed = why => {
+        if (why) { stats.fallback++; stats.errors.push(id + ':' + why); }
+        clearTimeout(timer); timer = setTimeout(fin, d * 1000 / TEMPO);
+      };
+      if (!audio || FX.muted() || DUR[id] == null) return timed();
+      ev.ton = true;
+      wach();
+      audio.onended = () => { stats.ended++; fin(); };
+      audio.onerror = () => { audio.onerror = null; timed('error'); };
       audio.src = `voice/${id}.m4a`;
-      audio.play().catch(e => fallback('play:' + (e && e.name)));
+      audio.play().catch(e => timed('play:' + (e && e.name)));
+      // Notbremse: Stockt die Tonspur ohne Ende- oder Fehler-Ereignis, geht es nach der gemessenen Länge plus 2 s weiter.
+      timer = setTimeout(() => { stats.errors.push(id + ':timeout'); stop(); }, (d + 2) * 1000);
     });
   }
-  // Spielt eine Szene aus einer Gruppe; liefert das Versprechen, das endet, wenn alle Zeilen durch sind.
-  async function say(group, variant) {
-    const vi = variant ?? pick(group); if (vi == null || !els) return;
-    stopAll = false;
-    const scene = root.BW_LINES[group][vi];
-    for (let li = 0; li < scene.length && !stopAll; li++) {
-      const [who, text] = scene[li];
-      await playLine(`${group}-${vi}-${li}`, who, text);
-    }
-    hush();
+  // Startet eine Szene (oder mehrere hintereinander) und kehrt sofort zurück: { dur, done }.
+  // done endet mit 'ende' (ausgespielt), 'cut' (abgeschnitten) oder 'leer'. art = Anlass fürs Protokoll.
+  function play(scenes, art = '') {
+    cut();
+    const list = [].concat(scenes || []).filter(Boolean);
+    if (!list.length || !els) return { dur: 0, done: Promise.resolve('leer') };
+    const my = ++token, total = dur(list);
+    for (const sc of list) { usedShow.add(sc.id); heardIn.set(sc.id, showNr); heard[sc.id] = ++seq; }
+    store.set('heard', heard);
+    const ev = FX.log('szene', { id: list.map(sc => sc.id).join('+'), gruppe: list.map(sc => sc.group).join('+'), art, dur: Math.round(total * 100) / 100 });
+    const flat = list.flatMap(sc => sc.lines.map((_, li) => [sc, li]));
+    const done = (async () => {
+      for (let i = 0; i < flat.length; i++) {
+        await playLine(flat[i][0], flat[i][1]);
+        if (my !== token) return 'cut';
+        if (i < flat.length - 1) { await new Promise(r => setTimeout(r, GAP * 1000 / TEMPO)); if (my !== token) return 'cut'; }
+      }
+      ev.bis = now(); current = null; hush(false);
+      return 'ende';
+    })();
+    current = { ev };
+    return { dur: total, done };
   }
-  function hush() {
+  // Die Szene ist still: Sprecher, Lippen und talking enden sofort. Der Untertitel bleibt nach einer ausgespielten Szene
+  // bis zur Mindeststandzeit stehen (sofort = abgeschnitten oder getippt: weg).
+  function hush(sofort = true) {
     if (!els) return;
-    els.sub.hidden = true; speaking = null;
+    speaking = null;
     for (const w of ['v', 'h']) els.host[w].classList.remove('speaking');
+    document.body.classList.remove('talking');
+    clearTimeout(subTimer);
+    const rest = SUB_MIN * 1000 / TEMPO - (performance.now() - subSeit);
+    if (sofort || rest <= 0 || els.sub.hidden) els.sub.hidden = true;
+    else subTimer = setTimeout(() => { if (!current) els.sub.hidden = true; }, rest);
   }
-  function cut() { stopAll = true; skip && skip(); hush(); }
+  // Schneidet die laufende Szene ganz ab. Nur why = 'tipp' (Tipp auf den Untertitel) geht als Tipp an die Show (onCut) –
+  // auch auf einen noch stehenden Untertitel einer schon ausgespielten Szene; „Ton aus“ beendet die Szene, schaltet aber
+  // nichts weiter. Ohne laufende Szene (der Takt räumt nur auf) bleibt ein stehender Untertitel seine Mindestzeit stehen.
+  function cut(why) {
+    const was = current;
+    token++; current = null;
+    if (stopLine) stopLine();
+    if (was || why) hush(true);
+    if (was) { was.ev.bis = now(); was.ev.cut = why || true; }
+    if (why === 'tipp' && onCut) onCut(why);
+  }
+  const talking = () => !!current;
   function mood(who, m) { if (els) els.host[who].dataset.mood = m || ''; }
 
-  root.Duo = { mount, say, cut, unlock, mood, hush, SVG };
+  root.Duo = { mount, play, pick, dur, cut, talking, newShow, unlock, mood, hush, SVG, scene: id => BY_ID.get(id),
+    set onCut(fn) { onCut = fn; } };
 })(window);

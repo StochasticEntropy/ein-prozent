@@ -1,6 +1,8 @@
 // Audio: Geräusche (Kenney CC0), vertonte Sprecher (assets/voice), Plapperstimmen und eine
 // prozedurale Spieluhr-Musik mit Spannungsschicht. Alles über einen WebAudio-Kontext, der erst
-// nach der ersten Berührung startet (iOS/Android-Regel).
+// nach der ersten Berührung startet (iOS/Android-Regel). „Ton aus“ (Schalter oder ?stumm=1) heißt: kein
+// Audio-Kontext, keine Ton-Datei wird geladen, keine Musik läuft.
+import { STUMM, ton } from './nav.js';
 
 const SFX_FILES = ['select_002', 'confirmation_002', 'question_001', 'tick_002', 'tick_004', 'error_004', 'open_002',
   'footstep_grass_000', 'footstep_grass_001', 'footstep_grass_002', 'footstep_grass_003', 'impactSoft_medium_001',
@@ -18,22 +20,44 @@ const KCHORD = [[64, 67], [65, 71], [64, 67], [65, 71], [64, 67], [65, 71], [65,
 export class Audio {
   constructor() {
     this.ctx = null; this.buf = {}; this.voiceBuf = {};
-    // ?stumm=1 schaltet jeden Ton ab (für automatische Tests)
-    this.muted = new URLSearchParams(location.search).has('stumm'); this.enabled = !this.muted;
-    this.music = null; this.tension = 0;
+    // ?stumm=1 schaltet jeden Ton ab (für automatische Tests); sonst gilt der Ton-Schalter
+    this.muted = STUMM; this.enabled = !this.muted && ton.on;
+    this.music = null; this.theme = null; this.tension = 0; this.canLoad = false; this.loaded = false;
+    ton.onChange(on => this.setEnabled(on));
+    // Seite verdeckt (andere App, Anruf, anderer Tab): Musik und Stimme halten an und spielen bei der Rückkehr weiter.
+    document.addEventListener('visibilitychange', () => {
+      if (!this.ctx) return;
+      if (document.visibilityState === 'hidden') { try { const p = this.ctx.suspend(); if (p && p.catch) p.catch(() => {}); } catch { /* egal */ } } else if (this.enabled) this.wecken();
+    });
   }
+  // iOS meldet nach einem Anruf 'interrupted' statt 'suspended' – beides muss wieder anlaufen
+  wecken() { if (this.ctx.state !== 'running') try { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch { /* egal */ } }
+  // Ton an/aus (Schalter im Titel und im Menü). Aus: Musik und laufende Stimme stoppen, Ausgang auf 0.
+  setEnabled(on) {
+    this.enabled = !!on && !this.muted;
+    if (!this.enabled) {
+      this.stopMusic(); this.stopVoice();
+      if (this.master) this.master.gain.value = 0;
+      return;
+    }
+    this.unlock(); if (this.master) this.master.gain.value = 0.9;
+    if (this.theme) this.startMusic(this.theme);
+  }
+  // Geräusche erst laden, wenn das Spiel selbst geladen ist (der Start soll nicht auf Ton warten)
+  allowLoad() { this.canLoad = true; if (this.ctx && !this.loaded) { this.loaded = true; this.loadAll(); } }
   unlock() {
+    if (!this.enabled) return;
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AC();
-      this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.9; this.master.connect(this.ctx.destination);
+      this.master = this.ctx.createGain(); this.master.gain.value = 0.9; this.master.connect(this.ctx.destination);
       this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = 0.7; this.sfxBus.connect(this.master);
       this.voiceBus = this.ctx.createGain(); this.voiceBus.gain.value = 1.0; this.voiceBus.connect(this.master);
       this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = 0.32; this.musicBus.connect(this.master);
       this.analyser = this.ctx.createAnalyser(); this.analyser.fftSize = 256; this.voiceBus.connect(this.analyser);
-      this.loadAll();
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.canLoad && !this.loaded) { this.loaded = true; this.loadAll(); }
+    this.wecken();
   }
   async loadAll() {
     await Promise.all(SFX_FILES.map(n => this.load(`assets/sfx/${n}.m4a`).then(b => { if (b) this.buf[n] = b; })));
@@ -56,12 +80,23 @@ export class Audio {
   // Vertonte Zeile abspielen. Gibt die Dauer zurück (oder null, wenn es keine Aufnahme gibt).
   async voice(id) {
     if (!this.ctx || !this.enabled) return null;
+    const nr = this.voiceNr = (this.voiceNr || 0) + 1;
     if (!(id in this.voiceBuf)) this.voiceBuf[id] = await this.load(`assets/voice/${id}.m4a`);
     const b = this.voiceBuf[id]; if (!b) return null;
+    if (nr !== this.voiceNr || !this.enabled) return b.duration; // während des Ladens kam schon die nächste Zeile (oder „Ton aus“)
+    this.stopVoice(); // nie zwei Stimmen übereinander
     const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.voiceBus);
-    this.duck(true); s.onended = () => this.duck(false);
+    // Nur die laufende Zeile darf die Musik wieder lauter stellen – das Ende einer abgelösten Zeile meldet sich verspätet.
+    this.duck(true); s.onended = () => { if (this.current === s) { this.current = null; this.duck(false); } };
     s.start(); this.current = s;
     return b.duration;
+  }
+  // Laufende Stimme beenden (Zeile weggetippt, nächste Zeile, Ton aus); eine noch ladende Zeile fängt nicht mehr an.
+  stopVoice() {
+    this.voiceNr = (this.voiceNr || 0) + 1;
+    const s = this.current; if (!s) return;
+    this.current = null; try { s.stop(); } catch { /* schon zu Ende */ }
+    this.duck(false);
   }
   // Lautstärke für Lippenbewegung (0..1)
   level() {
@@ -75,22 +110,27 @@ export class Audio {
   babble(text, base = 600) {
     if (!this.ctx || !this.enabled) return 0;
     const syl = Math.max(3, Math.round(text.replace(/[^a-zäöüß]/gi, '').length / 2.6));
-    const t0 = this.ctx.currentTime;
+    this.stopVoice(); // auch Plappern ist eine Stimme: löst die laufende ab und lässt sich genauso abbrechen
+    const t0 = this.ctx.currentTime, toene = [], laut = this.ctx.createGain(); laut.connect(this.voiceBus);
+    const plappern = { stop() { laut.disconnect(); for (const o of toene) try { o.stop(); } catch { /* schon zu Ende */ } } };
     for (let i = 0; i < syl; i++) {
       const t = t0 + i * 0.075;
       const o = this.ctx.createOscillator(), g = this.ctx.createGain(), f = this.ctx.createBiquadFilter();
       o.type = 'square'; o.frequency.setValueAtTime(base * (0.85 + Math.random() * 0.45), t);
       f.type = 'bandpass'; f.frequency.value = base * 2.2; f.Q.value = 2.5;
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
-      o.connect(f); f.connect(g); g.connect(this.voiceBus); o.start(t); o.stop(t + 0.08);
+      o.connect(f); f.connect(g); g.connect(laut); o.start(t); o.stop(t + 0.08); toene.push(o);
     }
+    toene[toene.length - 1].onended = () => { if (this.current === plappern) this.current = null; };
+    this.current = plappern;
     return syl * 0.075;
   }
 
   // ---------- Musik: Spieluhr in G-Dur, 104 bpm, mit Spannungsschicht ----------
   // Themen: 'uhrwerk' = Spieluhr mit Uhrwerk-Klicken, 'wald' = Flöte über Zupfbass, mit Vogelrufen.
   startMusic(theme = 'uhrwerk') {
-    if (!this.ctx || this.music) return;
+    this.theme = theme; // gemerkt: schaltet jemand den Ton später ein, setzt die Musik hier ein
+    if (!this.ctx || !this.enabled || this.music) return;
     const wald = theme === 'wald', kirmes = theme === 'kirmes';
     const ctx = this.ctx, bpm = wald ? 92 : kirmes ? 150 : 104, beat = 60 / bpm;
     const melody = wald
@@ -143,5 +183,6 @@ export class Audio {
     };
     this.music = setInterval(tick, 60); tick();
   }
+  stopMusic() { clearInterval(this.music); this.music = null; }
   setTension(x) { this.tension = Math.max(0, Math.min(1, x)); }
 }

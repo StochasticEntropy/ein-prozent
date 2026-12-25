@@ -2,6 +2,7 @@
 // (= Countdown), ein Kuckuck mit Sprungfeder, eine Zahnrad-Brücke und Roccos Bananenschale.
 import * as THREE from 'three';
 import { LINES, GATES } from '../script.js';
+import { sicher } from '../nav.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -84,11 +85,11 @@ export default {
   // Roccos Bananenschale: beim ersten Betreten der Brückeninsel wirft er sie in den Weg.
   triggers(ctx) {
     const { player, state } = ctx;
-    if (!state.bananaThrown && player.pos.z < -23.6 && !player.air) bananaPrank(this, ctx);
+    if (!state.bananaThrown && player.pos.z < -23.6 && !player.air) sicher('Bananenschale', () => bananaPrank(this, ctx));
     const b = this.banana;
     if (b && b.userData.armed && !player.busy && !player.air) {
       const d = Math.hypot(player.pos.x - b.position.x, player.pos.z - b.position.z);
-      if (d < 0.5) slip(this, ctx);
+      if (d < 0.5) ctx.gag('Ausrutscher', () => slip(this, ctx));
       else if (player.pos.z < b.position.z - 1.5 && !state.dodged) { state.dodged = true; b.userData.armed = false; ctx.say('banane3', { wait: false }); }
     }
   },
@@ -135,9 +136,12 @@ function clockGate(w, id, x, z) {
   const back = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.16, 40), pillarMat); back.rotation.x = Math.PI / 2; back.position.set(0, 3.75, -0.07); g.add(back);
   const gate = { id, x, z, group: g, pivot, spinT: 0 };
   w.timerFace(gate, 'clock', g, V(0, 3.75, 0.02));
-  gate.open = dir => { gate.spinFrom = pivot.rotation.y; gate.spinDir = dir; gate.spinT = 0.9; };
+  // Ziel ist immer eine halbe Drehung weiter als das letzte Ziel – nicht als der jetzige Winkel: Gehen zwei kurz nacheinander
+  // durch, bliebe die Tür sonst schief stehen und sähe offen aus.
+  gate.spinTo = 0;
+  gate.open = dir => { gate.spinFrom = pivot.rotation.y; gate.spinTo += Math.PI * dir; gate.spinT = 0.9; };
   w.updaters.push(dt => {
-    if (gate.spinT > 0) { gate.spinT = Math.max(0, gate.spinT - dt); const k = 1 - gate.spinT / 0.9; pivot.rotation.y = gate.spinFrom + Math.PI * (1 - Math.pow(1 - k, 3)) * gate.spinDir; }
+    if (gate.spinT > 0) { gate.spinT = Math.max(0, gate.spinT - dt); const k = 1 - gate.spinT / 0.9; pivot.rotation.y = gate.spinFrom + (gate.spinTo - gate.spinFrom) * (1 - Math.pow(1 - k, 3)); }
   });
   return w.addGate(gate);
 }

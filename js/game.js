@@ -17,13 +17,25 @@
   const jokerAvail = (i, used) => i === FINAL ? 0 : JOKER_AT.filter(x => i >= x).length - used;
 
   // ---------- Speicher ----------
+  // Gelesene Werte gelten nur, wenn sie dieselbe Art haben wie der Standard (Liste ↔ Liste, Objekt ↔ Objekt …):
+  // ein kaputter oder fremder Stand fällt still auf den Standard zurück, statt das Spiel abstürzen zu lassen.
+  const kind = x => x === null ? 'null' : Array.isArray(x) ? 'array' : typeof x;
   const store = {
-    get(k, d) { try { const v = localStorage.getItem('opq:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    get(k, d) {
+      try { const raw = localStorage.getItem('opq:' + k); if (raw == null) return d; const v = JSON.parse(raw); return kind(v) === kind(d) ? v : d; } catch { return d; }
+    },
     set(k, v) { try { localStorage.setItem('opq:' + k, JSON.stringify(v)); } catch { /* privater Modus */ } },
+    del(k) { try { localStorage.removeItem('opq:' + k); } catch { /* egal */ } },
   };
-  const settings = Object.assign({ sound: true, haptics: true, timer: 'normal', motion: true, team: 'wette' }, store.get('settings', {}));
+  const DEFAULTS = { sound: true, haptics: true, timer: 'normal', motion: true, team: 'wette' };
+  const savedSettings = store.get('settings', {});
+  const settings = { ...DEFAULTS };
+  for (const k of Object.keys(DEFAULTS)) if (kind(savedSettings[k]) === kind(DEFAULTS[k])) settings[k] = savedSettings[k];
+  // ?stumm=1 (Tests): kein Ton, keine Vibration – ohne die gespeicherte Einstellung zu ändern.
+  const STUMM = new URLSearchParams(location.search).has('stumm');
+  const soundOn = () => settings.sound && !STUMM;
   Cast.use(settings.team);
-  Sound.enabled = settings.sound;
+  Sound.enabled = soundOn();
   document.body.classList.toggle('calm', !settings.motion);
 
   // ---------- Hilfen ----------
@@ -38,7 +50,36 @@
   const sleep = ms => new Promise(r => setTimeout(r, settings.motion ? ms : Math.min(ms, 150)));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  const buzz = p => { if (settings.haptics && navigator.vibrate) try { navigator.vibrate(p); } catch { /* egal */ } };
+  // „2026-12-24“ → „24.12.2026“
+  const dayText = day => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('de-DE'); };
+  const buzz = p => { if (settings.haptics && !STUMM && navigator.vibrate) try { navigator.vibrate(p); } catch { /* egal */ } };
+
+  // Zahl und Einheit nie trennen („10 %“, „1.000 €“): Jeder Text, der irgendwo im Spiel erscheint – Blätter,
+  // Fragen, Moderation, HUD –, bekommt beim Einfügen ein geschütztes Leerzeichen zwischen Zahl und Einheit.
+  // Ein MutationObserver statt Einzelstellen, damit auch künftige Texte und Inhalte aus der Fragenbank geschützt
+  // sind. Nur der Text im DOM ändert sich (keine zusätzlichen Elemente, also kein Einfluss auf Flex-/Grid-Layouts).
+  const UNIT_RE = /(\d) (%|€)/g;
+  function glueText(t) {
+    if (!/\d (%|€)/.test(t.data)) return;
+    const p = t.parentElement;
+    if (!p || p.closest('svg, script, style, textarea')) return;
+    // „85 %-Frage“: auch nach dem Bindestrich nicht umbrechen (Wortverbinder U+2060), sonst steht „85 %-“ allein
+    const s = t.data.replace(UNIT_RE, '$1\u00A0$2').replace(/(\d\u00A0%)-(?=\p{L})/gu, '$1-\u2060');
+    if (s !== t.data) t.data = s;
+  }
+  function glueUnits(root) {
+    if (root.nodeType === 3) return glueText(root);
+    if (root.nodeType !== 1) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) glueText(w.currentNode);
+  }
+  glueUnits(document.body);
+  new MutationObserver(recs => {
+    for (const r of recs) {
+      if (r.type === 'characterData') glueText(r.target);
+      else r.addedNodes.forEach(n => { if (n.isConnected) glueUnits(n); });
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
   function erf(x) { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; }
   const Phi = x => 0.5 * (1 + erf(x / Math.SQRT2));
@@ -61,7 +102,9 @@
     if (val == null || val === '') return false;
     if (q.type === 'choice') return val === q.a;
     if (q.type === 'number') return Number(String(val).replace(',', '.')) === q.a;
-    const ok = v => [q.a, ...(q.accept || [])].map(norm).includes(v) || (q.contains || []).some(c => v.includes(norm(c)));
+    // „enthält“ gilt nicht, wenn davor eine Verneinung steht („NICHT WEISS“, „KEINE DRILLINGE“).
+    const has = (v, c) => { const k = v.indexOf(norm(c)); return k >= 0 && !/^(NICHT|KEIN|OHNE)/.test(v.slice(0, k)); };
+    const ok = v => [q.a, ...(q.accept || [])].map(norm).includes(v) || (q.contains || []).some(c => has(v, c));
     if (ok(norm(val))) return true;
     // Natürliche Formulierungen gelten auch: „Den Handschuh“, „Nach Osten“, „Ein E“ …
     const FILL = new Set(['DER', 'DIE', 'DAS', 'DEN', 'DEM', 'DES', 'EIN', 'EINE', 'EINEN', 'EINEM', 'EINER', 'NACH', 'IM', 'AM', 'AUF', 'IN', 'ZUM', 'ZUR', 'ES', 'IST', 'WAR']);
@@ -73,10 +116,15 @@
 
   // ---------- Statistik (lokale Lösungsquoten zur Kalibrierung) ----------
   const stats = store.get('stats', {});
-  function record(q, ok) {
+  const statOf = id => Array.isArray(stats[id]) && stats[id].length === 2 ? stats[id] : null;
+  // Als gesehen merken, ohne zu werten – auch für Joker-Fragen, denn ihre Lösung steht auf dem Auflösungsblatt.
+  function markSeen(q) {
     const seen = store.get('seen', []);
     if (!seen.includes(q.id)) { seen.push(q.id); store.set('seen', seen); }
-    const s = stats[q.id] || [0, 0];
+  }
+  function record(q, ok) {
+    markSeen(q);
+    const s = statOf(q.id) || [0, 0];
     s[0]++; if (ok) s[1]++;
     stats[q.id] = s; store.set('stats', stats);
   }
@@ -90,6 +138,9 @@
     const seen = preferUnseen ? new Set(store.get('seen', [])) : new Set();
     return TIERS.map(t => {
       let pool = BANK.filter(q => q.tier === t && !used.has(q.id));
+      // Ungesehene zuerst – vor allen Vorlieben (Familie, Wortfragen, Kategorie). In der Tagesshow ist seen leer.
+      const fresh = pool.filter(q => !seen.has(q.id));
+      if (fresh.length) pool = fresh;
       const otherFam = pool.filter(q => !usedFam.has(q.fam));
       if (otherFam.length) pool = otherFam;
       // Höchstens MAX_NUMBER Fragen mit Zahlenantwort pro Runde – die Sendung ist vor allem Sprache und Logik.
@@ -98,8 +149,6 @@
       // Abwechslung: möglichst keine Kategorie, die in den letzten zwei Fragen schon dran war.
       const otherCat = pool.filter(q => !lastCats.includes(q.cat));
       if (otherCat.length) pool = otherCat;
-      const fresh = pool.filter(q => !seen.has(q.id));
-      if (fresh.length) pool = fresh;
       if (!pool.length) {
         const rest = BANK.filter(q => !used.has(q.id)).sort((a, b) => Math.abs(Math.log(a.p) - Math.log(t / 100)) - Math.abs(Math.log(b.p) - Math.log(t / 100)));
         pool = rest.slice(0, 3);
@@ -131,12 +180,33 @@
     $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   }
 
-  let sheetResolve = null;
+  // Solange ein Blatt oder das Stufen-Intro offen ist, ist alles dahinter inert (Tab bleibt im Vordergrund).
+  function syncModal() {
+    const open = !$('#overlay').hidden || !$('#stage-intro').hidden;
+    $$('.screen').forEach(s => { s.inert = open; });
+  }
+  let sheetResolve = null, sheetReturn = null;
   function sheet(html, { closable = false } = {}) {
     const ov = $('#overlay'), sh = $('#sheet');
+    if (ov.hidden) sheetReturn = document.activeElement;
     sh.innerHTML = html;
+    // Blätter mit Schaltflächen-Leiste am Ende (nicht schließbar): Inhalt in .sheet-body, damit im Querformat nur er scrollt
+    // und die Leiste darunter fest steht – sie liegt nie über Text (css/style.css, .sheet.split). Sonst wirkt .sheet-body
+    // wie nicht vorhanden (display: contents).
+    const last = sh.lastElementChild, split = !closable && !!last && last.classList.contains('stack') && sh.children.length > 1;
+    sh.classList.toggle('split', split);
+    if (split) {
+      const body = document.createElement('div'); body.className = 'sheet-body';
+      while (sh.firstChild !== last) body.appendChild(sh.firstChild);
+      sh.insertBefore(body, last);
+      // Hinweis „es geht weiter unten“: unterer Rand blendet aus, solange noch Inhalt darunter liegt
+      const more = () => body.classList.toggle('more', getComputedStyle(body).display === 'block' && body.scrollTop + body.clientHeight < body.scrollHeight - 4);
+      body.addEventListener('scroll', more, { passive: true });
+      requestAnimationFrame(more); setTimeout(more, 700);
+    }
     ov.hidden = false;
     ov.dataset.closable = closable ? '1' : '';
+    syncModal();
     const first = sh.querySelector('.btn.primary') || sh.querySelector('.btn');
     if (first) setTimeout(() => first.focus({ preventScroll: true }), 50);
     sh.scrollTop = 0;
@@ -144,8 +214,21 @@
   }
   function closeSheet(val) {
     $('#overlay').hidden = true;
+    syncModal();
+    // Fokus zurück dorthin, wo er vor dem Blatt war (z. B. auf „Einstellungen“)
+    const back = sheetReturn; sheetReturn = null;
+    if (back && back.isConnected && back !== document.body && !back.closest('[inert], [hidden]')) back.focus({ preventScroll: true });
     const r = sheetResolve; sheetResolve = null;
     if (r) r(val);
+  }
+  // Offene Rückfrage samt Folge (Beenden, Joker) – ein laufendes Spiel wartet sie ab, bevor es weitermacht.
+  // Solange sie offen ist, steht die Uhr (Pausengrund „frage“).
+  let asking = null;
+  function hold(fn) {
+    setPause('frage', true);
+    const p = fn(); asking = p;
+    p.finally(() => { if (asking === p) { asking = null; setPause('frage', false); } });
+    return p;
   }
   $('#overlay').addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
@@ -185,18 +268,32 @@
   }
 
   // ---------- Wake Lock (Tablet bleibt an) ----------
-  let wakeLock = null;
+  // Der Browser gibt die Sperre frei, sobald die Seite verdeckt ist; `awake` merkt sich den Wunsch, damit sie bei der
+  // Rückkehr neu angefordert wird (visibilitychange beim Timer).
+  let wakeLock = null, awake = false;
+  const held = () => !!wakeLock && !wakeLock.released;
   async function keepAwake(on) {
+    awake = on;
     try {
-      if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener?.('release', () => { wakeLock = null; }); }
-      if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
-    } catch { wakeLock = null; }
+      if (on && 'wakeLock' in navigator && !document.hidden && !held()) {
+        const l = await navigator.wakeLock.request('screen');
+        if (!awake || held()) { await l.release(); return; } // Spiel inzwischen beendet oder Sperre schon da
+        wakeLock = l; l.addEventListener?.('release', () => { if (wakeLock === l) wakeLock = null; });
+      }
+      if (!on && wakeLock) { const l = wakeLock; wakeLock = null; await l.release(); }
+    } catch { /* nicht erlaubt (z. B. Energiesparmodus) */ }
   }
 
   // =====================================================================
   // Spielzustand
   // =====================================================================
   let G = null;
+  // Läuft das Spiel `my` noch? Nach „Beenden“ oder einem neuen Spiel ist G ein anderes – der alte Lauf hört dann auf.
+  // Eine offene Rückfrage (Beenden?) wird vorher abgewartet.
+  async function still(my) {
+    while (asking) await asking;
+    return G === my;
+  }
 
   function timeFor(i) {
     if (G.mode === 'training' || settings.timer === 'off') return 0;
@@ -204,16 +301,71 @@
     return i === FINAL ? base * 2 : base;
   }
 
+  const newMe = () => ({ alive: true, jokers: 0, money: STAKE, ghost: false, cashed: false, final: null, winnings: 0, results: [], outAt: null });
+  const dailySeed = day => hash('ein-prozent:' + day);
   function newShow(mode) {
-    const seed = mode === 'daily' ? hash('ein-prozent:' + today()) : (Math.random() * 2 ** 32) >>> 0;
+    const day = today(); // bleibt der Tag dieser Runde, auch wenn sie über Mitternacht läuft
+    const seed = mode === 'daily' ? dailySeed(day) : (Math.random() * 2 ** 32) >>> 0;
     const rng = mulberry(seed);
+    store.del('run');
     G = {
-      mode, rng, simRng: mulberry(seed ^ 0x9e3779b9), run: pickRun(rng, { preferUnseen: mode !== 'daily' }), i: 0, pot: 0,
-      me: { alive: true, jokers: 0, money: STAKE, ghost: false, cashed: false, final: null, winnings: 0, results: [], outAt: null },
-      rivals: null, seats: [],
+      mode, day, seed, rng, simRng: mulberry(seed ^ 0x9e3779b9), run: pickRun(rng, { preferUnseen: mode !== 'daily' }), i: 0, pot: 0,
+      me: newMe(), rivals: null, seats: [],
+      // Tagesshow: nur der erste Versuch des Tages wird gewertet und gespeichert
+      counts: mode === 'daily' && !dailyEntry(day),
     };
     G.rivals = makeRivals(G.simRng);
     G.seats = Array.from({ length: 100 }, (_, i) => ({ st: 'in', c: i === ME_SEAT ? null : seatColor(i) }));
+  }
+
+  // ---------- Laufende Show sichern: überlebt Neuladen, „Show fortsetzen“ auf der Startseite ----------
+  // Gesichert wird nach jeder Auflösung (Stand vor der nächsten Frage); eine gesehene Auflösung lässt sich so nicht wiederholen.
+  function saveRun(next) {
+    if (!G || (G.mode !== 'show' && G.mode !== 'daily')) return;
+    if (next >= TIERS.length) { store.del('run'); return; }
+    store.set('run', { v: 1, day: G.day, mode: G.mode, seed: G.seed, counts: !!G.counts, ids: G.run.map(q => q.id), i: next,
+      pot: G.pot, me: G.me, rivals: G.rivals, seats: G.seats, cashoutDone: !!G.cashoutDone });
+  }
+  // Eine Tagesshow gehört zu ihrem Tag (Fragen und Ergebnis). Nach Mitternacht lässt sie sich noch zu Ende spielen, zählt
+  // dann für ihren eigenen Tag und verbraucht die neue Tagesshow nicht. Passen Tag und Fragen nicht zusammen, gilt sie nicht.
+  function savedRun() {
+    const s = store.get('run', {});
+    const obj = x => x && kind(x) === 'object';
+    const ok = s.v === 1 && (s.mode === 'show' || (s.mode === 'daily' && typeof s.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(s.day) && s.seed === dailySeed(s.day))) && Number.isFinite(s.seed) && Number.isFinite(s.pot)
+      && Array.isArray(s.ids) && s.ids.length === TIERS.length && Number.isInteger(s.i) && s.i >= 0 && s.i < TIERS.length
+      && obj(s.me) && Array.isArray(s.me.results) && ['money', 'jokers'].every(k => s.me[k] === undefined || Number.isFinite(s.me[k])) && Array.isArray(s.rivals) && s.rivals.length === 99 && s.rivals.every(r => obj(r) && Number.isFinite(r.theta) && Number.isFinite(r.money) && typeof r.name === 'string'
+        && Number.isInteger(r.seat) && r.seat >= 0 && r.seat < 100 && r.seat !== ME_SEAT) && new Set(s.rivals.map(r => r.seat)).size === 99
+      && Array.isArray(s.seats) && s.seats.length === 100 && s.seats.every(obj);
+    if (!ok) return null;
+    const run = s.ids.map(id => BANK.find(q => q.id === id));
+    return run.every(Boolean) ? { ...s, run } : null;
+  }
+  function restoreShow(s) {
+    const seed = (s.seed ^ Math.imul(s.i + 1, 0x85ebca6b)) >>> 0;
+    G = { mode: s.mode, day: s.day, seed: s.seed, counts: !!s.counts, rng: mulberry(seed), simRng: mulberry(seed ^ 0x9e3779b9), run: s.run, i: s.i,
+      pot: s.pot, me: { ...newMe(), ...s.me }, rivals: s.rivals, seats: s.seats, cashoutDone: !!s.cashoutDone };
+  }
+  const runName = s => s.mode !== 'daily' ? 'Die Show' : s.day === today() ? 'Tagesshow' : `Tagesshow vom ${dayText(s.day)}`;
+  function updateResume() {
+    const s = savedRun();
+    let b = $('#btn-resume');
+    if (!s) { b?.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.id = 'btn-resume'; b.className = 'btn big'; b.dataset.action = 'resume'; $('#home .menu').prepend(b); }
+    b.innerHTML = `<span>Show fortsetzen</span><small>${runName(s)} · weiter mit Frage ${s.i + 1} von ${TIERS.length}</small>`;
+  }
+
+  // Höchste im Wettbewerb gelöste Stufe als Index (Joker zählt als geschafft), -1 = keine.
+  const lastSolved = me => me.final === 'won' ? FINAL : me.results.reduce((b, r, i) => (r === 'ok' || r === 'pass' ? i : b), -1);
+  function dailyEntry(day = today()) {
+    const d = store.get('daily', {})[day];
+    return d && kind(d) === 'object' && (d.reached === null || Number.isFinite(d.reached)) && typeof d.grid === 'string' ? d : null;
+  }
+  // Tagesshow: Ergebnis gleich nach jeder Antwort festhalten – Neuladen oder Beenden ergibt keinen frischen Versuch.
+  function writeDaily() {
+    if (G.mode !== 'daily' || !G.counts) return;
+    const d = store.get('daily', {}), k = lastSolved(G.me);
+    d[G.day] = { reached: k < 0 ? null : TIERS[k], grid: shareGrid(), won: G.me.winnings };
+    store.set('daily', d);
   }
 
   // ---------- Arena ----------
@@ -303,7 +455,8 @@
     if (q.type === 'choice') {
       const rng = G.rng || Math.random;
       cur.order = q.noShuffle ? q.opts.map((_, i) => i) : shuffle(q.opts.map((_, i) => i), rng);
-      const long = q.opts.some(o => o.length > 22);
+      // eine Spalte bei langen Antworten oder langen Einzelwörtern (sonst ragen sie in zwei Spalten über den Rand)
+      const long = q.opts.some(o => o.length > 22 || String(o).split(/[\s-]+/).some(w => w.length > 10));
       ans.innerHTML = `<div class="opts ${long ? 'long' : ''}">${cur.order.map((oi, k) =>
         `<button class="opt" data-oi="${oi}" style="animation-delay:${80 + k * 60}ms"><span class="k">${'ABCD'[k]}</span><span>${esc(q.opts[oi])}</span></button>`).join('')}</div>`;
     } else if (q.type === 'number') {
@@ -320,6 +473,77 @@
     updateLock();
     $('#q-col-scroll')?.scrollTo?.(0, 0);
     $('.q-col').scrollTop = 0;
+    $('#game').scrollTop = 0; // Querformat: dort scrollt (nur im Notfall) der ganze Spielbildschirm
+    fitQuer();
+  }
+
+  // Telefon quer (css/style.css „Querformat Telefon“): Frage und Bild füllen die linke Spalte, das Bild skaliert in den
+  // Platz unter dem Text. Reicht der Platz nicht – Raster läuft über oder das Bild würde zu klein (Schrift im Bild unter
+  // 13 px bzw. Maßstab unter 0,6) –, weichen für diese Frage die Moderatoren (#game.eng). Gemessen wird am Layout ohne
+  // Transformationen (offset*/client*), damit die Einflug-Animation der Karte nichts verfälscht.
+  const QUER = matchMedia('(max-height: 520px) and (orientation: landscape)');
+  // Antworten ragen aus ihrem Rasterbereich nach unten in die Einloggen-Leiste (dieselbe Spalte) – die liegt dann über Tasten
+  function antwortUnterLeiste() { const a = $('#answer'), act = $('.actions'); return !!(a && act) && a.offsetTop + a.offsetHeight > act.offsetTop + 1; }
+  function querEng() {
+    const g = $('#game'), pad = parseFloat(getComputedStyle(g).paddingBottom) || 0, limit = g.clientHeight - pad + 1;
+    const card = $('#q-card');
+    const over = card.scrollHeight > card.clientHeight + 1 // Inhalt ragt aus der Karte (Bild unter seiner Mindesthöhe)
+      || ['#q-card', '#answer', '.actions'].some(s => { const el = $(s); return el && el.offsetTop + el.offsetHeight > limit; })
+      || antwortUnterLeiste();
+    if (over) return true;
+    const qv = $('#q-visual'), svg = qv.querySelector('svg'), vb = svg?.viewBox?.baseVal;
+    if (!vb || !vb.width || !vb.height) return false;
+    const scale = Math.min(Math.min(qv.clientWidth, 360) / vb.width, qv.clientHeight / vb.height);
+    const fonts = [...svg.querySelectorAll('text')].map(t => parseFloat(getComputedStyle(t).fontSize) * scale).filter(Number.isFinite);
+    return scale < 0.6 || (fonts.length > 0 && Math.min(...fonts) < 13);
+  }
+  // Stufen: eng = Moderatoren weichen; eng2 = zusätzlich wandert die Einlog-Leiste in die rechte Spalte (nur wenn die
+  // Antworten dort dann noch ganz passen); eng3 = sehr langer Fragetext etwas kleiner (nur wenn die Karte sonst überläuft).
+  function fitQuer() {
+    const g = $('#game');
+    g.classList.remove('eng', 'eng2', 'eng3', 'engR');
+    const svg = $('#q-visual > svg'); if (svg) svg.style.maxHeight = '';
+    if (!g.classList.contains('active') || !$('#q-text').innerHTML) return;
+    if (!QUER.matches) return fitHoch(svg);
+    if (!querEng()) return;
+    g.classList.add('eng');
+    if (!querEng()) return;
+    if (!$('#lockbar').hidden) { // eng2 nur mit sichtbarer Einlog-Leiste (Show/Tagesshow); Party/Training direkt weiter zu eng3
+      g.classList.add('eng2');
+      const ans = $('#answer'), pad = parseFloat(getComputedStyle(g).paddingBottom) || 0;
+      const rechtsVoll = () => ['#answer', '.actions'].some(s => { const el = $(s); return el.offsetTop + el.offsetHeight > g.clientHeight - pad + 1; }) || ans.scrollHeight > ans.clientHeight + 1
+        || antwortUnterLeiste();
+      if (rechtsVoll()) { g.classList.add('engR'); if (rechtsVoll()) g.classList.remove('eng2', 'engR'); } // erst engere Antworten versuchen
+    }
+    // eng3: sehr lange Fragetexte etwas kleiner setzen, wenn die Karte sonst überläuft (Bild unter seiner Mindesthöhe)
+    // (Karte ohne Bild wächst mit dem Text – dann läuft statt der Karte der Spielbildschirm über)
+    const card = $('#q-card'), padB = parseFloat(getComputedStyle(g).paddingBottom) || 0;
+    if (card.scrollHeight > card.clientHeight + 1 || card.offsetTop + card.offsetHeight > g.clientHeight - padB + 1) g.classList.add('eng3');
+    // engR: vier zweizeilige Antworten sind höher als die rechte Spalte (iPhone SE quer) – Antwortknöpfe enger setzen,
+    // statt sie unter die Einloggen-Leiste laufen zu lassen
+    if (antwortUnterLeiste()) g.classList.add('engR');
+  }
+  // Hochformat (scrollende Fragespalte): ragt das Bild unten knapp aus dem sichtbaren Teil der Spalte (langer Text, Show-Kopf
+  // mit Einlog-Leiste und Moderatoren-Blase), wird es auf den Platz bis zum Spaltenrand verkleinert – höchstens auf 75 %
+  // seiner Höhe, damit es lesbar bleibt; reicht auch das nicht, bleibt es beim Scrollen. Gemessen ohne Transformationen.
+  function fitHoch(svg) {
+    if (!svg) return;
+    const col = $('.q-col'), qv = $('#q-visual'), card = $('#q-card');
+    const y = el => { let t = 0; for (let e = el; e && e !== col.offsetParent; e = e.offsetParent) t += e.offsetTop; return t; };
+    const unten = y(col) + col.clientHeight - col.scrollTop - (parseFloat(getComputedStyle(card).paddingBottom) || 0) - 2;
+    const oben = y(qv), hoehe = qv.offsetHeight;
+    if (oben + hoehe <= unten + 1 || oben >= unten) return;
+    const platz = Math.floor(unten - oben);
+    if (platz >= hoehe * 0.75) svg.style.maxHeight = platz + 'px';
+  }
+  QUER.addEventListener?.('change', fitQuer);
+  // Nach renderQuestion ändert sich der Platz noch: die Einlog-Leiste erscheint (planLockins), Zeitring und Fortschritt im
+  // Kopf füllen sich (startTimer/updateHud). Deshalb neu einpassen, sobald sich ein Rasterteil in der Größe ändert.
+  // fitQuer startet immer vom Grundzustand und ist für denselben Inhalt eindeutig – die zweite Runde ändert nichts mehr.
+  if (window.ResizeObserver) {
+    let fitRaf = 0;
+    const ro = new ResizeObserver(() => { if (fitRaf) return; fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitQuer(); }); });
+    ['#game', '.hud', '.q-head', '#lockbar', '#booth-slot', '#q-text', '#answer', '.actions'].forEach(s => { const el = $(s); if (el) ro.observe(el); });
   }
 
   function renderEntry() {
@@ -355,16 +579,28 @@
   });
 
   // ---------- Timer ----------
+  // Die Uhr läuft nur, solange kein Pausengrund vorliegt: „weg“ (Seite verdeckt) und „frage“ (Joker-/Beenden-Rückfrage)
+  // gelten unabhängig voneinander – die Rückkehr zur Seite startet die Uhr nicht hinter einem offenen Blatt.
+  const pauses = new Set(document.hidden ? ['weg'] : []);
+  function setPause(why, on) {
+    cur?.timer?.book(performance.now()); // Zeit bis zum Wechsel noch nach dem alten Zustand verbuchen
+    if (on) pauses.add(why); else pauses.delete(why);
+  }
+  // Mehr als so viel zählt zwischen zwei Bildern nie: Dann stand die Seite, ohne sich vorher verdeckt zu melden (Gerät schlief).
+  const MAX_FRAME = 1000;
   function startTimer(sec, onEnd) {
     stopTimer();
     const ring = $('#timer-ring'), num = $('#timer-num'), badge = $('#tier-badge');
     badge.classList.remove('urgent'); num.classList.remove('urgent');
     if (!sec) { ring.style.strokeDashoffset = 0; num.textContent = ''; return; }
     let left = sec * 1000, last = performance.now(), lastSec = sec;
-    const T = { raf: 0, paused: false };
-    const loop = now => {
-      if (!T.paused) left -= now - last;
+    const T = { raf: 0, book(now) {
+      if (now <= last) return; // Bild-Zeitstempel können knapp vor dem letzten Wechsel liegen
+      if (!pauses.size) left -= Math.min(now - last, MAX_FRAME);
       last = now;
+    } };
+    const loop = now => {
+      T.book(now);
       const frac = Math.max(0, left / (sec * 1000));
       ring.style.strokeDashoffset = 283 * (1 - frac);
       if (cur.onTick) cur.onTick(sec * 1000 - left, left);
@@ -375,7 +611,7 @@
         if (s <= 5 && s > 0) { Sound.tick(true); buzz(15); badge.classList.add('urgent'); num.classList.add('urgent'); }
         else if (s <= 10 && s > 0) Sound.tick(false);
       }
-      if (left <= 0) { stopTimer(); onEnd(); return; }
+      if (left <= 0 && !pauses.size) { stopTimer(); onEnd(); return; }
       T.raf = requestAnimationFrame(loop);
     };
     T.raf = requestAnimationFrame(loop);
@@ -385,7 +621,12 @@
     if (cur?.timer) { cancelAnimationFrame(cur.timer.raf); cur.timer = null; }
     $('#tier-badge').classList.remove('urgent');
   }
-  document.addEventListener('visibilitychange', () => { if (cur?.timer) cur.timer.paused = document.hidden; });
+  document.addEventListener('visibilitychange', () => {
+    setPause('weg', document.hidden);
+    if (document.hidden) return;
+    if (awake) keepAwake(true);
+    if (!G) { updateDailySub(); updateResume(); } // im Menü über Mitternacht: „Heute geschafft“ gilt nicht mehr
+  });
 
   // ---------- Einloggen ----------
   let lockResolve = null;
@@ -440,8 +681,27 @@
 
   // ---------- Kommentatoren, Tafel, Studio-Auswertung ----------
   // Erklärung als Kreidetafel: Satz für Satz erscheint wie mit Kreide geschrieben.
+  // Neue Kreidezeile nur am Satzende: nicht nach „:“ (Division „24 : 3“), nicht nach Ordnungszahlen und Daten
+  // („Am 8. Tag“, „Den 29. Februar“) und nicht nach Abkürzungen („z. B.“). Zahl und Einheit bleiben zusammen („24 €“).
+  function chalkSteps(ex) {
+    const t = ex.replace(/(\d) (€|%)/g, '$1\u00a0$2'), out = [];
+    let from = 0;
+    for (const m of t.matchAll(/[.!?:]\s+(?=[A-ZÄÖÜ0-9„(])/g)) {
+      const head = t.slice(from, m.index).replace(/<[^>]*>/g, ''), c = t[m.index], rest = t.slice(m.index + m[0].length);
+      let [prev = '', word = ''] = (head.match(/(\S*)\s*(\S+)$/) || []).slice(1);
+      word = word.replace(/^[(„"']+/, '');
+      if (c === ':' && /\s$/.test(head)) continue; // „24 : 3“
+      if (c === '.' && (/^[A-Za-zÄÖÜäöü]$/.test(word) || /^(bzw|usw|ca|vgl|Nr|etc|ggf|evtl|inkl)$/i.test(word))) continue;
+      // Ordnungszahl: „Am 8. Tag“, „über einen 29. Februar“, „der 3. März“
+      if (c === '.' && /\d$/.test(word) && (/^(am|an|den|dem|der|die|das|des|im|vom|zum|zur|bis|ab|seit|ein|eine|einen|einem|jeden|jedem|jeder|jede|beim|ihr|ihren|sein|seinen)$/i.test(prev)
+        || /^(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\b/.test(rest))) continue;
+      out.push(t.slice(from, m.index + 1)); from = m.index + m[0].length;
+    }
+    out.push(t.slice(from));
+    return out.filter(x => x.trim());
+  }
   function chalk(q) {
-    const steps = q.ex.split(/(?<=[.!?:])\s+(?=[A-ZÄÖÜ0-9„(])/).filter(Boolean);
+    const steps = chalkSteps(q.ex);
     return `<div class="chalk"><div class="chalk-sol">Lösung: <b>${esc(solutionText(q))}</b></div>${
       steps.map((t, k) => `<div class="chalk-line" style="animation-delay:${0.5 + k * 0.9}s">${t}</div>`).join('')}</div>`;
   }
@@ -459,7 +719,7 @@
     return `<div class="bars"><div class="bars-h">So hat das Studio geantwortet <small>(${st.n} Personen)</small></div>${rows.map((r, k) => {
       const pct = Math.round(100 * r.n / st.n);
       return `<div class="bar ${r.ok ? 'ok' : r.joker ? 'joker' : 'bad'} ${r.me ? 'me' : ''}"><span class="bl">${esc(r.label)}${r.me ? ' ← du' : ''}</span>
-        <span class="bt"><i style="--w:${pct}%;animation-delay:${0.2 + k * 0.15}s"></i></span><span class="bp">${pct} %</span></div>`;
+        <span class="bt"><i style="--w:${pct}%;animation-delay:${0.2 + k * 0.15}s"></i></span><span class="bp">${pct}&nbsp;%</span></div>`;
     }).join('')}</div>`;
   }
   const booth = () => $('#booth');
@@ -483,11 +743,21 @@
         ${Cast.boothHTML(false)}
         <button class="btn primary si-go">Frage zeigen</button></div>`;
       ov.hidden = false;
+      syncModal();
       ov.classList.remove('out'); void ov.offsetWidth; ov.classList.add('in');
       Sound.whoosh();
+      const my = G;
       let done = false;
-      const finish = () => { if (done) return; done = true; ov.classList.add('out'); setTimeout(() => { ov.hidden = true; resolve(); }, settings.motion ? 350 : 0); };
-      ov.querySelector('.si-go').onclick = () => { Sound.tap(); finish(); };
+      // Gehört das Intro nicht mehr zum laufenden Spiel (Beenden), fasst es die Überlagerung nicht mehr an.
+      const finish = () => {
+        if (done) return; done = true;
+        if (G !== my) { resolve(); return; }
+        ov.classList.add('out');
+        setTimeout(() => { if (G === my) { ov.hidden = true; ov._finish = null; syncModal(); } resolve(); }, settings.motion ? 350 : 0);
+      };
+      const go = ov.querySelector('.si-go');
+      go.onclick = () => { Sound.tap(); finish(); };
+      go.focus({ preventScroll: true }); // Enter/Leertaste zeigen die Frage sofort
       ov._finish = finish;
       await sleep(500);
       await Cast.play(ov.querySelector('.booth'), Cast.stage(q.tier), { pace: 0.8 });
@@ -507,9 +777,11 @@
   }
   function renderLockbar() {
     const lb = $('#lockbar'); if (!lb) return;
-    if (!G.lockTotal) { lb.hidden = true; return; }
+    if (!G.lockTotal) { if (!lb.hidden) { lb.hidden = true; fitQuer(); } return; }
+    const neu = lb.hidden;
     lb.hidden = false;
     lb.innerHTML = `<span class="lb-t"><b>${G.lockDone}</b> von ${G.lockTotal} Mitspielern haben eingeloggt</span><span class="lb-bar"><i style="width:${100 * G.lockDone / G.lockTotal}%"></i></span>`;
+    if (neu) fitQuer(); // Leiste kommt nach renderQuestion dazu: Telefon quer sofort neu einpassen (kein falsches Bild)
   }
   function tickLockins(elapsed) {
     if (!G?.lockPlan) return;
@@ -525,51 +797,81 @@
   // =====================================================================
   // Show / Tagesshow
   // =====================================================================
-  async function runShow(mode) {
+  // Es gibt nur einen Platz für eine angefangene Show: Bevor eine neue ihn überschreibt, wird gefragt.
+  async function startShow(mode) {
+    const s = savedRun();
+    if (!s) return runShow(mode);
+    const fresh = mode !== 'daily' ? 'Neue Show starten' : s.mode === 'daily' && s.day === today() ? 'Tagesshow neu starten' : 'Tagesshow starten';
+    const act = await sheet(`<h2>Angefangene Show verwerfen?</h2>
+      <p>Du hast noch eine Show offen: <b>${runName(s)}</b>, weiter mit Frage ${s.i + 1} von ${TIERS.length}. Startest du eine neue, lässt sie sich nicht mehr fortsetzen.</p>
+      ${s.mode === 'daily' && s.counts && s.i > 0 ? '<p>Für die Tagesshow bleibt gewertet, was du bis dahin geschafft hast.</p>' : ''}
+      <div class="stack"><button class="btn primary" data-act="resume">Show fortsetzen</button><button class="btn" data-act="go">${fresh}</button><button class="btn ghost" data-act="no">Abbrechen</button></div>`);
+    if (act === 'resume') return resumeShow(s);
+    if (act === 'go') return runShow(mode);
+  }
+
+  // Letztes Netz: Lässt sich ein gespeicherter Stand trotz aller Prüfungen nicht spielen, wird er verworfen statt hängen zu bleiben.
+  function resumeShow(s) {
+    return runShow(s.mode, s).catch(e => {
+      console.warn('Gespeicherte Show nicht spielbar – verworfen', e);
+      store.del('run'); goHome(); toast('Die gespeicherte Show war beschädigt und wurde verworfen.');
+    });
+  }
+  async function runShow(mode, resume = null) {
     resetStage();
-    newShow(mode);
+    if (resume) restoreShow(resume); else newShow(mode);
+    const my = G;
     show('game');
     renderArena(true);
     updateHud();
-    ticker('<b>100 Kandidatinnen und Kandidaten</b> – jede und jeder setzt 1.000 €.');
     keepAwake(true);
     Sound.whoosh();
-    const daily = mode === 'daily' ? store.get('daily', {})[today()] : null;
     mountBooth();
-    await sheet(`
-      ${sheetBooth(Cast.stage(90))}
-      <h2>${mode === 'daily' ? 'Tagesshow ' + new Date().toLocaleDateString('de-DE') : 'Willkommen in der Show'}</h2>
-      <p>Du und 99 Mitspieler setzt je <b>1.000 €</b>. Wer falsch antwortet, fliegt – sein Geld wandert in den Jackpot. Ab der 75 %- und der 50 %-Frage gibt es je einen <b>Joker</b> (500 €).</p>
-      <p>Die Zahl im Kreis sagt, wie viel Prozent der Menschen die Frage lösen (geschätzt). ${timeFor(0) ? `Pro Frage hast du <b>${timeFor(0)} Sekunden</b>.` : 'Ohne Zeitlimit.'}</p>
-      ${daily ? `<p>Heute schon gespielt: bis zur <b>${daily.reached} %-Frage</b>. Eine weitere Runde zählt nicht neu.</p>` : ''}
-      <div class="stack"><button class="btn primary" data-act="go">Los geht's</button></div>`);
+    if (resume) ticker(`<b>Show fortgesetzt</b> – noch <b>${aliveCount()}</b> im Spiel.`);
+    else {
+      ticker('<b>100 Kandidatinnen und Kandidaten</b> – jede und jeder setzt 1.000 €.');
+      const daily = mode === 'daily' ? dailyEntry(G.day) : null;
+      await sheet(`
+        ${sheetBooth(Cast.stage(90))}
+        <h2>${mode === 'daily' ? 'Tagesshow ' + dayText(G.day) : 'Willkommen in der Show'}</h2>
+        <p>Du und 99 Mitspieler setzt je <b>1.000 €</b>. Wer falsch antwortet, fliegt – sein Geld wandert in den Jackpot. Ab der 75 %- und der 50 %-Frage gibt es je einen <b>Joker</b> (500 €).</p>
+        <p>Die Zahl im Kreis sagt, wie viel Prozent der Menschen die Frage lösen (geschätzt). ${timeFor(0) ? `Pro Frage hast du <b>${timeFor(0)} Sekunden</b>.` : 'Ohne Zeitlimit.'}</p>
+        ${daily ? `<p>Heute schon gespielt: ${daily.reached != null ? `gelöst bis zur <b>${daily.reached} %-Frage</b>` : 'schon die erste Frage verpasst'}. Eine weitere Runde zählt nicht neu.</p>` : ''}
+        <div class="stack"><button class="btn primary" data-act="go">Los geht's</button></div>`);
+      if (G !== my) return;
+      saveRun(0);
+    }
 
-    for (G.i = 0; G.i < TIERS.length; G.i++) {
-      const i = G.i, q = G.run[i];
+    for (; my.i < TIERS.length; my.i++) {
+      const i = my.i, q = my.run[i];
       updateHud();
 
       // Ausstieg nach der 30 %-Frage
       if (i === CASHOUT_AFTER + 1) {
-        rivalsCashOut();
+        if (!G.cashoutDone) { rivalsCashOut(); G.cashoutDone = true; }
         if (G.me.alive && !G.me.ghost) {
           const act = await sheet(`
             ${sheetBooth(Cast.scene('cashout'))}<h2>Ausstieg möglich</h2>
             <p>Du hast die 30 %-Frage geschafft. Du kannst jetzt mit deinem Restgeld von <b>${eur(G.me.money)}</b> nach Hause gehen – oder weiterspielen und auf den Jackpot (${eur(G.pot)}) zielen.</p>
             <div class="stack"><button class="btn primary" data-act="stay">Weiterspielen</button><button class="btn" data-act="cash">${eur(G.me.money)} nehmen und gehen</button></div>`);
+          if (G !== my) return;
           if (act === 'cash') {
             G.me.cashed = true; G.me.alive = false; G.me.ghost = true; G.me.winnings = G.me.money; G.me.outAt = i;
             G.seats[ME_SEAT].st = 'cashed';
             Sound.coin(); renderArena();
+            writeDaily(); saveRun(i);
             const a2 = await sheet(`<h2>${eur(G.me.winnings)} gesichert</h2><p>Willst du die restlichen Fragen <b>außer Konkurrenz</b> weiterspielen? Das zählt nicht mehr fürs Geld, aber für dich.</p>
               <div class="stack"><button class="btn primary" data-act="on">Außer Konkurrenz weiter</button><button class="btn" data-act="end">Zum Ergebnis</button></div>`);
+            if (G !== my) return;
             if (a2 === 'end') break;
           }
         }
         updateHud();
       }
 
-      // Finale
+      // Finale: Die Mitspieler entscheiden vor der Frage – rund 40 % nehmen den sicheren Anteil.
       let finalPlay = true;
+      if (i === FINAL) for (const r of G.rivals) if (r.alive && r.final == null && G.simRng() < 0.4) r.final = 'safe';
       if (i === FINAL && G.me.alive && !G.me.ghost) {
         const fin = G.rivals.filter(r => r.alive).length + 1;
         const share = SAFE_SHARE / fin;
@@ -580,14 +882,17 @@
           <div class="kv"><span>Sicher nehmen</span><span>${eur(share)}</span><span>Jackpot für die Richtigen</span><span>${eur(G.pot)}</span></div>
           <p>Spielst du und liegst richtig, teilst du dir den Jackpot mit allen, die ebenfalls richtig liegen. Liegst du falsch, gehst du leer aus.</p>
           <div class="stack"><button class="btn primary" data-act="play">1 %-Frage spielen</button><button class="btn" data-act="safe">${eur(share)} nehmen</button></div>`);
+        if (G !== my) return;
         if (act === 'safe') { finalPlay = false; G.me.final = 'safe'; G.me.winnings = share; G.me.ghost = true; }
       }
 
       // Frage stellen
-      if (i > 0 || true) await stageIntro(i, q, jokerAvail(i, G.me.jokers) > 0 && G.me.alive && !G.me.ghost && (i === JOKER_AT[0] || i === JOKER_AT[1]) ? ' · <b>Joker frei!</b>' : '');
-      const canPass = G.me.alive && !G.me.ghost && jokerAvail(i, G.me.jokers) > 0;
+      const outOfPlay = () => G.me.ghost || !G.me.alive;
+      await stageIntro(i, q, jokerAvail(i, G.me.jokers) > 0 && !outOfPlay() && (i === JOKER_AT[0] || i === JOKER_AT[1]) ? ' · <b>Joker frei!</b>' : '');
+      if (G !== my) return;
+      const canPass = !outOfPlay() && jokerAvail(i, G.me.jokers) > 0;
       renderQuestion(q, {
-        kicker: i === FINAL ? 'Die 1 %-Frage' : `Frage ${i + 1} von ${TIERS.length}${G.me.ghost ? ' · außer Konkurrenz' : ''}`,
+        kicker: i === FINAL ? 'Die 1 %-Frage' : `Frage ${i + 1} von ${TIERS.length}${outOfPlay() ? ' · außer Konkurrenz' : ''}`,
         sub: `${q.tier} % lösen sie (geschätzt) · ${q.cat}`,
       });
       planLockins(timeFor(i));
@@ -599,22 +904,27 @@
         if (!panicked && left < 5000) { panicked = true; Cast.pose(booth(), 'a', 'shock'); Cast.pose(booth(), 'b', 'happy'); }
       };
       const res = await waitForLock(timeFor(i), { canPass });
+      if (!(await still(my))) return;
       tickLockins(Infinity);
 
       let ok = false;
       if (res.passed) {
         G.me.jokers++; G.me.money -= JOKER_COST; G.pot += JOKER_COST; G.me.results[i] = 'pass'; G.seats[ME_SEAT].joker = true;
+        markSeen(q);
         Sound.coin();
       } else {
         ok = isCorrect(q, res.val);
-        if (!G.me.ghost || G.me.final === 'safe' || G.me.cashed || G.me.outAt != null) record(q, ok);
+        record(q, ok);
         await sleep(350);
+        if (!(await still(my))) return;
         Sound.drum();
         await sleep(900);
-        await revealInline(q, res.val, ok);
+        if (!(await still(my))) return;
+        revealInline(q, res.val, ok);
         if (ok) { Sound.correct(); buzz(30); confetti(60); } else { Sound.wrong(); buzz([80, 50, 80]); }
         Cast.pose(booth(), 'a', ok ? 'happy' : 'sad'); Cast.pose(booth(), 'b', ok ? 'shock' : 'happy');
         await sleep(900);
+        if (!(await still(my))) return;
       }
 
       // Mitspieler
@@ -631,6 +941,8 @@
       // Finale auswerten
       let finalInfo = '';
       if (i === FINAL) finalInfo = settleFinal(ok && meWasIn && finalPlay);
+      writeDaily();
+      saveRun(i + 1);
 
       renderArena();
       dropSeats($('#arena'), dropped);
@@ -639,6 +951,7 @@
       ticker(dropped.length ? `<b>${dropped.length}</b> ${dropped.length === 1 ? 'Person ist' : 'Personen sind'} raus${dropped.includes(ME_SEAT) ? ' – <b>auch du</b>' : ''}. Noch <b>${left}</b> im Spiel.` : `Alle haben es geschafft. Noch <b>${left}</b> im Spiel.`);
 
       const act = await revealSheet(q, res, ok, dropped, finalInfo, meWasIn);
+      if (G !== my) return;
       if (act === 'end') break;
     }
 
@@ -675,11 +988,10 @@
 
   function settleFinal(meRight) {
     const finalists = G.rivals.filter(r => r.alive);
-    // Mitspieler entscheiden vor der Frage: ~40 % nehmen den sicheren Anteil.
+    // Die Sicher-Entscheidung der Mitspieler fiel schon vor der Frage (runShow); hier wird nur gezählt.
     let safeN = 0, rightN = meRight ? 1 : 0;
     const totalFin = finalists.length + (G.me.final ? 1 : 0);
     for (const r of finalists) {
-      if (r.final === undefined && G.simRng() < 0.4) { r.final = 'safe'; safeN++; continue; }
       if (r.final === 'safe') { safeN++; continue; }
       if (r.lastOk) { r.final = 'won'; rightN++; } else r.final = 'lost';
     }
@@ -704,7 +1016,7 @@
     let buttons;
     if (i === FINAL) buttons = `<button class="btn primary" data-act="next">Zum Ergebnis</button>`;
     else if (meWasIn && !ok && !res.passed) buttons = `<button class="btn primary" data-act="next">Außer Konkurrenz weiter</button><button class="btn" data-act="end">Zum Ergebnis</button>`;
-    else buttons = `<button class="btn primary" data-act="next">Nächste Frage · ${TIERS[i + 1]} %</button>${G.me.ghost ? '<button class="btn" data-act="end">Beenden</button>' : ''}`;
+    else buttons = `<button class="btn primary" data-act="next">Nächste Frage · ${TIERS[i + 1]} %</button>${G.me.ghost || !G.me.alive ? '<button class="btn" data-act="end">Zum Ergebnis</button>' : ''}`;
     const p = sheet(`${verdict}${outMsg}
       ${chalk(q)}
       ${studioBars(q, G.studio, res.passed ? null : res.val, res.passed)}
@@ -717,33 +1029,32 @@
 
   async function showResult() {
     const me = G.me;
-    const reachedIdx = me.outAt != null ? me.outAt : (me.results.filter(Boolean).length ? TIERS.length - 1 : 0);
-    const reachedTier = TIERS[reachedIdx];
+    store.del('run');
+    const solvedIdx = lastSolved(me); // zuletzt gelöste Stufe, nicht die verpasste
     const solvedAll = me.final === 'won';
     let headline, big;
     if (me.final === 'won') { headline = 'Du hast die 1 %-Frage geknackt!'; big = eur(me.winnings); }
     else if (me.final === 'safe') { headline = 'Sicher ist sicher'; big = eur(me.winnings); }
     else if (me.final === 'lost') { headline = 'Bis ins Finale!'; big = eur(me.winnings); }
     else if (me.cashed) { headline = 'Mit dem Einsatz nach Hause'; big = eur(me.winnings); }
-    else { headline = `Raus bei der ${reachedTier} %-Frage`; big = '0 €'; }
+    else { headline = `Raus bei der ${TIERS[me.outAt ?? 0]} %-Frage`; big = '0 €'; }
     if (solvedAll) { Sound.fanfare(); confetti(220, true); }
     const ghostBest = me.results.reduce((b, r, i) => (r === 'ghost-ok' ? i : b), -1);
     const grid = shareGrid();
-    if (G.mode === 'daily') {
-      const d = store.get('daily', {});
-      if (!d[today()]) { d[today()] = { reached: reachedTier, grid, won: me.winnings }; store.set('daily', d); }
-    }
+    writeDaily();
     const best = store.get('best', {});
-    const score = me.final ? 100 : reachedIdx;
-    if (!(best[G.mode] >= score)) { best[G.mode] = score; store.set('best', best); }
-    const beat = Math.round(100 - reachedTier);
+    const score = solvedAll ? 100 : solvedIdx;
+    if (!(Number(best[G.mode]) >= score)) { best[G.mode] = score; store.set('best', best); }
+    const beatTxt = solvedAll ? 'Das schafft geschätzt nur etwa 1 von 100.'
+      : solvedIdx < 0 ? `Die erste Frage lösen geschätzt ${TIERS[0]} % – beim nächsten Mal bist du dabei.`
+        : `Die ${TIERS[solvedIdx]} %-Frage hast du gelöst – du warst also besser als rund ${100 - TIERS[solvedIdx]} % der Leute.`;
     const act = await sheet(`
       ${sheetBooth(Cast.scene(me.final === 'won' ? 'win' : me.final === 'safe' ? 'safe' : 'lose'))}
       <h2>${headline}</h2>
       <div class="big-num">${big}</div>
-      <p>${me.final === 'won' ? 'Das schafft geschätzt nur etwa 1 von 100.' : me.outAt != null && !me.cashed ? `Die Frage davor lösen geschätzt ${TIERS[Math.max(0, reachedIdx - 1)]} % – du warst also schon besser als rund ${Math.max(0, 100 - TIERS[Math.max(0, reachedIdx - 1)])} % der Leute.` : `Du warst besser als rund ${beat} % der Leute.`}</p>
-      ${ghostBest > (me.outAt ?? -1) ? `<p>Außer Konkurrenz hast du noch die <b>${TIERS[ghostBest]} %-Frage</b> gelöst.</p>` : ''}
-      <div class="share-grid">${grid}</div>
+      <p>${beatTxt}</p>
+      ${ghostBest > solvedIdx ? `<p>Außer Konkurrenz hast du noch die <b>${TIERS[ghostBest]} %-Frage</b> gelöst.</p>` : ''}
+      <div class="share-grid">${[...grid].slice(0, 10).join('')}<br>${[...grid].slice(10).join('')}</div>
       <div class="stack">
         <button class="btn primary" data-act="share">Ergebnis teilen</button>
         <button class="btn" data-act="again">${G.mode === 'daily' ? 'Normale Show spielen' : 'Nochmal spielen'}</button>
@@ -763,8 +1074,11 @@
   }
   async function shareResult() {
     const me = G.me;
-    const reached = me.final === 'won' ? '1 %-Frage geknackt 🏆' : me.outAt != null ? `raus bei der ${TIERS[me.outAt]} %-Frage` : me.final ? 'im Finale' : '';
-    const text = `Ein Prozent${G.mode === 'daily' ? ' – Tagesshow ' + new Date().toLocaleDateString('de-DE') : ''}\n${reached}\n${shareGrid()}\n${location.href.split('#')[0]}`;
+    const k = lastSolved(me);
+    const reached = me.final === 'won' ? '1 %-Frage geknackt 🏆' : me.cashed ? `mit ${eur(me.winnings)} ausgestiegen nach der ${TIERS[k]} %-Frage`
+      : me.final ? 'im Finale' : me.outAt != null ? `raus bei der ${TIERS[me.outAt]} %-Frage` : '';
+    // Link ohne Abfrage (?stumm=1, ?seed=…) und ohne Anker
+    const text = `Ein Prozent${G.mode === 'daily' ? ' – Tagesshow ' + dayText(G.day) : ''}\n${reached}\n${shareGrid()}\n${location.origin + location.pathname}`;
     try {
       if (navigator.share) { await navigator.share({ text }); return; }
       await navigator.clipboard.writeText(text); toast('In die Zwischenablage kopiert');
@@ -775,7 +1089,9 @@
   // Party (mehrere Personen, ein Gerät)
   // =====================================================================
   const PCOLORS = ['#ffc940', '#2fe39f', '#22d3ee', '#ff7ab6', '#a78bfa', '#fb923c'];
-  let partyNames = store.get('partyNames', ['', '']);
+  // 2–6 Namen (Text); alles andere aus dem Speicher wird verworfen
+  let partyNames = store.get('partyNames', []).filter(n => typeof n === 'string').slice(0, 6);
+  while (partyNames.length < 2) partyNames.push('');
 
   function renderPartySetup() {
     $('#party-names').innerHTML = partyNames.map((n, i) => `
@@ -794,32 +1110,39 @@
     const rng = mulberry((Math.random() * 2 ** 32) >>> 0);
     G = { mode: 'party', rng, run: pickRun(rng), i: 0, pot: 0, me: { results: [] },
       players: names.map((name, k) => ({ name, color: PCOLORS[k], alive: true, jokers: 0, reached: -1, results: [] })) };
+    const my = G;
     show('game'); renderArena(); updateHud(); keepAwake(true); mountBooth(); G.lockTotal = 0; renderLockbar();
     ticker('Jede Person antwortet verdeckt. Erst wenn alle dran waren, wird aufgelöst.');
     await sheet(`${sheetBooth(Cast.scene('party'))}<h2>Party!</h2><p>${G.players.map(p => esc(p.name)).join(', ')} – 19 Fragen, verdeckt antworten, Gerät weitergeben. Ab 75 % und 50 % gibt es je einen Joker.</p>
       <div class="stack"><button class="btn primary" data-act="go">Los geht's</button></div>`);
+    if (G !== my) return;
 
-    for (G.i = 0; G.i < TIERS.length; G.i++) {
-      const i = G.i, q = G.run[i];
+    for (my.i = 0; my.i < TIERS.length; my.i++) {
+      const i = my.i, q = my.run[i];
       const alive = G.players.filter(p => p.alive);
       if (!alive.length) break;
       updateHud();
       await stageIntro(i, q);
+      if (G !== my) return;
       const answers = [];
       for (const p of alive) {
         // Vorhang
         $('#q-text').innerHTML = ''; $('#q-visual').innerHTML = ''; $('#answer').innerHTML = '';
         await sheet(`${sheetBooth(Cast.scene('curtain', { name: esc(p.name) }))}<p>Frage ${i + 1} · ${q.tier} %</p><p>Gib das Gerät an</p><div class="curtain-name" style="color:${p.color}">${esc(p.name)}</div>
           <div class="stack"><button class="btn primary" data-act="go">Ich bin ${esc(p.name)} – Frage zeigen</button></div>`);
+        if (G !== my) return;
         renderQuestion(q, { kicker: `${p.name} ist dran · Frage ${i + 1}/${TIERS.length}`, sub: `${q.tier} % lösen sie (geschätzt) · ${q.cat}` });
         Sound.whoosh();
         const res = await waitForLock(timeFor(i), { canPass: jokerAvail(i, p.jokers) > 0 });
+        if (!(await still(my))) return;
         answers.push({ p, res, ok: !res.passed && isCorrect(q, res.val) });
-        if (!res.passed) record(q, answers.at(-1).ok);
+        if (res.passed) markSeen(q); else record(q, answers.at(-1).ok);
         await sleep(400);
+        if (!(await still(my))) return;
       }
       // Auflösung
       Sound.drum(); await sleep(1000);
+      if (!(await still(my))) return;
       const anyOk = answers.some(a => a.ok || a.res.passed);
       for (const a of answers) {
         if (a.res.passed) { a.p.jokers++; a.p.results[i] = 'pass'; a.p.reached = i; }
@@ -836,6 +1159,7 @@
         <div class="party-res">${answers.map(a => `<div class="pchip"><span class="dot" style="background:${a.p.color}">${esc(a.p.name[0])}</span>${esc(a.p.name)}
           <span class="tag ${a.res.passed ? 'pass' : a.ok ? 'ok' : 'bad'}">${esc(fmt(a))} ${a.res.passed ? '🃏' : a.ok ? '✓' : '✕'}</span></div>`).join('')}</div>
         <div class="stack"><button class="btn primary" data-act="next">${last ? 'Zur Siegerehrung' : `Nächste Frage · ${TIERS[i + 1]} %`}</button></div>`);
+      if (G !== my) return;
       if (stillIn === 0) break;
     }
     keepAwake(false);
@@ -846,6 +1170,7 @@
       <div class="party-res">${ranked.map((p, k) => `<div class="pchip"><span class="dot" style="background:${p.color}">${k + 1}</span>${esc(p.name)}
         <span class="tag">${p.reached < 0 ? 'erste Frage verpasst' : `bis ${TIERS[p.reached]} %`}${p.jokers ? ` · ${p.jokers} Joker` : ''}</span></div>`).join('')}</div>
       <div class="stack"><button class="btn primary" data-act="again">Revanche</button><button class="btn ghost" data-act="home">Zum Start</button></div>`);
+    if (G !== my) return;
     if (act === 'again') return runParty();
     goHome();
   }
@@ -871,18 +1196,25 @@
   async function runTraining(band) {
     resetStage();
     const rng = mulberry((Math.random() * 2 ** 32) >>> 0);
-    const pool = shuffle(BANK.filter(q => band.tiers.includes(q.tier)), rng).sort((a, b) => b.p - a.p > 0 ? 1 : -1);
-    // grob nach Schwierigkeit, innerhalb gemischt
-    const deck = shuffle(pool, rng);
+    // Runden von etwa zehn Fragen, jede von leicht nach schwer; jede Stufe verteilt sich gleichmäßig über alle Runden.
+    // So kommt nicht erst das ganze 90-%-Paket am Stück. „Alles gemischt“ bleibt gemischt.
+    const deck = shuffle(BANK.filter(q => band.tiers.includes(q.tier)), rng);
+    if (band.key !== 'all') {
+      const runden = Math.ceil(deck.length / 10), runde = new Map();
+      for (const t of band.tiers) deck.filter(q => q.tier === t).forEach((q, k, l) => runde.set(q, Math.floor(k * runden / l.length)));
+      deck.sort((a, b) => runde.get(a) - runde.get(b) || b.tier - a.tier);
+    }
     G = { mode: 'training', rng, i: 0, right: 0, asked: 0, streak: 0, seats: [], me: { results: [] } };
+    const my = G;
     show('game'); renderArena(); updateHud(); mountBooth(); G.lockTotal = 0; renderLockbar();
     $('#arena').className = ''; $('#arena').innerHTML = '';
     Cast.play(booth(), Cast.scene('training'));
     ticker(`<b>${band.name}</b> · ${deck.length} Fragen · ohne Zeitdruck`);
     for (let k = 0; k < deck.length; k++) {
       const q = deck[k];
-      renderQuestion(q, { kicker: `Training · ${band.name} · ${k + 1}/${deck.length}`, sub: `${q.tier} % lösen sie (geschätzt) · ${q.cat}` });
+      renderQuestion(q, { kicker: `Training · ${band.name} · ${k + 1}/\u2060${deck.length}`, sub: `${q.tier} % lösen sie (geschätzt) · ${q.cat}` });
       const res = await waitForLock(0, { canPass: false });
+      if (!(await still(my))) return;
       const ok = isCorrect(q, res.val);
       record(q, ok);
       G.asked++; if (ok) { G.right++; G.streak++; } else G.streak = 0;
@@ -893,6 +1225,7 @@
         ${chalk(q)}
         <p>${G.right} von ${G.asked} richtig · Serie ${G.streak}</p>
         <div class="stack">${k < deck.length - 1 ? '<button class="btn primary" data-act="next">Nächste Frage</button>' : ''}<button class="btn ${k < deck.length - 1 ? 'ghost' : 'primary'}" data-act="end">Training beenden</button></div>`);
+      if (G !== my) return;
       if (act === 'end') break;
     }
     goHome();
@@ -919,11 +1252,12 @@
     const rows = TIERS.map(t => {
       const qs = BANK.filter(q => q.tier === t);
       let n = 0, c = 0;
-      qs.forEach(q => { const s = stats[q.id]; if (s) { n += s[0]; c += s[1]; } });
+      qs.forEach(q => { const s = statOf(q.id); if (s) { n += Number(s[0]) || 0; c += Number(s[1]) || 0; } });
       return `<tr><td>${t} %</td><td>${qs.length}</td><td>${n}</td><td>${n ? Math.round(100 * c / n) + ' %' : '–'}</td></tr>`;
     }).join('');
     const best = store.get('best', {});
-    const bestTxt = m => best[m] == null ? '–' : best[m] >= 100 ? '1 % geknackt' : `${TIERS[best[m]]} %`;
+    // gespeichert ist die zuletzt gelöste Stufe (Index), 100 = 1 %-Frage geknackt
+    const bestTxt = m => { const b = best[m]; return !Number.isInteger(b) || b < 0 ? '–' : b >= 100 ? '1 % geknackt' : TIERS[b] != null ? `${TIERS[b]} %` : '–'; };
     return sheet(`<h2>Statistik</h2>
       <div class="kv"><span>Beste Show</span><span>${bestTxt('show')}</span><span>Beste Tagesshow</span><span>${bestTxt('daily')}</span></div>
       <p>Deine Lösungsquote pro Stufe. Mit genug Spielen zeigt sich, ob die geschätzten Prozente stimmen.</p>
@@ -932,7 +1266,7 @@
       .then(async act => {
         if (act !== 'export') return;
         const data = JSON.stringify({ exported: new Date().toISOString(), model: { tau: D.tau, kappa: D.kappa },
-          questions: BANK.map(q => ({ id: q.id, tier: q.tier, p: +q.p.toFixed(4), seen: stats[q.id]?.[0] || 0, correct: stats[q.id]?.[1] || 0 })) }, null, 1);
+          questions: BANK.map(q => ({ id: q.id, tier: q.tier, p: +q.p.toFixed(4), seen: statOf(q.id)?.[0] || 0, correct: statOf(q.id)?.[1] || 0 })) }, null, 1);
         try {
           const blob = new Blob([data], { type: 'application/json' });
           const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ein-prozent-statistik-${today()}.json`; a.click();
@@ -975,7 +1309,7 @@
       const k = b.dataset.set, raw = b.dataset.val;
       settings[k] = raw === 'true' ? true : raw === 'false' ? false : raw;
       store.set('settings', settings);
-      Sound.enabled = settings.sound;
+      Sound.enabled = soundOn();
       document.body.classList.toggle('calm', !settings.motion);
       Sound.tap();
       $('#sheet').innerHTML = html();
@@ -990,20 +1324,24 @@
     stopTimer(); keepAwake(false);
     const si = $('#stage-intro'); if (si && !si.hidden) { si.hidden = true; }
     lockResolve = null; cur = null; G = null;
-    $('#overlay').hidden = true;
+    $('#overlay').hidden = true; sheetResolve = null; sheetReturn = null;
     show('home');
+    syncModal();
     updateDailySub();
+    updateResume();
   }
   function updateDailySub() {
-    const d = store.get('daily', {})[today()];
-    $('#daily-sub').textContent = d ? `Heute geschafft: bis ${d.reached} % · ${d.grid}` : 'Heute für alle dieselben Fragen';
+    const d = dailyEntry();
+    $('#daily-sub').textContent = !d ? 'Heute für alle dieselben Fragen'
+      : d.reached != null ? `Heute geschafft: bis ${d.reached} % · ${d.grid}` : `Heute gespielt · ${d.grid}`;
   }
 
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-action]'); if (!b) return;
     Sound.unlock(); Sound.tap();
     const a = b.dataset.action;
-    if (a === 'show' || a === 'daily') runShow(a);
+    if (a === 'show' || a === 'daily') startShow(a);
+    else if (a === 'resume') { const s = savedRun(); if (s) resumeShow(s); else updateResume(); }
     else if (a === 'party-setup') { renderPartySetup(); show('party-setup'); }
     else if (a === 'party-add') { if (partyNames.length < 6) { partyNames.push(''); renderPartySetup(); $$('#party-names input').at(-1).focus(); } }
     else if (a === 'party-start') runParty();
@@ -1016,16 +1354,16 @@
     else if (a === 'lock') finishLock(cur?.val);
     else if (a === 'pass') {
       if (!cur || cur.locked) return;
-      const t = cur.timer; if (t) t.paused = true;
-      const ans = await sheet(`<h2>Joker einsetzen?</h2><p>Du überspringst diese Frage und bist sicher weiter. Der Joker kostet <b>500 €</b>, die in den Jackpot wandern. Pro Spiel gibt es zwei: ab der 75 %- und ab der 50 %-Frage.</p>
-        <div class="stack"><button class="btn primary" data-act="yes">Joker setzen</button><button class="btn" data-act="no">Doch nicht</button></div>`);
-      if (t) t.paused = false;
-      if (ans === 'yes') doPass();
+      hold(async () => {
+        const ans = await sheet(`<h2>Joker einsetzen?</h2><p>Du überspringst diese Frage und bist sicher weiter. Der Joker kostet <b>500 €</b>, die in den Jackpot wandern. Pro Spiel gibt es zwei: ab der 75 %- und ab der 50 %-Frage.</p>
+          <div class="stack"><button class="btn primary" data-act="yes">Joker setzen</button><button class="btn" data-act="no">Doch nicht</button></div>`);
+        if (ans === 'yes') doPass();
+      });
     } else if (a === 'quit') {
-      const t = cur?.timer; if (t) t.paused = true;
-      const ans = await sheet(`<h2>Spiel beenden?</h2><p>Der aktuelle Fortschritt geht verloren.</p><div class="stack"><button class="btn primary" data-act="stay">Weiterspielen</button><button class="btn" data-act="quit">Beenden</button></div>`);
-      if (t) t.paused = false;
-      if (ans === 'quit') goHome();
+      hold(async () => {
+        const ans = await sheet(`<h2>Spiel beenden?</h2><p>Der aktuelle Fortschritt geht verloren.</p><div class="stack"><button class="btn primary" data-act="stay">Weiterspielen</button><button class="btn" data-act="quit">Beenden</button></div>`);
+        if (ans === 'quit') { if (G?.mode === 'show' || G?.mode === 'daily') store.del('run'); goHome(); }
+      });
     }
   });
 
@@ -1039,9 +1377,20 @@
       if (e.key === 'Escape' && $('#overlay').dataset.closable) closeSheet('close');
       return;
     }
+    // Stufen-Intro: Enter/Leertaste zeigen die Frage sofort
+    const si = $('#stage-intro');
+    if (!si.hidden) { if ((e.key === 'Enter' || e.key === ' ') && si._finish) { e.preventDefault(); Sound.tap(); si._finish(); } return; }
     if (!cur || cur.locked || !$('#game').classList.contains('active')) return;
     const k = e.key;
-    if (k === 'Enter') { e.preventDefault(); if (!$('#btn-lock').disabled) finishLock(cur.val); return; }
+    if (k === 'Enter') {
+      const f = document.activeElement;
+      // Enter auf einer per Tab gewählten Antwort wählt sie (das zweite Enter loggt ein);
+      // auf anderen Knöpfen im Spiel (Joker, ✕, Einloggen, Tasten) löst Enter den Knopf selbst aus.
+      const o = f?.closest?.('.opt');
+      if (o && cur.val !== Number(o.dataset.oi)) { e.preventDefault(); choose(Number(o.dataset.oi)); return; }
+      if (!o && f?.tagName === 'BUTTON' && f.closest('#game')) return;
+      e.preventDefault(); if (!$('#btn-lock').disabled) finishLock(cur.val); return;
+    }
     if (cur.q.type === 'choice') {
       const idx = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k.toLowerCase());
       if (idx >= 0 && idx < cur.order.length && k.length === 1) choose(cur.order[idx]);
@@ -1068,17 +1417,22 @@
   });
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (ios && !standalone) { const h = $('#install-hint'); h.hidden = false; h.textContent = 'Tipp: Über „Teilen → Zum Home-Bildschirm“ wird Ein Prozent zur App – auch offline.'; }
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (ios && !standalone) { const h = $('#install-hint'); h.hidden = false; h.textContent = 'Tipp: Über „Teilen → Zum Home-Bildschirm“ werden die drei Spiele zur App – auch offline.'; }
+  // Service Worker erst nach dem Laden anmelden: Seine Vorab-Liste (alle drei Spiele, ~10 MB) soll den Start nicht ausbremsen.
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
   updateDailySub();
+  updateResume();
   updateHomeTeam();
   // Test-Einstieg: einzelne Frage anzeigen (für automatische Layout-Prüfung aller Fragen).
-  function preview(id) {
+  // { show: true }: Kopf wie in der Show – Einlog-Leiste der 99 Mitspieler sichtbar, Moderatoren-Blase mit Text.
+  function preview(id, { show: asShow = false } = {}) {
     const q = BANK.find(x => x.id === id); if (!q) return false;
     G = { mode: 'training', rng: Math.random, right: 0, asked: 0, streak: 0, seats: [], me: { results: [] } };
-    show('game'); renderArena(); updateHud(); mountBooth(); G.lockTotal = 0; renderLockbar();
-    renderQuestion(q, { kicker: 'Vorschau', sub: `${q.tier} % · ${q.cat}` });
+    show('game'); renderArena(); updateHud(); mountBooth();
+    G.lockTotal = asShow ? 99 : 0; G.lockDone = 0; renderLockbar();
+    if (asShow) { const b = booth(); b.querySelector('.bubble').textContent = 'Ich sehe Schweiß. Viel Schweiß.'; b.querySelector('.who').textContent = 'Rocco'; }
+    renderQuestion(q, asShow ? { kicker: `Frage 1 von ${TIERS.length}`, sub: `${q.tier} % lösen sie (geschätzt) · ${q.cat}` } : { kicker: 'Vorschau', sub: `${q.tier} % · ${q.cat}` });
     return true;
   }
   window.__einProzent = { BANK, pickRun, isCorrect, norm, preview, get G() { return G; } }; // für Tests
