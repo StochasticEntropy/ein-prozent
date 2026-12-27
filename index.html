@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ein Prozent</title>
-<meta name="description" content="Drei Quizspiele: Besserwisser – die Quizshow, Ein Prozent – der Klassiker, und die Rätselwelten in 3D.">
+<meta name="description" content="Vier Quizspiele: Schluss mit lustig, Besserwisser – die Quizshow, Ein Prozent – der Klassiker, und die Rätselwelten in 3D.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0a0d24">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,15 +23,22 @@
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <main id="app">
-  <!-- ========== Startseite: drei Türen ========== -->
+  <!-- ========== Startseite: vier Türen ========== -->
   <section id="start" class="screen active" aria-labelledby="start-title">
     <div class="start-inner">
       <h1 class="start-title" id="start-title">Was spielen wir?</h1>
       <nav class="doors" aria-label="Spiele">
+        <a class="door door-sml" href="show/" data-door="sml">
+          <img class="door-sml-bg" src="show/media/door-sml.webp" alt="" aria-hidden="true">
+          <span class="door-logo sml-logo">SCHLUSS <em>MIT LUSTIG</em></span>
+          <span class="door-name">Die große Abendshow</span>
+          <small>90&nbsp;% bis 1&nbsp;% · 100&nbsp;Teilnehmer · Studio, Solo &amp; Weiterreichen</small>
+          <span class="door-go sml-go" aria-hidden="true">Spielen ›</span>
+        </a>
         <a class="door door-bw" href="quiz2/" data-door="bw">
           <span class="door-logo">BESSER<em>WISSER</em></span>
           <span class="door-name">Die Quizshow</span>
-          <small>Tablet als Bühne, Handys als Pulte – oder solo · 10&nbsp;Fragen · etwa 10&nbsp;Minuten</small>
+          <small>Tablet als Bühne, Handys als Pulte – oder solo · 10&nbsp;Fragen · 3&nbsp;Karten</small>
           <span class="door-go" aria-hidden="true">Spielen ›</span>
         </a>
         <a class="door door-ep" href="#ein-prozent" data-door="ep">

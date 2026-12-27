@@ -93,14 +93,14 @@
     { id: 'a-februar-gleich', fam: 'monat-gleicher-wochentag', cat: 'Zeit', type: 'choice',
       q: 'Welcher Monat kann am selben Wochentag beginnen und enden?',
       opts: ['Februar', 'Januar', 'April', 'Keiner'], a: 0, r: [2, 2, 2, 1, 0],
-      ex: 'Erster und letzter Tag fallen nur dann auf denselben Wochentag, wenn der Monat 29 Tage hat (vom 1. bis zum 29. sind es genau 28 Tage = 4 Wochen) – das ist der Februar im Schaltjahr.' },
+      ex: 'Erster und letzter Tag haben denselben Wochentag nur bei 29 Tagen (vom 1. zum 29. sind es 28 Tage = 4 Wochen) – 29 Tage hat nur der Februar im Schaltjahr.' },
     { id: 'a-buchseiten', fam: 'wer-flunkert', cat: 'Logik', type: 'choice',
       q: 'In einem normalen Buch ist Seite 1 eine rechte Seite. Drei Kinder haben je einen Geldschein darin versteckt. Ali: „Zwischen Seite 20 und 21.“ Bea: „Zwischen Seite 35 und 36.“ Cem: „Zwischen Seite 50 und 51.“ Wer flunkert?',
       opts: ['Bea', 'Ali', 'Cem'], a: 0, r: [2, 3, 2, 0, 0],
       ex: 'Ist Seite 1 rechts, stehen ungerade Seiten immer vorn auf einem Blatt und die nächste gerade Seite auf dessen Rückseite. 35 und 36 sind also dasselbe Blatt – dazwischen passt nichts. 20|21 und 50|51 liegen sich im aufgeschlagenen Buch gegenüber.' },
     { id: 'a-hahn-ei', fam: 'falsche-voraussetzung', cat: 'Logik', type: 'choice',
       q: 'Ein Hahn sitzt genau auf dem Dachfirst einer Scheune und legt ein Ei. Auf welche Seite rollt es?',
-      opts: ['Auf keine – Hähne legen keine Eier', 'Nach links', 'Nach rechts', 'Es bleibt oben liegen'], a: 0, r: [1, 1, 2, 0, 0],
+      opts: ['Hähne legen keine Eier', 'Nach links', 'Nach rechts', 'Es bleibt oben liegen'], a: 0, r: [1, 1, 2, 0, 0],
       ex: 'Eier legen nur Hennen. Der Hahn legt gar keins.' },
     { id: 'a-dreisilbig', fam: 'autologisch', cat: 'Logik', type: 'choice',
       q: 'Welches dieser Wörter beschreibt sich selbst richtig?',
@@ -348,7 +348,7 @@
       ex: 'Die Flasche: Ihr schmaler oberer Teil heißt Flaschenhals, darin steckt oft ein Korken – einen Kopf wie ein Lebewesen hat sie nicht.' },
     { id: 'a2b-rechte-hand', fam: 'eigene-hand-dreht-mit', cat: 'Logik', type: 'choice',
       q: 'Du hebst deine rechte Hand. Dann drehst du dich um, sodass du in die Gegenrichtung schaust. Welche Hand hältst du jetzt hoch?',
-      opts: ['Die rechte', 'Die linke', 'Kommt auf die Blickrichtung an'], a: 0, noShuffle: true, r: [0, 1, 1, 0, 0],
+      opts: ['Die rechte', 'Die linke', 'Je nach Blickrichtung'], a: 0, noShuffle: true, r: [0, 1, 1, 0, 0],
       ex: 'Deine Hände drehen sich mit dir mit. Die erhobene Hand bleibt deine rechte – egal, wohin du schaust.' },
     { id: 'a2b-milch', fam: 'milchfarbe-fell', cat: 'Logik', type: 'choice',
       q: 'Auf einer Weide stehen drei schwarze und zwei braune Kühe. Welche Farbe hat die Milch der schwarzen Kühe?',
@@ -2097,7 +2097,7 @@
     { id: 'b2b-draufsicht-pyramide', fam: 'koerper-aus-ansicht', cat: 'Bilder', type: 'choice',
       q: 'So sieht ein Körper genau von oben aus. Die Linien sind Kanten. Welcher Körper kann es sein?', svg: svgDraufsicht(),
       opts: ['Eine Pyramide', 'Ein Würfel', 'Ein Kegel', 'Ein Zylinder'], a: 0, r: [1, 1, 0, 0, 0],
-      ex: 'Von oben sieht man die quadratische Grundfläche und vier Kanten, die zur Spitze in der Mitte laufen. Ein Würfel wäre ein Quadrat ohne Diagonalen, Kegel und Zylinder wären rund.' },
+      ex: 'Von oben sieht man das Grundquadrat und vier Kanten zur Spitze in der Mitte. Ein Würfel zeigt oben keine Diagonalen, Kegel und Zylinder sind rund.' },
     { id: 'b2b-falten-stern', fam: 'falten-feld-treffen', cat: 'Bilder', type: 'number',
       q: 'Das Blatt wird an der gestrichelten Linie gefaltet: Die linke Hälfte klappt auf die rechte. Auf welcher Zahl liegt der Stern dann?', svg: svgFaltenStern(),
       a: 3, r: [1, 1, 0, 0, 0],
@@ -2143,7 +2143,7 @@
     { id: 'b2b-stempel', fam: 'stempel-abdruck', cat: 'Bilder', type: 'choice', noShuffle: true,
       q: 'Oben siehst du die Gummiseite eines Stempels, von unten betrachtet. Welcher Abdruck kann damit auf dem Papier entstehen?', svg: svgStempel(),
       opts: ['A', 'B', 'C', 'D'], a: 0, r: [1, 2, 1, 0, 0],
-      ex: 'Beim Stempeln wird das Bild gespiegelt: Ein spiegelverkehrtes F auf dem Gummi druckt ein richtiges F. B, C und D sind alle noch spiegelverkehrt – nur unterschiedlich gedreht.' },
+      ex: 'Beim Stempeln wird das Bild gespiegelt: Ein spiegelverkehrtes F auf dem Gummi druckt ein richtiges F (A). B, C und D bleiben spiegelverkehrt.' },
     { id: 'b2b-wasserglas', fam: 'wasser-bleibt-waagrecht', cat: 'Bilder', type: 'choice', noShuffle: true,
       q: 'Ein halb volles Glas Wasser wird schräg gehalten und ruhig festgehalten. Welches Bild zeigt das Wasser richtig?', svg: svgGlaeser(),
       opts: ['A', 'B', 'C', 'D'], a: 0, r: [1, 1, 2, 0, 0],
@@ -2682,7 +2682,7 @@
     { id: 'b2c-kachel-luecke', fam: 'kachel-luecke', cat: 'Bilder', type: 'choice', noShuffle: true,
       q: 'Welche Fliese gehört in die Lücke?', svg: svgKachel(),
       opts: ['A', 'B', 'C', 'D'], a: 2, r: [1, 1, 0, 0, 0],
-      ex: 'Je vier Fliesen bilden einen Kreis, und die Kreise wechseln pink – türkis wie auf einem Schachbrett. In die Lücke gehört ein türkisfarbener Viertelkreis, dessen Ecke unten links in der Fliese liegt.' },
+      ex: 'Je vier Fliesen bilden einen Kreis, pink und türkis wechseln schachbrettartig. In die Lücke gehört ein türkiser Viertelkreis mit Ecke unten links: C.' },
     { id: 'b2c-symbole-rotieren', fam: 'symbole-rotieren', cat: 'Bilder', type: 'choice', noShuffle: true,
       q: 'Welche Reihe gehört an die Stelle des Fragezeichens?', svg: svgSymRot(),
       opts: ['A', 'B', 'C', 'D'], a: 2, r: [1, 1, 0, 0, 0],
@@ -3511,7 +3511,7 @@
     { id: 'p-schatten-laenge', fam: 'schatten-laenge', cat: 'Bilder', type: 'choice', noShuffle: true,
       q: 'Die Sonne scheint auf vier Pfähle. Welcher Schatten kann so nicht stimmen?', svg: svgSchatten(),
       opts: ['A', 'B', 'C', 'D'], a: 1, r: [2, 1, 1, 0, 0],
-      ex: 'Bei gleichem Sonnenstand gilt: Je höher der Pfahl, desto länger der Schatten – hier ist jeder gut halb so lang wie sein Pfahl. Nur der höchste Pfahl B hat einen viel zu kurzen Schatten.' },
+      ex: 'Bei gleichem Sonnenstand gilt: Je höher der Pfahl, desto länger der Schatten. Nur der höchste Pfahl B wirft hier einen viel zu kurzen Schatten.' },
     { id: 'p-silhouette', fam: 'silhouette', cat: 'Bilder', type: 'choice', noShuffle: true,
       q: 'Welcher Schattenriss gehört zu dem Roboter oben?', svg: svgSilhouette(),
       opts: ['A', 'B', 'C', 'D'], a: 1, r: [1, 1, 1, 0, 0],
@@ -3542,7 +3542,7 @@
     { id: 'p-kopfstand-form', fam: 'symmetrie-erkennen', cat: 'Bilder', type: 'choice', noShuffle: true,
       q: 'Du drehst das Handy einmal auf den Kopf. Welche Figur sieht danach genauso aus wie vorher?', svg: svgKopfstand(),
       opts: ['A', 'B', 'C', 'D'], a: 2, r: [1, 1, 2, 0, 0],
-      ex: 'Herz, Mond und Pfeil sehen auf dem Kopf anders aus: Das Herz steht dann mit der Spitze nach oben, der Mond öffnet sich nach links statt nach rechts, der Pfeil zeigt nach unten. Nur die Treppenform C geht durch eine halbe Drehung in sich selbst über.' },
+      ex: 'Auf dem Kopf ändern sich Herz (Spitze oben), Mond (öffnet links) und Pfeil (zeigt abwärts). Nur die Treppenform C bleibt bei einer halben Drehung gleich.' },
     // ===== schwer =====
     { id: 'p-bau-gedreht', fam: 'bau-drehen-spiegeln', cat: 'Bilder', type: 'choice', noShuffle: true,
       q: 'Welcher der vier Würfelbauten ist derselbe wie oben – nur auf dem Tisch gedreht?', svg: svgBau3D(),
@@ -3551,7 +3551,7 @@
     { id: 'p-farbwuerfel', fam: 'farbnetz-wuerfel', cat: 'Bilder', type: 'choice', noShuffle: true,
       q: 'Das bunte Netz wird zu einem Würfel gefaltet, die bunte Seite kommt nach außen. Welcher Würfel kann daraus entstehen?', svg: svgFarbNetz(),
       opts: ['A', 'B', 'C', 'D'], a: 0, r: [2, 2, 1, 1, 0],
-      ex: 'Gegenüber liegen Pink–Gelb, Türkis–Grün und Weiß–Lila. B zeigt Pink und Gelb gleichzeitig – unmöglich. Gefaltet liegt Türkis vorn, Pink oben, Lila rechts: genau die Ecke von A. C und D zeigen zwar drei Nachbarfarben, aber in spiegelverkehrter Reihenfolge – so sähe der Würfel nur aus, wenn die bunte Seite innen läge.' },
+      ex: 'Gegenüber: Pink–Gelb (B raus), Türkis–Grün, Weiß–Lila. Gefaltet: Türkis vorn, Pink oben, Lila rechts (A). C und D sind spiegelverkehrt (bunt innen).' },
     { id: 'p-labyrinth', fam: 'labyrinth-eingang', cat: 'Bilder', type: 'choice', noShuffle: true,
       q: 'Durch welchen Eingang kommst du zum Stern in der Mitte?', svg: svgLabyrinth(),
       opts: ['A', 'B', 'C', 'D'], a: 3, r: [2, 1, 1, 1, 0],
@@ -4113,7 +4113,7 @@
     { id: 'p2-zahnstange', fam: 'zahnstange-richtung', cat: 'Bilder', type: 'choice',
       q: 'Das Zahnrad dreht sich in Pfeilrichtung. In welche Richtung bewegt sich die Zahnstange darüber?', svg: svgZahnstange(),
       opts: ['Nach links', 'Nach rechts'], a: 0, r: [1, 1, 1, 0, 0],
-      ex: 'Der Pfeil zeigt unten nach rechts – das Rad dreht sich gegen den Uhrzeigersinn. Oben, wo die Zahnstange eingreift, laufen die Zähne dann nach links und nehmen sie mit.' },
+      ex: 'Der Pfeil zeigt unten nach rechts – das Rad dreht gegen den Uhrzeigersinn. Oben, wo die Zahnstange greift, laufen die Zähne nach links und nehmen sie mit.' },
     { id: 'p2-waagen-leichteste', fam: 'tallest', cat: 'Bilder', type: 'choice',
       q: 'Welche Form ist am leichtesten?', svg: svgWaagen(),
       opts: ['Das Quadrat', 'Der Kreis', 'Das Dreieck', 'Kann man nicht wissen'], a: 0, r: [1, 1, 0, 0, 0],
@@ -4121,7 +4121,7 @@
     { id: 'p2-schatten-sonne', fam: 'schatten-richtung', cat: 'Bilder', type: 'choice', noShuffle: true,
       q: 'In welchem Bild kann der Schatten des Baums so stimmen?', svg: svgSonne(),
       opts: ['A', 'B', 'C', 'D'], a: 2, r: [1, 1, 0, 0, 0],
-      ex: 'Ein Schatten fällt immer auf die Seite, die von der Sonne abgewandt ist. Nur in C steht die Sonne links und der Schatten liegt rechts. In A, B und D fällt er zur Sonne hin – das geht nicht.' },
+      ex: 'Ein Schatten fällt immer von der Sonne weg. Nur in C steht die Sonne links und der Schatten liegt rechts; in A, B und D fällt er zur Sonne hin.' },
     { id: 'p2-roboter-pfeile', fam: 'pfeil-befehle', cat: 'Bilder', type: 'text', letters: true,
       q: 'Der Roboter startet auf dem Stern und fährt die Pfeile unten der Reihe nach ab – jeder Pfeil bedeutet ein Feld weiter. Auf welchem Buchstaben bleibt er stehen?', svg: svgRoboter(),
       a: 'K', r: [2, 0, 0, 1, 0],
@@ -4135,7 +4135,7 @@
     { id: 'p2-teekanne', fam: 'teekanne-fuellhoehe', cat: 'Bilder', type: 'choice', noShuffle: true,
       q: 'Bis zu welcher Linie kannst du diese Kanne höchstens mit Wasser füllen, ohne dass etwas herausläuft?', svg: svgTeekanne(),
       opts: ['A', 'B', 'C', 'D'], a: 2, r: [1, 1, 2, 0, 0],
-      ex: 'Kanne und Ausguss sind unten verbunden, in beiden steht das Wasser gleich hoch. Erreicht es die Öffnung des Ausgusses (C), läuft es dort heraus – höher geht es nicht.' },
+      ex: 'Kanne und Ausguss sind unten verbunden, das Wasser steht in beiden gleich hoch. Ab Höhe der Ausgussöffnung (C) läuft es heraus – höher geht nicht.' },
     { id: 'p2-zahnrad-netz', fam: 'gears-chain', cat: 'Bilder', type: 'number',
       q: 'Rad A dreht sich im Uhrzeigersinn, alle Räder greifen dort ineinander, wo sie sich berühren. Wie viele der sieben Räder drehen sich im Uhrzeigersinn? (A zählt mit.)', svg: svgZahnradNetz(),
       a: 4, r: [2, 1, 1, 1, 0],
@@ -4736,7 +4736,7 @@
     { id: 'l2c-beide-sorten', fam: 'schlimmster-fall-jede-farbe', cat: 'Logik', type: 'choice',
       q: 'In einer Tüte sind 3 Äpfel und 3 Birnen. Du nimmst blind 4 Früchte heraus. Was ist <b>sicher</b>?',
       opts: ['Du hast beide Sorten', 'Du hast mindestens 2 Äpfel', 'Du hast genau 2 Birnen', 'Nichts davon'], a: 0, r: [1, 1, 0, 0, 0],
-      ex: 'Höchstens 3 der 4 Früchte können Äpfel sein und höchstens 3 Birnen – also ist von jeder Sorte mindestens eine dabei. Die anderen Aussagen sind nicht sicher: Du könntest z. B. 1 Apfel und 3 Birnen ziehen.' },
+      ex: 'Höchstens 3 der 4 Früchte sind Äpfel und höchstens 3 Birnen – also hast du sicher beide Sorten. Anderes ist unsicher, etwa bei 1 Apfel und 3 Birnen.' },
     { id: 'l2c-eintritt', fam: 'altersgrenze-stichtag', cat: 'Logik', type: 'choice',
       q: 'Kinder unter 6 Jahren zahlen im Zoo keinen Eintritt. Lena feiert morgen ihren 6. Geburtstag. Muss sie heute Eintritt zahlen?',
       opts: ['Nein', 'Ja', 'Kann man nicht wissen'], a: 0, r: [1, 0, 1, 0, 0],
@@ -4851,7 +4851,7 @@
     { id: 'm2a-treppensatz', fam: 'm2a-treppensatz', cat: 'Sprache', type: 'choice',
       q: 'In diesem Satz hat jedes Wort genau einen Buchstaben mehr als das Wort davor. Welches Wort gehört in die Lücke?' + zitat('Wo ist Omas ___ Garten?'),
       opts: ['alter', 'großer', 'kleiner', 'schöner'], a: 0, r: [1, 1, 0, 1, 0],
-      ex: 'Wo (2), ist (3), Omas (4), ? (5), Garten (6): Gesucht ist ein Wort mit fünf Buchstaben – nur „alter“ passt. „großer“ hat sechs, „kleiner“ und „schöner“ haben sieben.' },
+      ex: 'Wo (2), ist (3), Omas (4), ? (5), Garten (6): Gesucht ist ein 5-Buchstaben-Wort – nur „alter“ passt. „großer“ hat 6, „kleiner“ und „schöner“ haben 7.' },
 
     // ===== mittel =====
     { id: 'm2a-komma-krank', fam: 'm2a-komma-sinn', cat: 'Sprache', type: 'choice',
@@ -5104,17 +5104,17 @@
       a: 'E', letters: true, r: [2, 0, 0, 1, 0],
       ex: 'Nicht gelb sind A, B, D und E. Ecken haben davon nur B, D und E – und groß ist unter ihnen nur das türkise Dreieck E.' },
     { id: 'm2c-ventile', fam: 'becher-roehren', cat: 'Bilder', type: 'choice',
-      q: 'Oben läuft Wasser in die Rohre. Durch ein türkises Ventil fließt es hindurch, ein pinkes mit Kreuz ist zu. In welche Eimer läuft Wasser?',
+      q: 'Oben läuft Wasser hinein. Ein türkises Ventil ist offen, ein pinkes mit Kreuz zu. In welche Eimer fließt Wasser?',
       svg: svgVentile(),
       opts: ['Nur in B', 'Nur in C', 'In B und C', 'In A und B'], a: 0, r: [1, 0, 1, 1, 0],
-      ex: 'Das rechte Rohr ist schon oben gesperrt, das offene Ventil darunter hilft C nicht. Links fließt das Wasser weiter, an der Abzweigung ist der Weg nach A zu – es kommt nur in B an.' },
+      ex: 'Rechts ist gleich oben zu – das offene Ventil darunter hilft C nicht. Links ist die Abzweigung nach A gesperrt, also erreicht das Wasser nur Eimer B.' },
 
     // ---------- mittel ----------
     { id: 'm2c-zwei-teile', fam: 'puzzleteil', cat: 'Bilder', type: 'choice',
       q: 'Welche zwei Teile ergeben zusammen genau das Quadrat oben? Die Teile dürfen gedreht werden.',
       svg: svgTeile(),
       opts: ['B und C', 'A und B', 'A und D', 'C und D'], a: 0, r: [2, 1, 1, 0, 0],
-      ex: 'Das U-förmige Teil C lässt in der Mitte eine Lücke, in die das T-förmige Teil B nach einer Vierteldrehung genau passt. Die anderen Paare gehen nicht auf: Neben A bleibt immer ein 2×2-Block frei, in den weder B noch D passt, und neben C bleibt eine T-Form frei, in die D nicht passt.' },
+      ex: 'In die Lücke des U-Teils C passt nach einer Vierteldrehung exakt das T-Teil B. Neben A bleibt ein 2×2-Block frei (nicht B/D), neben C passt D nicht.' },
     { id: 'm2c-tabelle', fam: 'tabelle-rueckrechnen', cat: 'Logik', type: 'choice',
       q: 'Drei Mannschaften spielen jede einmal gegen jede. Ein Sieg bringt 3 Punkte, ein Unentschieden beiden je 1, eine Niederlage nichts. Am Ende hat A 4 Punkte, B 2 und C 1. Wie endete das Spiel B gegen C?',
       opts: ['Unentschieden', 'B hat gewonnen', 'C hat gewonnen', 'Kann man nicht wissen'], a: 0, r: [1, 1, 2, 0, 0],
@@ -5393,7 +5393,7 @@
     { id: 'h1b-muenzen-kein-50er', fam: 'eine-ist-keine', cat: 'Logik', type: 'choice',
       q: 'Ich habe zwei Euro-Cent-Münzen, zusammen sind es 70 Cent. Eine davon ist kein 50-Cent-Stück. Kann das stimmen?',
       opts: ['Ja, die andere ist der 50er', 'Nein, das ist unmöglich', 'Nur mit einer dritten Münze'], a: 0, falle: 'Nein, das ist unmöglich', r: [1, 1, 1, 0, 0],
-      ex: '70 Cent aus zwei Euro-Cent-Münzen (1, 2, 5, 10, 20 oder 50 Cent) gehen nur als 50 + 20. Die eine ist kein 50er, nämlich das 20-Cent-Stück – die andere ist der 50er.' },
+      ex: '70 Cent aus zwei Euro-Cent-Münzen gehen nur als 50 + 20 Cent. Die eine ist kein 50er, nämlich das 20-Cent-Stück – die andere aber ist der 50er.' },
     { id: 'h1b-rueckspiegel', fam: 'spiegel-seite-bleibt', cat: 'Logik', type: 'choice',
       q: 'Du fährst Auto. Der Wagen hinter dir blinkt links. Auf welcher Seite siehst du sein Blinklicht in deinem Innenspiegel?',
       opts: ['Links', 'Rechts'], a: 0, falle: 'Rechts', r: [1, 1, 1, 0, 0],
@@ -6143,7 +6143,7 @@
     { id: 'h2l-gewinnt-meist', fam: 'nicht-transitiv-gewinnt', cat: 'Logik', type: 'choice',
       q: 'Beim Tischtennis gewinnt Ina meistens gegen Tom, und Tom gewinnt meistens gegen Ole. Was folgt daraus <b>sicher</b>?',
       opts: ['Ina schlägt Ole meistens', 'Ole schlägt Ina meistens', 'Ina und Ole sind gleich gut', 'Nichts davon'], a: 3, falle: 'Ina schlägt Ole meistens', r: [1, 1, 2, 0, 0],
-      ex: 'Wer gegen wen meistens gewinnt, hängt auch davon ab, wie gut einem der Spielstil des anderen liegt – das muss keine Rangfolge ergeben, Ole kann Ina trotzdem meistens schlagen. Wie bei Schere, Stein, Papier: Stein schlägt Schere, Schere schlägt Papier, und doch verliert Stein gegen Papier.' },
+      ex: 'Wer meist gewinnt, ergibt keine Rangfolge – Ole kann Ina trotzdem meist schlagen: Stein schlägt Schere, Schere schlägt Papier, doch Papier schlägt Stein.' },
     { id: 'h2l-schnitt-vierzig', fam: 'durchschnitt-mindestens-einer', cat: 'Logik', type: 'choice',
       q: 'Drei Schwestern sind im Durchschnitt 40 Jahre alt. Was gilt <b>sicher</b> für mindestens eine von ihnen?',
       opts: ['Sie ist mindestens 40', 'Sie ist genau 40', 'Sie ist jünger als 40', 'Sie ist älter als 40'], a: 0, falle: 'Sie ist älter als 40', r: [2, 1, 2, 0, 0],
@@ -6259,7 +6259,7 @@
     { id: 'h2t-52-wochen', fam: 'zweiundfuenfzig-wochen', cat: 'Zeit', type: 'choice',
       q: 'Heute ist der 1. März. Welches Datum ist in genau 52 Wochen?',
       opts: ['28. Februar', '1. März', '2. März', '29. Februar'], a: 0, falle: '1. März', r: [1, 1, 2, 1, 0],
-      ex: '52 Wochen sind 364 Tage. Vom 1. März bis zum 28. Februar sind es immer genau 364 Tage – ein möglicher 29. Februar käme erst danach. Also landet man am 28. Februar.' },
+      ex: '52 Wochen sind 364 Tage. Vom 1. März bis zum 28. Februar sind es immer genau 364 Tage – ein 29. Februar käme erst danach. Also ist es der 28. Februar.' },
     { id: 'h2t-maerz-wie-februar', fam: 'monatsanfang-wochentag', cat: 'Zeit', type: 'choice',
       q: 'In einem Jahr ohne Schalttag beginnt genau ein Monat am selben Wochentag wie der Monat direkt vor ihm. Welcher?',
       opts: ['März', 'Februar', 'Januar', 'April'], a: 0, r: [2, 1, 1, 0, 0],
@@ -6881,7 +6881,7 @@
     { id: 'h4t-einen-tag-aelter', fam: 'altersgrenze-stichtag', cat: 'Zeit', type: 'choice',
       q: 'Jan kam am 9. Mai zur Welt, Lea im selben Jahr am 10. Mai. Wie alt ist Lea an Jans 30. Geburtstag?',
       opts: ['29 Jahre', '30 Jahre', '31 Jahre'], a: 0, r: [1, 0, 1, 0, 0], falle: '30 Jahre',
-      ex: 'Lea ist einen Tag jünger, ihr 30. Geburtstag ist erst am 10. Mai, einen Tag nach Jans. An Jans Geburtstag ist sie noch 29 – es ist ihr letzter Tag als 29-Jährige.' },
+      ex: 'Lea ist einen Tag jünger; ihr 30. Geburtstag ist erst am 10. Mai. An Jans Geburtstag (9. Mai) ist sie noch 29 – ihr letzter Tag als 29-Jährige.' },
 
     { id: 'h4t-gleicher-jahrgang', fam: 'jahrgang-abstand', cat: 'Zeit', type: 'choice',
       q: 'Ida und Ole werden im selben Jahr 40 – Ida im Januar, Ole im Dezember. Wer von beiden ist älter?',
@@ -6993,7 +6993,7 @@
     { id: 'h4z-schnitt-kinder', fam: 'durchschnitt-kein-einzelwert', cat: 'Zahlen', type: 'choice',
       q: 'In einer Kleinstadt haben die Familien im Schnitt 1,5 Kinder. Wie viele Familien dort haben genau 1,5 Kinder?',
       opts: ['Keine einzige', 'Die meisten', 'Etwa die Hälfte'], a: 0, falle: 'Die meisten', r: [1, 1, 0, 0, 0],
-      ex: 'Halbe Kinder gibt es nicht – also kann keine Familie genau 1,5 Kinder haben. Der Schnitt 1,5 entsteht zum Beispiel, wenn die Hälfte der Familien 1 Kind hat und die andere Hälfte 2.' },
+      ex: 'Halbe Kinder gibt es nicht – keine Familie hat genau 1,5 Kinder. Der Schnitt 1,5 entsteht etwa, wenn die eine Hälfte 1 Kind und die andere 2 Kinder hat.' },
   ]);
 })();
 
@@ -7045,8 +7045,8 @@
       ex: 'Versprochen war nur: fertig, dann Bonus. Dass es sonst keinen gibt, hat sie nie gesagt – wer mehr gibt als versprochen, bricht kein Versprechen.' },
     { id: 'h5l-nicht-alle-bezahlt', fam: 's2c-quantor-verneinung', cat: 'Logik', type: 'choice',
       q: 'Der Kellner behauptet: „An Tisch 5 haben alle bezahlt.“ Das stimmt nicht. Was ist damit sicher?',
-      opts: ['Jemand hat nicht bezahlt', 'Keiner hat bezahlt', 'Mindestens einer hat bezahlt', 'Genau einer hat nicht bezahlt'], a: 0, falle: 'Keiner hat bezahlt', r: [1, 1, 2, 0, 0],
-      ex: 'Das Gegenteil von „alle“ ist nicht „keiner“, sondern „nicht alle“: Mindestens einer hat nicht bezahlt. Ob einer, mehrere oder der ganze Tisch, bleibt offen – also auch, ob überhaupt jemand bezahlt hat.' },
+      opts: ['Jemand zahlte nicht', 'Keiner hat bezahlt', 'Mindestens einer zahlte', 'Genau einer zahlte nicht'], a: 0, falle: 'Keiner hat bezahlt', r: [1, 1, 2, 0, 0],
+      ex: 'Das Gegenteil von „alle“ ist „nicht alle“: Mindestens einer zahlte nicht – ob einer, mehrere oder alle nicht zahlten (also keiner bezahlte), bleibt offen.' },
     { id: 'h5l-nicht-kleiner', fam: 'verneinung-vergleich', cat: 'Logik', type: 'choice',
       q: 'Es stimmt: Paul ist nicht kleiner als Nina. Was folgt daraus sicher?',
       opts: ['Nina überragt Paul nicht', 'Paul ist größer als Nina', 'Beide sind gleich groß', 'Nichts davon'], a: 0, falle: 'Paul ist größer als Nina', r: [1, 1, 2, 0, 0],
@@ -7113,7 +7113,7 @@
     { id: 'h5z-tanken-betrag', fam: 'fester-betrag-statt-fester-menge', cat: 'Zahlen', type: 'choice',
       q: 'Der Benzinpreis schwankt jede Woche. Was ist im Schnitt pro Liter billiger: jede Woche für denselben Betrag tanken oder jede Woche gleich viele Liter?',
       opts: ['Immer gleicher Betrag', 'Immer gleich viele Liter', 'Beides gleich teuer'], a: 0, falle: 'Beides gleich teuer', r: [1, 2, 2, 0, 0],
-      ex: 'Mit festem Betrag tankst du mehr, wenn es billig ist. Beispiel: eine Woche 1,50 €/l, eine Woche 2,00 €/l. Je 60 € ergeben 40 l + 30 l, also 120 € für 70 l: im Schnitt 1,71 €/l. Je 40 l kosten 60 € + 80 €, also 140 € für 80 l: im Schnitt 1,75 €/l.' },
+      ex: 'Mit festem Betrag tankst du mehr, wenn es billig ist. Beispiel 1,50 €/2,00 €: je 60 € → 70 l für 120 € (1,71 €/l); je 40 l → 80 l für 140 € (1,75 €/l).' },
     { id: 'h5z-zins-monatlich', fam: 'zinseszins-verdopplung', cat: 'Zahlen', type: 'choice',
       q: 'Was bringt in einem Jahr mehr: jeden Monat 1 % Zinsen mit Zinseszins – oder einmal 12 % Zinsen am Jahresende?',
       opts: ['Jeden Monat 1 %', 'Einmal 12 %', 'Beides gleich viel'], a: 0, falle: 'Beides gleich viel', r: [1, 1, 2, 0, 0],
@@ -7298,7 +7298,7 @@
     { id: 'h6-butterbrot-urlaub', fam: 'nichts-doppelsinn', cat: 'Sprache', type: 'choice', noShuffle: true,
       q: '„Nichts ist besser als Urlaub.“ – „Ein Butterbrot ist besser als nichts.“ Beides stimmt. Ist ein Butterbrot dann besser als Urlaub?',
       opts: ['Ja', 'Nein', 'Kann man nicht sagen'], a: 1, falle: 'Ja', r: [1, 3, 2, 0, 0],
-      ex: '„Nichts ist besser als Urlaub“ heißt: Es gibt nichts Besseres – also auch kein Butterbrot, die Antwort steht schon im ersten Satz. Im zweiten meint „nichts“ dagegen: gar nichts zu haben.' },
+      ex: '„Nichts ist besser als Urlaub“ heißt: Es gibt nichts Besseres – also auch kein Butterbrot. Im zweiten Satz bedeutet „nichts“ dagegen: gar nichts zu haben.' },
 
     { id: 'h6-verheiratet', fam: 'satz-doppeldeutig', cat: 'Sprache', type: 'choice', noShuffle: true,
       q: '„Lisa und Ben sind verheiratet.“ Steht damit fest, dass die beiden miteinander verheiratet sind?',
@@ -7495,6 +7495,2045 @@
       q: 'Nur eine Gondel pendelt: 8 Minuten pro Richtung, 4 Minuten Halt oben wie unten. Im Tal fährt sie dir eben davon. In wie vielen Minuten fährt sie dort wieder ab?',
       a: 24, falle: '12', r: [2, 0, 2, 1, 0],
       ex: 'Die Gondel muss hinauf (8), oben halten (4), wieder herunter (8) und unten halten (4): 24 Minuten. 12 Minuten reichen nur für eine Richtung.' },
+  ]);
+})();
+
+// ---- sml-bilder.js ----
+// Paket A für „Schluss mit lustig“ (Präfix smla-): 27 Bild-Aufwärmer & Bildrätsel (Kategorie „Bilder“).
+// Zielverteilung: 8× 90 %, 7× 85 %, 4× 80 %, 4× 75 %, 1× 55 %, 3× 25 %. Keine Zählbilder.
+(function () {
+  const { svg, gearPath } = (typeof window !== 'undefined' ? window : globalThis).QSVG;
+
+  // ---------- Bausteine ----------
+  const PINK = '#ff7ab6', CYAN = '#22d3ee', GOLD = '#ffc940', WHITE = '#f3f4ff',
+    VIOLET = '#a78bfa', DARK = '#1a1240', SOFT = '#b9bde8', SLATE = '#334155', BG = '#071715';
+  const f1 = (v) => Math.round(v * 10) / 10;
+  const pts = (arr) => arr.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' ');
+  const ln = (x1, y1, x2, y2, extra = '') =>
+    `<line class="ln" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"${extra ? ' ' + extra : ''}/>`;
+  const tx = (x, y, t, size = 16, extra = '') =>
+    `<text class="tx" x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${size}" font-weight="700"${extra ? ' ' + extra : ''}>${t}</text>`;
+  const txInv = (x, y, t, size = 16, extra = '') =>
+    `<text class="tx inv" x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${size}" font-weight="800"${extra ? ' ' + extra : ''}>${t}</text>`;
+  const poly = (arr, extra) => `<polygon points="${pts(arr)}" ${extra}/>`;
+  const box = (x, y, w, h) => `<rect class="cell" x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="8"/>`;
+  const L = 'ABCD';
+
+  // Analoguhr ohne Ziffern (optional mit frei wählbarem Stundenwinkel für unmögliche Stellung)
+  function miniClock(cx, cy, r, h, m, { hourDeg = null, nums = false } = {}) {
+    let s = `<circle class="ln face" cx="${cx}" cy="${cy}" r="${r}"/>`;
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, major = i % 3 === 0, r1 = major ? r * 0.72 : r * 0.84;
+      s += `<line class="ln" x1="${f1(cx + r1 * Math.sin(a))}" y1="${f1(cy - r1 * Math.cos(a))}" x2="${f1(cx + r * 0.96 * Math.sin(a))}" y2="${f1(cy - r * 0.96 * Math.cos(a))}" stroke-width="${major ? 3 : 1.8}"/>`;
+      if (nums && major) {
+        const lbl = i === 0 ? '12' : String(i);
+        s += tx(cx + r * 0.56 * Math.sin(a), cy - r * 0.56 * Math.cos(a) + 4.5, lbl, 11);
+      }
+    }
+    const ha = (hourDeg != null ? hourDeg : ((h % 12) + m / 60) * 30) * Math.PI / 180;
+    const ma = m * 6 * Math.PI / 180;
+    s += `<line class="hand" x1="${cx}" y1="${cy}" x2="${f1(cx + r * 0.48 * Math.sin(ha))}" y2="${f1(cy - r * 0.48 * Math.cos(ha))}" stroke-width="4.8"/>`;
+    s += `<line class="hand" x1="${cx}" y1="${cy}" x2="${f1(cx + r * 0.80 * Math.sin(ma))}" y2="${f1(cy - r * 0.80 * Math.cos(ma))}" stroke-width="2.6"/>`;
+    s += `<circle class="accent" cx="${cx}" cy="${cy}" r="3.8"/>`;
+    return s;
+  }
+
+  // Isometrischer Würfel mit Augen oder farbigen Flächen
+  function isoCube(ox, oy, c, { top, left, right, pipsTop = 0, pipsLeft = 0, pipsRight = 0, arrowTop = null } = {}) {
+    const a = c * Math.cos(Math.PI / 6), b = c * 0.5;
+    const P = (x, y, z) => [ox + (x - y) * a, oy + (x + y) * b - z * c];
+    const face = (arr, fill) => poly(arr, `fill="${fill}" stroke="${DARK}" stroke-width="2" stroke-linejoin="round"`);
+    let s = '';
+    s += face([P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1)], top);
+    s += face([P(0, 1, 0), P(1, 1, 0), P(1, 1, 1), P(0, 1, 1)], left);
+    s += face([P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), P(1, 0, 1)], right);
+
+    // Augen in lokalen Flächenkoordinaten (u,v in 0..1)
+    const pipMap = {
+      1: [[0.5, 0.5]],
+      2: [[0.26, 0.26], [0.74, 0.74]],
+      3: [[0.24, 0.24], [0.5, 0.5], [0.76, 0.76]],
+      4: [[0.26, 0.26], [0.74, 0.26], [0.26, 0.74], [0.74, 0.74]],
+      5: [[0.24, 0.24], [0.76, 0.24], [0.5, 0.5], [0.24, 0.76], [0.76, 0.76]],
+      6: [[0.26, 0.22], [0.74, 0.22], [0.26, 0.5], [0.74, 0.5], [0.26, 0.78], [0.74, 0.78]],
+    };
+    const drawPips = (n, mapFn) => {
+      if (!n) return '';
+      return pipMap[n].map(([u, v]) => {
+        const [px, py] = mapFn(u, v);
+        return `<circle cx="${f1(px)}" cy="${f1(py)}" r="${f1(c * 0.088)}" fill="${DARK}"/>`;
+      }).join('');
+    };
+    s += drawPips(pipsTop, (u, v) => P(u, v, 1));
+    s += drawPips(pipsLeft, (u, v) => P(u, 1, 1 - v));
+    s += drawPips(pipsRight, (u, v) => P(1, 1 - u, 1 - v));
+
+    // Pfeil auf der Deckfläche (arrowTop = 'toCyan' | 'toGold' | 'awayGold' | 'awayCyan')
+    if (arrowTop) {
+      // Deckfläche: x in [0,1] (Richtung Gold = +x), y in [0,1] (Richtung Cyan = +y)
+      const dirs = {
+        toCyan:   [[0.5, 0.20], [0.5, 0.82], [0.26, 0.58], [0.74, 0.58]],
+        awayCyan: [[0.5, 0.80], [0.5, 0.18], [0.26, 0.42], [0.74, 0.42]],
+        toGold:   [[0.20, 0.5], [0.82, 0.5], [0.58, 0.26], [0.58, 0.74]],
+        awayGold: [[0.80, 0.5], [0.18, 0.5], [0.42, 0.26], [0.42, 0.74]],
+      };
+      const [p0, p1, w1, w2] = dirs[arrowTop].map(([u, v]) => P(u, v, 1));
+      s += `<line x1="${f1(p0[0])}" y1="${f1(p0[1])}" x2="${f1(p1[0])}" y2="${f1(p1[1])}" stroke="${WHITE}" stroke-width="3.2" stroke-linecap="round"/>`;
+      s += poly([p1, w1, w2], `fill="${WHITE}"`);
+    }
+    return s;
+  }
+
+  // Drehpfeil über einem Rad
+  function spinArrow(cx, cy, r, cw = true) {
+    const y = cy - r - 14;
+    const x1 = cw ? cx - 18 : cx + 18, x2 = cw ? cx + 18 : cx - 18;
+    const dir = cw ? 1 : -1;
+    const tip = [x2 + dir * 5, y + 6];
+    const b1 = [x2 - dir * 5, y - 3];
+    const b2 = [x2 - dir * 2, y + 9];
+    return `<path d="M ${f1(x1)} ${f1(y + 5)} Q ${cx} ${f1(y - 10)} ${f1(x2)} ${f1(y + 5)}" fill="none" stroke="${GOLD}" stroke-width="3.5" stroke-linecap="round"/>` +
+      poly([tip, b1, b2], `fill="${GOLD}"`);
+  }
+
+  // ===================== 90 % (8 Grafiken) =====================
+
+  // 1. Thermometer: Skala +2 bis -10, Flüssigkeit genau 1 Strich ÜBER -5 (= -4 °C)
+  function svgThermometer() {
+    // 1 °C = 10 px, 0 °C bei y = 52
+    const yOf = (deg) => 52 - deg * 10;
+    const tx0 = 112;
+    let s = '';
+    // Gehäuse & Kugel als ein einziger geschlossener Pfad (Rohr w=15 trifft Kugel R=20 bei dy=sqrt(20²-15²)=13.2 -> y=160.8)
+    const jy = 160.8;
+    s += `<path class="ln face" d="M ${tx0 - 15} ${jy} L ${tx0 - 15} 29 A 15 15 0 0 1 ${tx0 + 15} 29 L ${tx0 + 15} ${jy} A 20 20 0 1 1 ${tx0 - 15} ${jy} Z"/>`;
+    // Flüssigkeit bis -4 °C (y = 92)
+    const yTop = yOf(-4);
+    s += `<rect class="shape c1" x="${tx0 - 7}" y="${yTop}" width="14" height="${174 - yTop}"/>`;
+    s += `<circle class="shape c1" cx="${tx0}" cy="174" r="14"/>`;
+    // Skala rechts: +2 bis -10
+    for (let d = 2; d >= -10; d--) {
+      const y = yOf(d), major = d % 5 === 0;
+      s += `<line class="ln" x1="${tx0 + 18}" y1="${y}" x2="${tx0 + (major ? 34 : 26)}" y2="${y}" stroke-width="${major ? 2.8 : 1.6}"/>`;
+      if (major) {
+        const lbl = d === 0 ? '0 °C' : `${d < 0 ? '−' + Math.abs(d) : '+' + d} °C`;
+        s += tx(tx0 + 62, y + 5, lbl, 15);
+      }
+    }
+    // Goldener Zeigepfeil links auf die Höhe -4 °C
+    s += `<line x1="68" y1="${yTop}" x2="91" y2="${yTop}" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/>`;
+    s += poly([[96, yTop], [86, yTop - 6], [86, yTop + 6]], `fill="${GOLD}"`);
+    return svg('0 0 240 202', s);
+  }
+
+  // 2. Bauplan-Tür von oben: Wand waagerecht, Tür schwingt nach oben weg, „Du“ unten
+  function svgTuerGrundriss() {
+    let s = '';
+    // Wände links und rechts der Türöffnung (x = 92..168)
+    s += `<rect x="16" y="102" width="76" height="14" rx="2" fill="${SOFT}"/>`;
+    s += `<rect x="168" y="102" width="76" height="14" rx="2" fill="${SOFT}"/>`;
+    // Geschlossene Position gestrichelt angedeutet
+    s += `<line x1="92" y1="109" x2="168" y2="109" stroke="${SOFT}" stroke-width="2" stroke-dasharray="5 5" opacity="0.5"/>`;
+    // Türblatt in geöffneter Stellung (Scharnier links bei 92,102 -> nach oben 92,26)
+    s += `<rect class="shape c2" x="88" y="26" width="8" height="78" rx="2"/>`;
+    s += `<circle class="accent" cx="92" cy="102" r="4.5"/>`;
+    // Schwenkbogen (Viertelkreis nach oben-rechts)
+    s += `<path d="M 96 26 A 76 76 0 0 1 168 102" fill="none" stroke="${GOLD}" stroke-width="3" stroke-dasharray="7 6"/>`;
+    // Person „Du“ unten vor der Tür
+    s += `<circle class="shape c1" cx="130" cy="148" r="10"/>`;
+    s += tx(130, 174, 'Du', 16);
+    return svg('0 0 260 184', s);
+  }
+
+  // 3. Offener Riemen mit zwei Rädern A und B
+  function svgRiemenOffen() {
+    const ax = 68, bx = 202, cy = 94, r = 34;
+    let s = '';
+    // Riemen (oben und unten tangential)
+    s += `<line x1="${ax}" y1="${cy - r}" x2="${bx}" y2="${cy - r}" stroke="${CYAN}" stroke-width="4.5"/>`;
+    s += `<line x1="${ax}" y1="${cy + r}" x2="${bx}" y2="${cy + r}" stroke="${CYAN}" stroke-width="4.5"/>`;
+    // Beide Räder
+    for (const [x, name] of [[ax, 'A'], [bx, 'B']]) {
+      s += `<circle class="gear" cx="${x}" cy="${cy}" r="${r}"/>`;
+      s += `<circle class="hub" cx="${x}" cy="${cy}" r="14"/>`;
+      s += txInv(x, cy + 6, name, 17);
+    }
+    s += spinArrow(ax, cy, r, true);
+    return svg('0 0 270 152', s);
+  }
+
+  // 4. Vier Uhren ohne Ziffern: A=3:00, B=6:00 (spiegelgleich!), C=9:00, D=4:00
+  function svgUhrSpiegelGleich() {
+    const times = [[3, 0], [6, 0], [9, 0], [4, 0]];
+    let s = '';
+    times.forEach(([h, m], i) => {
+      const cx = 42 + i * 72, cy = 54;
+      s += miniClock(cx, cy, 30, h, m);
+      s += tx(cx, 108, L[i], 17);
+    });
+    return svg('0 0 300 118', s);
+  }
+
+  // 5. Stehende Dose mit parallelem Licht von links -> Schatten an der Wand rechts
+  function svgDoseSchatten() {
+    let s = '';
+    // Parallele Lichtstrahlen von links
+    for (const y of [44, 74, 104]) {
+      s += `<line x1="14" y1="${y}" x2="62" y2="${y}" stroke="${GOLD}" stroke-width="3.2" stroke-linecap="round"/>`;
+      s += poly([[68, y], [58, y - 5], [58, y + 5]], `fill="${GOLD}"`);
+    }
+    // Stehende Dose (Zylinder mit ovalem Deckel und sauberer Außenkontur, feste Türkis-Farbe passend zum Deckel)
+    s += `<path d="M 96 42 L 96 116 A 28 11 0 0 0 152 116 L 152 42 Z" fill="${CYAN}" stroke="${WHITE}" stroke-width="2" stroke-linejoin="round"/>`;
+    s += `<ellipse cx="124" cy="42" rx="28" ry="11" fill="#7dd3fc" stroke="${WHITE}" stroke-width="2"/>`;
+    // Senkrechte Wand rechts
+    s += poly([[206, 20], [262, 34], [262, 138], [206, 124]], `fill="rgba(255,255,255,.07)" stroke="${SOFT}" stroke-width="2.5"`);
+    s += tx(234, 88, '?', 32, `fill="${GOLD}"`);
+    s += tx(234, 152, 'Wand', 13);
+    return svg('0 0 280 162', s);
+  }
+
+  // 6. Draufsicht: Oben Vorderansicht (türkiser Würfel links, pinke Dose rechts mit gelber Kugel oben drauf)
+  function svgDraufsichtDose() {
+    let s = '';
+    // Vorderansicht oben
+    s += `<rect class="cell" x="58" y="8" width="184" height="84" rx="8"/>`;
+    s += `<line x1="72" y1="82" x2="228" y2="82" stroke="${SOFT}" stroke-width="2"/>`;
+    // Würfel links (feste Hex-Farben für einheitliche Farbabstimmung in show.css & style.css)
+    s += `<rect x="88" y="42" width="40" height="40" rx="2" fill="${CYAN}"/>`;
+    // Dose rechts (runder Zylinder, Bodenbogen schließt bei y=76+6=82 bündig auf der Standlinie ab)
+    s += `<path d="M 162 42 L 162 76 A 20 6 0 0 0 202 76 L 202 42 Z" fill="${PINK}"/>`;
+    s += `<ellipse cx="182" cy="42" rx="20" ry="6" fill="#fbcfe8" stroke="${WHITE}" stroke-width="1.5"/>`;
+    // Gelbe Kugel ruht sauber mittig oben auf der Dose
+    s += `<circle cx="182" cy="31" r="10" fill="${GOLD}"/>`;
+    s += tx(30, 56, 'Vorn', 13);
+
+    // 4 Draufsichten A-D unten
+    // A: Quadrat + Quadrat + Kugel innen (Falle!)
+    // B: Kreis + Kreis + Kugel innen
+    // C: Quadrat + Kreis + Kugel innen (RICHTIG!)
+    // D: Quadrat + Kreis + Kugel daneben
+    const opts = [
+      { l: 'sq', r: 'sq', ball: 'in' },
+      { l: 'ci', r: 'ci', ball: 'in' },
+      { l: 'sq', r: 'ci', ball: 'in' },
+      { l: 'sq', r: 'ci', ball: 'out' },
+    ];
+    opts.forEach((o, i) => {
+      const bx = 8 + i * 73, by = 108;
+      s += box(bx, by, 65, 48);
+      const lx = bx + 18, rx = bx + 45, cy = by + 24;
+      s += o.l === 'sq'
+        ? `<rect x="${lx - 11}" y="${cy - 11}" width="22" height="22" rx="2" fill="${CYAN}"/>`
+        : `<circle cx="${lx}" cy="${cy}" r="11" fill="${CYAN}"/>`;
+      s += o.r === 'sq'
+        ? `<rect x="${rx - 11}" y="${cy - 11}" width="22" height="22" rx="2" fill="${PINK}"/>`
+        : `<circle cx="${rx}" cy="${cy}" r="11" fill="${PINK}"/>`;
+      if (o.ball === 'in') {
+        s += `<circle cx="${rx}" cy="${cy}" r="5.5" fill="${GOLD}"/>`;
+      } else {
+        s += `<circle cx="${rx + 8}" cy="${cy - 10}" r="5" fill="${GOLD}"/>`;
+      }
+      s += tx(bx + 32.5, by + 68, L[i], 16);
+    });
+    return svg('0 0 300 184', s);
+  }
+
+  // 7. Schlüssel-Aussparung (ohne Drehen/Wenden): Ring links, Bart rechts mit Zacken nach UNTEN (kurz links, lang rechts)
+  function svgSchluessel() {
+    function keyPath(ox, oy, { leftH, rightH, up = false, fill, stroke }) {
+      const dir = up ? -1 : 1;
+      const s = 1;
+      // Ring links bei (ox, oy), Schaft bis ox+48, zwei Zacken bei x+24..32 und x+38..46
+      const yBar = oy;
+      let d = `M ${ox + 10} ${yBar - 3.5} H ${ox + 48} V ${yBar + 3.5}`;
+      if (!up) {
+        d += ` H ${ox + 46} V ${yBar + rightH} H ${ox + 38} V ${yBar + 3.5} H ${ox + 31} V ${yBar + leftH} H ${ox + 23} V ${yBar + 3.5} H ${ox + 10} Z`;
+      } else {
+        // Zacken nach oben
+        d = `M ${ox + 10} ${yBar + 3.5} H ${ox + 48} V ${yBar - 3.5} H ${ox + 46} V ${yBar - rightH} H ${ox + 38} V ${yBar - 3.5} H ${ox + 31} V ${yBar - leftH} H ${ox + 23} V ${yBar - 3.5} H ${ox + 10} Z`;
+      }
+      return `<circle cx="${ox}" cy="${oy}" r="11" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>` +
+        `<circle cx="${ox}" cy="${oy}" r="4.5" fill="${BG}" stroke="${stroke}" stroke-width="1.8"/>` +
+        `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>`;
+    }
+    let s = '';
+    // Aussparung oben in einer cyan umrandeten Platte
+    s += `<rect class="cell" x="86" y="10" width="128" height="58" rx="8"/>`;
+    s += keyPath(122, 34, { leftH: 12, rightH: 22, up: false, fill: BG, stroke: CYAN });
+
+    // Vier Schlüssel A-D im 2x2-Raster (A=vertauschte Zacken [Falle], B=Zacken oben, C=exakt [RICHTIG], D=beide Zacken gleich)
+    const opts = [
+      { leftH: 22, rightH: 12, up: false },
+      { leftH: 12, rightH: 22, up: true },
+      { leftH: 12, rightH: 22, up: false },
+      { leftH: 18, rightH: 18, up: false },
+    ];
+    opts.forEach((o, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const bx = 18 + col * 138, by = 82 + row * 68;
+      s += box(bx, by, 126, 56);
+      s += keyPath(bx + 42, by + (o.up ? 34 : 22), { ...o, fill: GOLD, stroke: DARK });
+      s += tx(bx + 15, by + 34, L[i], 16);
+    });
+    return svg('0 0 300 218', s);
+  }
+
+  // 8. Mikado: 4 Stäbe im leicht gedrehten Rauten-Gitter (Reihenfolge unten -> oben: D, B, A, C)
+  // Jeder Kreuzungspunkt hat >= 75 px Abstand – glasklar auf dem Handy!
+  function svgMikado() {
+    const sticks = [
+      { name: 'D', p1: [38, 72],  p2: [270, 60],  col: VIOLET, lbl: [20, 77] },   // ganz unten (unter B und C)
+      { name: 'B', p1: [90, 32],  p2: [108, 178], col: CYAN,   lbl: [88, 22] },   // über D, unter A
+      { name: 'A', p1: [38, 134], p2: [270, 148], col: PINK,   lbl: [20, 139] },  // über B, unter C (Falle!)
+      { name: 'C', p1: [202, 32], p2: [182, 178], col: GOLD,   lbl: [204, 22] },  // GANZ OBEN (über D und A!)
+    ];
+    let s = '';
+    for (const st of sticks) {
+      const [x1, y1] = st.p1, [x2, y2] = st.p2;
+      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${BG}" stroke-width="15" stroke-linecap="round"/>`;
+      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${st.col}" stroke-width="9" stroke-linecap="round"/>`;
+      s += tx(st.lbl[0], st.lbl[1], st.name, 16);
+    }
+    return svg('0 0 292 194', s);
+  }
+
+  // ===================== 85 % (7 Grafiken) =====================
+
+  // 9. Schild „TAL“ am Seeufer – geometrisch exakt gezeichnete Buchstaben (100 % schrifterunabhängig!)
+  function svgSchildSee() {
+    // T, A, L um x in [-34..+34], y in [-14..+14]
+    const talGlyphs = (stroke) =>
+      // T: links (-34..-14)
+      `<path d="M -34 -12 H -14 M -24 -12 V 12" fill="none" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+      // A: mitte (-8..+8)
+      `<path d="M -8 12 L 0 -12 L 8 12 M -5 4 H 5" fill="none" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+      // L: rechts (+15..+31)
+      `<path d="M 16 -12 V 12 H 31" fill="none" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    let s = '';
+    // Schild oben in eigenem <g> gekapselt, damit rect.card ~ .tx die Options-Labels A-D nicht dunkel färbt
+    s += `<g><rect class="card" x="96" y="10" width="108" height="44" rx="6"/>`;
+    s += `<g transform="translate(150,32)">${talGlyphs(DARK)}</g></g>`;
+    s += `<line x1="150" y1="54" x2="150" y2="74" stroke="${SOFT}" stroke-width="5"/>`;
+    s += `<path d="M 18 76 Q 54 68 90 76 T 162 76 T 234 76 T 282 76" fill="none" stroke="${CYAN}" stroke-width="3"/>`;
+    // 4 Optionen A-D im 2x2-Raster:
+    // A: links-rechts gespiegelt (Falle!)
+    // B: oben-unten gespiegelt (RICHTIG!)
+    // C: 180° gedreht
+    // D: unverändert
+    const tfs = ['scale(-1,1)', 'scale(1,-1)', 'rotate(180)', 'scale(1,1)'];
+    tfs.forEach((tf, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const bx = 18 + col * 138, by = 90 + row * 62;
+      s += box(bx, by, 126, 48);
+      s += `<g transform="translate(${bx + 72},${by + 24}) ${tf} scale(0.82)">${talGlyphs(WHITE)}</g>`;
+      s += tx(bx + 15, by + 30, L[i], 16);
+    });
+    return svg('0 0 300 212', s);
+  }
+
+  // 10. Vier Spielwürfel (Gegenseiten = 7): A=1-2-3, B=2-4-6, C=1-3-6 (UNMÖGLICH!), D=3-6-5
+  function svgFalscherWuerfel() {
+    const dice = [
+      [1, 2, 3],
+      [2, 4, 6],
+      [1, 3, 6], // C: 1 und 6 grenzen aneinander -> unmöglich!
+      [3, 6, 5],
+    ];
+    let s = '';
+    dice.forEach(([t, l, r], i) => {
+      const ox = 40 + i * 74, oy = 52;
+      s += isoCube(ox, oy, 30, { top: '#f5f3ff', left: '#ddd6fe', right: '#c4b5fd', pipsTop: t, pipsLeft: l, pipsRight: r });
+      s += tx(ox, 114, L[i], 17);
+    });
+    return svg('0 0 300 124', s);
+  }
+
+  // 11. Fliesenband aus 6 abwechselnden Zickzack-Fliesen: nur Fliese B (Position 3) liegt falsch herum!
+  function svgMusterFehlerBand() {
+    // 6 Felder: 0=/ (cyan), 1=\ (pink) [A], 2=\ (cyan) [B=FALSCH, sollte / sein!], 3=\ (pink) [C], 4=/ (cyan) [D], 5=\ (pink)
+    const tiles = [
+      { slash: true,  col: CYAN, lbl: '' },
+      { slash: false, col: PINK, lbl: 'A' },
+      { slash: false, col: CYAN, lbl: 'B' }, // FEHLER!
+      { slash: false, col: PINK, lbl: 'C' },
+      { slash: true,  col: CYAN, lbl: 'D' },
+      { slash: false, col: PINK, lbl: '' },
+    ];
+    let s = '';
+    tiles.forEach((t, i) => {
+      const x = 18 + i * 44, y = 26, w = 44, h = 44;
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgba(255,255,255,.04)" stroke="${SOFT}" stroke-width="2"/>`;
+      if (t.slash) {
+        s += `<line x1="${x + 6}" y1="${y + h - 6}" x2="${x + w - 6}" y2="${y + 6}" stroke="${t.col}" stroke-width="6" stroke-linecap="round"/>`;
+      } else {
+        s += `<line x1="${x + 6}" y1="${y + 6}" x2="${x + w - 6}" y2="${y + h - 6}" stroke="${t.col}" stroke-width="6" stroke-linecap="round"/>`;
+      }
+      if (t.lbl) s += tx(x + w / 2, y + h + 24, t.lbl, 16);
+    });
+    return svg('0 0 300 104', s);
+  }
+
+  // 12. Einmal senkrecht falten & oben rechts lochen -> A (oben links & oben rechts)
+  function svgFaltungEinKnick() {
+    let s = '';
+    // Schritt 1: Quadrat mit senkrechter Faltlinie + Klapp-Pfeil (links auf rechts)
+    s += `<rect class="cell" x="46" y="14" width="60" height="60" rx="3"/>`;
+    s += `<line x1="76" y1="10" x2="76" y2="78" stroke="${GOLD}" stroke-width="2.5" stroke-dasharray="5 4"/>`;
+    s += `<path d="M 58 34 Q 76 18 94 34" fill="none" stroke="${GOLD}" stroke-width="2.8" stroke-linecap="round"/>`;
+    s += poly([[97, 37], [89, 36], [95, 29]], `fill="${GOLD}"`);
+    // Pfeil -> Schritt 2
+    s += `<line x1="122" y1="44" x2="152" y2="44" stroke="${WHITE}" stroke-width="2.5"/><polygon points="156,44 148,39 148,49" fill="${WHITE}"/>`;
+    // Schritt 2: Gefaltetes Rechteck (Knick links gestrichelt, Loch oben rechts!)
+    s += `<rect class="cell" x="176" y="14" width="30" height="60" rx="2"/>`;
+    s += `<line x1="176" y1="12" x2="176" y2="76" stroke="${GOLD}" stroke-width="3" stroke-dasharray="5 4"/>`;
+    s += `<circle cx="196" cy="26" r="5.5" fill="${BG}" stroke="${PINK}" stroke-width="2.5"/>`;
+
+    // 4 Optionen A-D unten (aufgefaltetes Quadrat 52×52):
+    // A: oben links & oben rechts (RICHTIG!)
+    // B: oben rechts & unten rechts (Falle: waagerecht gespiegelt!)
+    // C: oben rechts & unten links (diagonal)
+    // D: alle 4 Ecken
+    const holes = [
+      [[0.18, 0.20], [0.82, 0.20]],
+      [[0.82, 0.20], [0.82, 0.80]],
+      [[0.82, 0.20], [0.18, 0.80]],
+      [[0.18, 0.20], [0.82, 0.20], [0.18, 0.80], [0.82, 0.80]],
+    ];
+    holes.forEach((hs, i) => {
+      const bx = 14 + i * 72, by = 98, sz = 54;
+      s += `<rect class="cell" x="${bx}" y="${by}" width="${sz}" height="${sz}" rx="3"/>`;
+      s += `<line x1="${bx + sz / 2}" y1="${by}" x2="${bx + sz / 2}" y2="${by + sz}" stroke="${SOFT}" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.5"/>`;
+      hs.forEach(([u, v]) => {
+        s += `<circle cx="${f1(bx + u * sz)}" cy="${f1(by + v * sz)}" r="5" fill="${BG}" stroke="${PINK}" stroke-width="2.2"/>`;
+      });
+      s += tx(bx + sz / 2, by + sz + 20, L[i], 16);
+    });
+    return svg('0 0 300 180', s);
+  }
+
+  // 13. Zentrale Laterne zwischen zwei Pfählen: welche Schatten stimmen? (D = nach außen!)
+  function svgSchattenLaterne() {
+    // 4 Boxen im 2x2-Raster:
+    // A: beide nach links, B: beide nach rechts (Falle!), C: nach innen zur Laterne, D: nach außen weg (RICHTIG!)
+    const configs = [
+      [-1, -1],
+      [+1, +1],
+      [+1, -1],
+      [-1, +1],
+    ];
+    let s = '';
+    configs.forEach(([dL, dR], i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const bx = 10 + col * 144, by = 10 + row * 94, w = 136, h = 84;
+      const g = by + 64, mx = bx + w / 2;
+      s += box(bx, by, w, h);
+      s += `<line x1="${bx + 10}" y1="${g}" x2="${bx + w - 10}" y2="${g}" stroke="${SOFT}" stroke-width="2"/>`;
+      // Laterne in der Mitte mit Lichtstrahlen
+      s += `<line x1="${mx}" y1="${g}" x2="${mx}" y2="${by + 22}" stroke="${SOFT}" stroke-width="3"/>`;
+      for (const deg of [-150, -110, -70, -30, 15, 165]) {
+        const a = deg * Math.PI / 180;
+        s += `<line x1="${f1(mx + 9 * Math.cos(a))}" y1="${f1(by + 20 + 9 * Math.sin(a))}" x2="${f1(mx + 13 * Math.cos(a))}" y2="${f1(by + 20 + 13 * Math.sin(a))}" stroke="${GOLD}" stroke-width="1.6" stroke-linecap="round"/>`;
+      }
+      s += `<circle class="accent" cx="${mx}" cy="${by + 20}" r="6.5"/>`;
+      // Zwei Pfähle bei mx-30 und mx+30 + Schatten
+      for (const [px, dir] of [[mx - 30, dL], [mx + 30, dR]]) {
+        const sx1 = px, sx2 = px + dir * 24;
+        s += `<line x1="${sx1}" y1="${g + 3}" x2="${sx2}" y2="${g + 3}" stroke="${PINK}" stroke-width="5" stroke-linecap="round"/>`;
+        s += `<rect class="shape c2" x="${px - 4}" y="${g - 24}" width="8" height="24"/>`;
+      }
+      s += tx(bx + 14, by + 22, L[i], 15);
+    });
+    return svg('0 0 300 198', s);
+  }
+
+  // 14. Draufsicht auf drei Klötze (Pink – Gelb – Türkis), Blickpfeil von oben (gegenüber!)
+  function svgKlotzGegenueber() {
+    let s = '';
+    // Blickpfeil oben, zeigt nach unten
+    s += `<line x1="130" y1="14" x2="130" y2="48" stroke="${GOLD}" stroke-width="4.5" stroke-linecap="round"/>`;
+    s += poly([[130, 58], [120, 44], [140, 44]], `fill="${GOLD}"`);
+    s += tx(184, 34, 'Blickrichtung', 13);
+    // Tischplatte von oben
+    s += `<rect class="cell" x="28" y="68" width="204" height="72" rx="8"/>`;
+    // Drei Klötze von links nach rechts mit festen Hex-Farben: Pink, Gelb, Türkis
+    s += `<rect x="48" y="84" width="40" height="40" rx="5" fill="${PINK}"/>`;
+    s += `<rect x="110" y="84" width="40" height="40" rx="5" fill="${GOLD}"/>`;
+    s += `<rect x="172" y="84" width="40" height="40" rx="5" fill="${CYAN}"/>`;
+    return svg('0 0 260 154', s);
+  }
+
+  // 15. Zwei Schatten eines Körpers: nach unten ein Kreis, an der Wand ein Dreieck (-> Kegel)
+  function svgKegelSchatten() {
+    let s = '';
+    // Box links: Schatten nach unten (Kreis)
+    s += box(16, 18, 124, 114);
+    s += tx(78, 38, 'Schatten unten', 13);
+    s += `<circle class="shape c3" cx="78" cy="84" r="30"/>`;
+    // Box rechts: Schatten an der Wand (Dreieck)
+    s += box(160, 18, 124, 114);
+    s += tx(222, 38, 'Schatten Wand', 13);
+    s += poly([[222, 54], [254, 114], [190, 114]], 'class="shape c3"');
+    return svg('0 0 300 146', s);
+  }
+
+  // ===================== 80 % (4 Grafiken) =====================
+
+  // 16. Steckdose (links) + 4 Stecker mit Stiften zu dir (rechts A-D) -> nur B passt in 3D!
+  function svgSteckerDose() {
+    function drawPins(cx, cy, r, pins, isSocket) {
+      let o = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${isSocket ? 'rgba(255,255,255,.06)' : 'rgba(167,139,250,.18)'}" stroke="${isSocket ? CYAN : VIOLET}" stroke-width="2.5"/>`;
+      for (const p of pins) {
+        const x = cx + p.dx * r * 0.48, y = cy + p.dy * r * 0.48;
+        if (p.t === 'sq') {
+          o += `<rect x="${f1(x - 5.5)}" y="${f1(y - 5.5)}" width="11" height="11" fill="${isSocket ? BG : GOLD}" stroke="${GOLD}" stroke-width="2"/>`;
+        } else if (p.t === 'ci') {
+          o += `<circle cx="${f1(x)}" cy="${f1(y)}" r="5.5" fill="${isSocket ? BG : CYAN}" stroke="${CYAN}" stroke-width="2"/>`;
+        } else {
+          o += `<rect x="${f1(x - 9)}" y="${f1(y - 3)}" width="18" height="6" rx="2" fill="${isSocket ? BG : PINK}" stroke="${PINK}" stroke-width="2"/>`;
+        }
+      }
+      return o;
+    }
+    let s = '';
+    // Steckdose links (dx: -1=links, +1=rechts; dy: -0.7=oben, +1=unten)
+    s += drawPins(54, 78, 38, [
+      { dx: -1, dy: -0.65, t: 'sq' },
+      { dx: +1, dy: -0.65, t: 'ci' },
+      { dx: 0,  dy: +0.9,  t: 'bar' },
+    ], true);
+    s += tx(54, 134, 'Steckdose', 13);
+    s += `<line x1="106" y1="16" x2="106" y2="148" stroke="${SOFT}" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.5"/>`;
+
+    // 4 Stecker (Stifte zu dir!):
+    // A: identisch mit Steckdose (Falle! Falsche Händigkeit)
+    // B: links-rechts gespiegelt (RICHTIG!)
+    // C: A um 180° gedreht (falsche Händigkeit!)
+    // D: zwei türkise Kreise (falscher Stift!)
+    const plugs = [
+      [{ dx: -1, dy: -0.65, t: 'sq' },  { dx: +1, dy: -0.65, t: 'ci' },  { dx: 0, dy: +0.9, t: 'bar' }],
+      [{ dx: -1, dy: -0.65, t: 'ci' },  { dx: +1, dy: -0.65, t: 'sq' },  { dx: 0, dy: +0.9, t: 'bar' }],
+      [{ dx: 0,  dy: -0.9,  t: 'bar' }, { dx: -1, dy: +0.65, t: 'ci' },  { dx: +1, dy: +0.65, t: 'sq' }],
+      [{ dx: -1, dy: -0.65, t: 'ci' },  { dx: +1, dy: -0.65, t: 'ci' },  { dx: 0, dy: +0.9, t: 'bar' }],
+    ];
+    plugs.forEach((pl, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const cx = 166 + col * 102, cy = 44 + row * 80;
+      s += drawPins(cx, cy, 28, pl, false);
+      s += tx(cx - 40, cy + 5, L[i], 15);
+    });
+    return svg('0 0 310 164', s);
+  }
+
+  // 17. U-Rohr mit schmaler linker und doppelt breiter rechter Röhre -> Linie B (gleich hoch!)
+  function svgURohr() {
+    let s = '';
+    // Wasser als EIN durchgehender Pfad (kein Doppel-Alpha-Rand links unten!)
+    s += `<path d="M 55 72 H 81 V 134 H 215 V 147 H 55 Z" fill="rgba(34,211,238,.45)"/>`;
+    s += `<line x1="55" y1="72" x2="81" y2="72" stroke="${CYAN}" stroke-width="3"/>`;
+    // 4 gestrichelte Höhenlinien A-D rechts:
+    // A = y 44 (höher), B = y 72 (gleich hoch = RICHTIG!), C = y 108 (halb so hoch = Falle!), D = y 124 (niedriger)
+    const marks = [['A', 44], ['B', 72], ['C', 108], ['D', 124]];
+    for (const [name, y] of marks) {
+      s += `<line x1="158" y1="${y}" x2="218" y2="${y}" stroke="${GOLD}" stroke-width="2.5" stroke-dasharray="5 4"/>`;
+      s += tx(234, y + 5, name, 15);
+    }
+    // Glasumriss (U-Form: links Breite 28, rechts Breite 56)
+    s += `<path d="M 54 22 V 148 H 216 V 22 M 82 22 V 134 H 160 V 22" fill="none" stroke="${WHITE}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    return svg('0 0 264 166', s);
+  }
+
+  // 18. Zahnrad A greift in B; offener Riemen von B zu C. A CW -> B CCW -> C CCW!
+  function svgZahnradRiemen() {
+    const ax = 48, bx = 112, cx = 232, cy = 96;
+    let s = '';
+    // Offener Riemen zwischen B (r=26) und C (r=26)
+    s += `<line x1="${bx}" y1="${cy - 26}" x2="${cx}" y2="${cy - 26}" stroke="${CYAN}" stroke-width="4"/>`;
+    s += `<line x1="${bx}" y1="${cy + 26}" x2="${cx}" y2="${cy + 26}" stroke="${CYAN}" stroke-width="4"/>`;
+    // Zahnräder A und B (greifen ineinander: Abstand 64 = 2*26 + 12)
+    s += gearPath(ax, cy, 26, 10, 0);
+    s += gearPath(bx, cy, 26, 10, Math.PI / 10);
+    // Riemenscheibe C
+    s += `<circle class="gear" cx="${cx}" cy="${cy}" r="26"/>`;
+    s += `<circle class="hub" cx="${cx}" cy="${cy}" r="9"/>`;
+    // Beschriftung
+    s += txInv(ax, cy + 5, 'A', 15);
+    s += txInv(bx, cy + 5, 'B', 15);
+    s += txInv(cx, cy + 5, 'C', 15);
+    s += spinArrow(ax, cy, 30, true);
+    return svg('0 0 280 150', s);
+  }
+
+  // 19. L-förmige Lücke in cyan Platte, welches gelbe Teil passt durch Drehen (ohne Wenden)? -> D!
+  function svgPuzzleGedreht() {
+    // 4x3 Platte oben (Zelle 20px), L-Lücke = (1,0),(1,1),(1,2),(2,2) [3 hoch, 1 unten rechts]
+    const holeSet = new Set(['1,0', '1,1', '1,2', '2,2']);
+    let s = '';
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+      const x = 110 + c * 20, y = 10 + r * 20;
+      const isHole = holeSet.has(`${c},${r}`);
+      s += `<rect x="${x}" y="${y}" width="20" height="20" fill="${isHole ? BG : CYAN}" stroke="${DARK}" stroke-width="2"/>`;
+    }
+    s += `<rect x="110" y="10" width="80" height="60" fill="none" stroke="${SOFT}" stroke-width="2"/>`;
+    // 4 gelbe Teile A-D (Zelle 15px):
+    // A: gespiegeltes L (J-Form: 3 waagerecht oben + 1 unten rechts -> Falle!)
+    // B: T-Form
+    // C: Z-Form
+    // D: echtes L um 90° CW gedreht (3 waagerecht oben + 1 unten links -> RICHTIG!)
+    const pieces = [
+      [[0, 0], [1, 0], [2, 0], [2, 1]], // A (gespiegelt - Falle!)
+      [[0, 0], [1, 0], [2, 0], [1, 1]], // B (T)
+      [[0, 0], [1, 0], [1, 1], [2, 1]], // C (Z)
+      [[0, 0], [1, 0], [2, 0], [0, 1]], // D (echtes L, 90° CW gedreht - RICHTIG!)
+    ];
+    pieces.forEach((cells, i) => {
+      const bx = 10 + i * 72, by = 88;
+      s += box(bx, by, 64, 52);
+      cells.forEach(([cx, cy]) => {
+        s += `<rect class="shape c3" x="${bx + 10 + cx * 15}" y="${by + 11 + cy * 15}" width="15" height="15" stroke="${DARK}" stroke-width="1.8"/>`;
+      });
+      s += tx(bx + 32, by + 70, L[i], 16);
+    });
+    return svg('0 0 300 166', s);
+  }
+
+  // ===================== 75 % (4 Grafiken) =====================
+
+  // 20. Pinker Pfeil (zeigt nach rechts ->) vor schrägem 45°-Spiegel (/) -> Spiegelbild zeigt NACH OBEN!
+  function svgSpiegelSchraeg() {
+    let s = '';
+    // Schräger 45°-Spiegel von (122,138) nach (222,38): Steigung -1 (exakt 45°)
+    // Schraffierte Rückseite (unten-rechts)
+    for (let i = 0; i < 8; i++) {
+      const mx = 130 + i * 12, my = 130 - i * 12;
+      s += `<line x1="${mx}" y1="${my}" x2="${mx + 9}" y2="${my + 9}" stroke="${SOFT}" stroke-width="1.8" opacity="0.7"/>`;
+    }
+    s += `<line x1="122" y1="138" x2="222" y2="38" stroke="${CYAN}" stroke-width="5" stroke-linecap="round"/>`;
+    s += tx(206, 118, 'Spiegel', 13);
+    s += tx(136, 152, '45°', 13);
+    // Waagerechte Boden-Hilfslinie für den 45°-Winkel
+    s += `<line x1="122" y1="138" x2="176" y2="138" stroke="${SOFT}" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6"/>`;
+    // Pinker Pfeil links vom Spiegel, zeigt waagerecht nach rechts
+    s += `<line x1="34" y1="88" x2="112" y2="88" stroke="${PINK}" stroke-width="8" stroke-linecap="round"/>`;
+    s += poly([[132, 88], [108, 72], [108, 104]], `fill="${PINK}"`);
+    return svg('0 0 260 164', s);
+  }
+
+  // 21. Gekipptes gerades zylindrisches Glas: Wasser genau von unterer Ecke bis oberem Rand -> exakt halb voll!
+  function svgGlasKippen() {
+    // Hohes Trinkglas: Breite gw=56, Höhe gh=104, gekippt um ang = atan2(gh, gw) = 61.7°,
+    // sodass die Diagonale von der unteren-linken Ecke bl zur oberen-rechten Kante tr EXAKT waagerecht liegt!
+    const gw = 56, gh = 104;
+    const ang = Math.atan2(gh, gw);
+    const c = Math.cos(ang), sn = Math.sin(ang);
+    const ox = 72, oy = 86;
+    const G = (u, v) => {
+      const dx = u, dy = v - gh;
+      return [ox + dx * c - dy * sn, oy + dx * sn + dy * c];
+    };
+    const bl = G(0, gh), br = G(gw, gh), tr = G(gw, 0), tl = G(0, 0);
+    let s = '';
+    // Waagerechte Tischlinie unten
+    s += `<line x1="20" y1="152" x2="240" y2="152" stroke="${SOFT}" stroke-width="2" opacity="0.45"/>`;
+    // Wasser-Dreieck: bl -> br -> tr
+    s += poly([bl, br, tr], `fill="rgba(34,211,238,.52)"`);
+    // Waagerechte Wasseroberfläche (bl -> tr)
+    s += `<line x1="${f1(bl[0])}" y1="${f1(bl[1])}" x2="${f1(tr[0])}" y2="${f1(tr[1])}" stroke="${CYAN}" stroke-width="3.5"/>`;
+    // Glaswände + dickerer Glasboden (bl -> br) damit die Ausrichtung als Trinkglas sofort erkennbar ist
+    s += `<polyline points="${pts([tl, bl, br, tr])}" fill="none" stroke="${WHITE}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += `<line x1="${f1(bl[0])}" y1="${f1(bl[1])}" x2="${f1(br[0])}" y2="${f1(br[1])}" stroke="${WHITE}" stroke-width="7" stroke-linecap="round"/>`;
+    // Öffnungsrand oben dünn gestrichelt
+    s += `<line x1="${f1(tl[0])}" y1="${f1(tl[1])}" x2="${f1(tr[0])}" y2="${f1(tr[1])}" stroke="${SOFT}" stroke-width="2" stroke-dasharray="4 4" opacity="0.7"/>`;
+    // Goldene Punkte markieren untere Ecke und oberen Rand
+    s += `<circle class="accent" cx="${f1(bl[0])}" cy="${f1(bl[1])}" r="4.5"/>`;
+    s += `<circle class="accent" cx="${f1(tr[0])}" cy="${f1(tr[1])}" r="4.5"/>`;
+    return svg('0 0 260 166', s);
+  }
+
+  // 22. Quadrat einmal diagonal gefaltet + mittig an Faltkante rund eingeschnitten -> rundes Loch im Zentrum (A)
+  function svgFaltungDiagonal() {
+    let s = '';
+    // Schritt 1: Quadrat mit diagonaler Faltlinie (oben-links nach unten-rechts) + Pfeil
+    s += `<rect class="cell" x="38" y="14" width="60" height="60" rx="2"/>`;
+    s += `<line x1="36" y1="12" x2="100" y2="76" stroke="${GOLD}" stroke-width="2.5" stroke-dasharray="5 4"/>`;
+    s += `<path d="M 88 24 Q 76 40 60 54" fill="none" stroke="${GOLD}" stroke-width="2.8" stroke-linecap="round"/>`;
+    s += poly([[57, 57], [65, 56], [60, 49]], `fill="${GOLD}"`);
+    // Pfeil ->
+    s += `<line x1="116" y1="44" x2="146" y2="44" stroke="${WHITE}" stroke-width="2.5"/><polygon points="150,44 142,39 142,49" fill="${WHITE}"/>`;
+    // Schritt 2: Gefaltetes Dreieck (unten-links), Halbkreis-Einschnitt genau in der Mitte der schrägen Faltkante!
+    // Faltkante von (168,14) bis (228,74), Mittelpunkt = (198,44)
+    s += poly([[168, 14], [168, 74], [228, 74]], 'class="cell"');
+    s += `<line x1="168" y1="14" x2="228" y2="74" stroke="${GOLD}" stroke-width="2.8" stroke-dasharray="5 4"/>`;
+    // Einschnitt-Halbkreis an der Mitte (198,44) nach innen-unten-links (Radius 10)
+    const r = 10, d = r / Math.SQRT2;
+    s += `<path d="M ${f1(198 - d)} ${f1(44 - d)} A ${r} ${r} 0 0 0 ${f1(198 + d)} ${f1(44 + d)} Z" fill="${BG}" stroke="${PINK}" stroke-width="2.5"/>`;
+
+    // 4 Optionen A-D unten (aufgefaltetes Quadrat 54×54):
+    // A: rundes Loch genau in der Mitte (RICHTIG!)
+    // B: zwei Halbkreis-Kerben an gegenüberliegenden Außenkanten (Falle!)
+    // C: eine Kerbe an einer Außenkante
+    // D: zwei Löcher auf der Diagonale
+    for (let i = 0; i < 4; i++) {
+      const bx = 14 + i * 72, by = 98, sz = 54, cx = bx + sz / 2, cy = by + sz / 2;
+      s += `<rect class="cell" x="${bx}" y="${by}" width="${sz}" height="${sz}" rx="2"/>`;
+      s += `<line x1="${bx}" y1="${by}" x2="${bx + sz}" y2="${by + sz}" stroke="${SOFT}" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.45"/>`;
+      if (i === 0) {
+        s += `<circle cx="${cx}" cy="${cy}" r="9" fill="${BG}" stroke="${PINK}" stroke-width="2.4"/>`;
+      } else if (i === 1) {
+        s += `<path d="M ${cx - 8} ${by} A 8 8 0 0 0 ${cx + 8} ${by} Z" fill="${BG}" stroke="${PINK}" stroke-width="2.2"/>`;
+        s += `<path d="M ${cx - 8} ${by + sz} A 8 8 0 0 1 ${cx + 8} ${by + sz} Z" fill="${BG}" stroke="${PINK}" stroke-width="2.2"/>`;
+      } else if (i === 2) {
+        s += `<path d="M ${bx} ${cy - 8} A 8 8 0 0 1 ${bx} ${cy + 8} Z" fill="${BG}" stroke="${PINK}" stroke-width="2.2"/>`;
+      } else {
+        s += `<circle cx="${bx + 17}" cy="${by + 17}" r="6.5" fill="${BG}" stroke="${PINK}" stroke-width="2.2"/>`;
+        s += `<circle cx="${bx + 37}" cy="${by + 37}" r="6.5" fill="${BG}" stroke="${PINK}" stroke-width="2.2"/>`;
+      }
+      s += tx(cx, by + sz + 20, L[i], 16);
+    }
+    return svg('0 0 300 180', s);
+  }
+
+  // 23. Unmögliche Zeigeruhr: A=3:00, B=6:30 (Falle!), C=FAKE 9:30 (Stundenzeiger exakt auf 9!), D=1:30
+  function svgUnmoeglicheUhr() {
+    const specs = [
+      { h: 3, m: 0,  hourDeg: null }, // A: 3:00 (echt)
+      { h: 6, m: 30, hourDeg: null }, // B: 6:30 (echt, Zeiger eng beisammen -> Falle!)
+      { h: 9, m: 30, hourDeg: 270  }, // C: Stundenzeiger exakt auf 9 bei :30 -> UNMÖGLICH!
+      { h: 1, m: 30, hourDeg: null }, // D: 1:30 (echt)
+    ];
+    let s = '';
+    specs.forEach((sp, i) => {
+      const cx = 40 + i * 73, cy = 50;
+      s += miniClock(cx, cy, 32, sp.h, sp.m, { hourDeg: sp.hourDeg, nums: false });
+      s += tx(cx, 104, L[i], 16);
+    });
+    return svg('0 0 300 116', s);
+  }
+
+  // ===================== 55 % (1 Grafik) =====================
+
+  // 24. Doppelspiegelung einer Fahne: erst senkrecht, dann waagerecht -> entspricht 180°-Drehung (D)
+  function svgDoppelspiegel() {
+    // Fahne gezeichnet um (cx, cy) mit sx, sy in {-1, +1}
+    const drawFlag = (cx, cy, sx, sy, sc = 1) => {
+      const p = (x, y) => [cx + sx * x * sc, cy + sy * y * sc];
+      const [x1, y1] = p(-12, 16), [x2, y2] = p(-12, -16);
+      return `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${PINK}" stroke-width="${f1(4 * sc)}" stroke-linecap="round"/>` +
+        poly([p(-10, -16), p(14, -7), p(-10, 2)], `fill="${GOLD}"`);
+    };
+    let s = '';
+    // Linke 2×2-Spiegelfläche (x=12..132, y=14..134, Mitte=(72,74))
+    s += `<rect class="cell" x="12" y="14" width="120" height="120" rx="6"/>`;
+    s += `<line x1="72" y1="8" x2="72" y2="140" stroke="${GOLD}" stroke-width="2.5" stroke-dasharray="5 4"/>`;
+    s += `<line x1="6" y1="74" x2="138" y2="74" stroke="${CYAN}" stroke-width="2.5" stroke-dasharray="5 4"/>`;
+    // Start oben-links (+1, +1)
+    s += drawFlag(42, 44, +1, +1, 0.95);
+    // Zwischenschritt oben-rechts: kleines 1->2
+    s += tx(102, 50, '1.', 14, `fill="${SOFT}"`);
+    // Ziel unten-rechts
+    s += tx(102, 112, '?', 28, `fill="${GOLD}"`);
+    // Pfeile zeigen die Reihenfolge (oben links -> oben rechts -> unten rechts)
+    s += `<path d="M 56 26 Q 72 16 88 26" fill="none" stroke="${GOLD}" stroke-width="2"/><polygon points="91,28 84,28 88,22" fill="${GOLD}"/>`;
+    s += `<path d="M 118 58 Q 128 74 118 90" fill="none" stroke="${CYAN}" stroke-width="2"/><polygon points="116,93 116,86 122,90" fill="${CYAN}"/>`;
+
+    // 4 Optionen A-D rechts im 2×2-Raster:
+    // A: (+1, +1) unverändert (Falle!)
+    // B: (+1, -1) nur waagerecht gespiegelt
+    // C: (-1, +1) nur senkrecht gespiegelt
+    // D: (-1, -1) doppelt gespiegelt = 180° gedreht (RICHTIG!)
+    const opts = [[+1, +1], [+1, -1], [-1, +1], [-1, -1]];
+    opts.forEach(([sx, sy], i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const bx = 152 + col * 72, by = 14 + row * 68;
+      s += box(bx, by, 62, 54);
+      s += drawFlag(bx + 34, by + 27, sx, sy, 0.85);
+      s += tx(bx + 12, by + 18, L[i], 14);
+    });
+    return svg('0 0 296 148', s);
+  }
+
+  // ===================== 25 % (3 Grafiken) =====================
+
+  // 25. Würfelnetz mit Farbe & Pfeil-Orientierung (3D exakt verifiziert!):
+  // Netz: (2,0)=Pink mit Pfeil ←, (0,1)=Slate, (1,1)=Cyan, (2,1)=Gold, (1,2)=Slate, (1,3)=Slate.
+  // Gefaltet (Farben außen): Top=Pink, Front-Left=Cyan, Front-Right=Gold -> Pfeil zeigt zu Cyan (↙ = toCyan -> C)!
+  function svgWuerfelnetzPfeil() {
+    let s = '';
+    const sz = 25, nx = 14, ny = 10;
+    const cells = [
+      [2, 0, PINK, true],
+      [0, 1, SLATE, false],
+      [1, 1, CYAN, false],
+      [2, 1, GOLD, false],
+      [1, 2, SLATE, false],
+      [1, 3, SLATE, false],
+    ];
+    for (const [c, r, fill, hasArrow] of cells) {
+      const x = nx + c * sz, y = ny + r * sz;
+      s += `<rect x="${x}" y="${y}" width="${sz}" height="${sz}" fill="${fill}" stroke="${WHITE}" stroke-width="1.8"/>`;
+      if (hasArrow) {
+        // Weißer Pfeil nach LINKS (←) auf (2,0) Pink
+        const cy = y + sz / 2;
+        s += `<line x1="${x + sz - 5}" y1="${cy}" x2="${x + 9}" y2="${cy}" stroke="${WHITE}" stroke-width="3" stroke-linecap="round"/>`;
+        s += poly([[x + 4, cy], [x + 11, cy - 5.5], [x + 11, cy + 5.5]], `fill="${WHITE}"`);
+      }
+    }
+    // Trennlinie
+    s += `<line x1="102" y1="10" x2="102" y2="122" stroke="${SOFT}" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.5"/>`;
+
+    // 4 isometrische Würfel A-D (rechts im 2×2-Raster), alle Top=Pink, Left=Cyan, Right=Gold:
+    // A: awayGold (↖, Falle: „links im Netz = links oben“)
+    // B: awayCyan (↗)
+    // C: toCyan (↙, RICHTIG!)
+    // D: toGold (↘)
+    const dirs = ['awayGold', 'awayCyan', 'toCyan', 'toGold'];
+    dirs.forEach((dir, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const ox = 152 + col * 92, oy = 32 + row * 68;
+      s += isoCube(ox, oy, 24, { top: PINK, left: CYAN, right: GOLD, arrowTop: dir });
+      s += tx(ox - 32, oy + 14, L[i], 15);
+    });
+    return svg('0 0 296 142', s);
+  }
+
+  // 26. Drei gleich große Räder im Dreieck: A-B gekreuzt, B-C gekreuzt, C-A offen -> NICHTS blockiert, C dreht CW!
+  function svgRiemenDreieck() {
+    const A = [140, 48], B = [46, 152], C = [234, 152], r = 21;
+    // Tangenten für offenen und gekreuzten Riemen zwischen zwei gleich großen Kreisen (r)
+    const beltLines = (p1, p2, crossed, col) => {
+      const dx = p2[0] - p1[0], dy = p2[1] - p1[1], d = Math.hypot(dx, dy);
+      const ux = dx / d, uy = dy / d, nx = -uy, ny = ux;
+      if (!crossed) {
+        return `<line x1="${f1(p1[0] + nx * r)}" y1="${f1(p1[1] + ny * r)}" x2="${f1(p2[0] + nx * r)}" y2="${f1(p2[1] + ny * r)}" stroke="${col}" stroke-width="3.5"/>` +
+          `<line x1="${f1(p1[0] - nx * r)}" y1="${f1(p1[1] - ny * r)}" x2="${f1(p2[0] - nx * r)}" y2="${f1(p2[1] - ny * r)}" stroke="${col}" stroke-width="3.5"/>`;
+      }
+      // Gekreuzter Riemen: exakte innere Tangenten (Winkel cos(phi) = 2r/d)
+      const c = (2 * r) / d, s = Math.sqrt(Math.max(0, 1 - c * c));
+      // Zwei innere Tangenten mit Normalen n1 = c*u + s*n, n2 = c*u - s*n
+      const seg = (sign) => {
+        const vx = c * ux + sign * s * nx, vy = c * uy + sign * s * ny;
+        return `<line x1="${f1(p1[0] + vx * r)}" y1="${f1(p1[1] + vy * r)}" x2="${f1(p2[0] - vx * r)}" y2="${f1(p2[1] - vy * r)}" stroke="${col}" stroke-width="3.5"/>`;
+      };
+      return seg(+1) + seg(-1);
+    };
+    let s = '';
+    s += beltLines(A, B, true, PINK);    // gekreuzt
+    s += beltLines(B, C, true, CYAN);    // gekreuzt
+    s += beltLines(A, C, false, GOLD);   // offen!
+    for (const [[x, y], name] of [[A, 'A'], [B, 'B'], [C, 'C']]) {
+      s += `<circle class="gear" cx="${x}" cy="${y}" r="${r}"/>`;
+      s += `<circle class="hub" cx="${x}" cy="${y}" r="10"/>`;
+      s += txInv(x, y + 5, name, 15);
+    }
+    s += spinArrow(A[0], A[1], r, true);
+    return svg('0 0 280 186', s);
+  }
+
+  // 27. Überlagerte Regeln im 6-Felder-Rad:
+  // Pink +1 CW (0->1->2->3->4), Türkis -1 CCW (2->1->0->5->4), Treffen = Gelb!
+  // Bild 1: P=0, C=2 · Bild 2: Gold=1 · Bild 3: P=2, C=0 · Bild 4: P=3, C=5 · Bild 5 (?): Gold=4 (links außen = A)!
+  function svgRadZweiRegeln() {
+    // 6 Sektoren (0 = 12–2 Uhr, 1 = 2–4 Uhr, 2 = 4–6 Uhr, 3 = 6–8 Uhr, 4 = 8–10 Uhr [links oben-unten?], 5 = 10–12 Uhr)
+    // Noch symmetrischer: Sektor 0 startet bei -120° (-60° pro Sektor? Nein: 0 = -90°..-30° [oben-rechts],
+    // 1 = -30°..+30° [RECHTS MITTE], 2 = +30°..+90° [unten-rechts], 3 = +90°..+150° [unten-links],
+    // 4 = +150°..+210° [LINKS MITTE], 5 = +210°..+270° [oben-links]!)
+    // Prüfe! Dann ist Feld 1 exakt RECHTS MITTE und Feld 4 exakt LINKS MITTE – maximal klar lesbar!
+    function wheel(cx, cy, r, slices) {
+      let o = '';
+      for (let i = 0; i < 6; i++) {
+        const a1 = (-90 + i * 60) * Math.PI / 180;
+        const a2 = (-90 + (i + 1) * 60) * Math.PI / 180;
+        const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+        const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+        const fill = slices[i] || 'rgba(255,255,255,.05)';
+        o += `<path d="M ${cx} ${cy} L ${f1(x1)} ${f1(y1)} A ${r} ${r} 0 0 1 ${f1(x2)} ${f1(y2)} Z" fill="${fill}" stroke="${WHITE}" stroke-width="1.6"/>`;
+      }
+      return o;
+    }
+    let s = '';
+    // Obere Reihe: 4 gegebene Bilder + Fragezeichen-Kreis
+    const seq = [
+      { 0: PINK, 2: CYAN },
+      { 1: GOLD },
+      { 2: PINK, 0: CYAN },
+      { 3: PINK, 5: CYAN },
+    ];
+    seq.forEach((sl, i) => {
+      const cx = 32 + i * 58, cy = 40;
+      s += wheel(cx, cy, 24, sl);
+      s += tx(cx, 76, String(i + 1), 12, `fill="${SOFT}"`);
+    });
+    // 5. Feld mit ?
+    s += `<circle class="ln face" cx="264" cy="40" r="24" stroke-dasharray="4 4"/>`;
+    s += tx(264, 48, '?', 24, `fill="${GOLD}"`);
+    s += tx(264, 76, '5', 12, `fill="${GOLD}"`);
+
+    // Trennlinie
+    s += `<line x1="12" y1="88" x2="288" y2="88" stroke="${SOFT}" stroke-width="1.2" opacity="0.4"/>`;
+
+    // 4 Optionen A-D unten:
+    // A: Gold auf Feld 4 (links Mitte -> RICHTIG!)
+    // B: Pink 4, Türkis 0 (Falle: Türkis im Uhrzeigersinn weitergedreht!)
+    // C: Pink 5, Türkis 3 (Treffen auf Feld 4 übersprungen!)
+    // D: Gold auf Feld 1 (einfach Bild 2 wiederholt!)
+    const opts = [
+      { 4: GOLD },
+      { 4: PINK, 0: CYAN },
+      { 5: PINK, 3: CYAN },
+      { 1: GOLD },
+    ];
+    opts.forEach((sl, i) => {
+      const cx = 40 + i * 73, cy = 124;
+      s += wheel(cx, cy, 24, sl);
+      s += tx(cx, 166, L[i], 16);
+    });
+    return svg('0 0 300 176', s);
+  }
+
+  QUIZ_ADD([
+    // ===================== 90 % (8 Fragen) =====================
+    { id: 'smla-thermometer-minus', fam: 'smla-thermometer-minus', cat: 'Bilder', type: 'choice',
+      q: 'Wie viel Grad zeigt dieses Thermometer genau an?', svg: svgThermometer(),
+      opts: ['−4 °C', '−6 °C', '−3 °C', '4 °C'], a: 0, falle: '−6 °C', r: [1, 0, 1, 0, 0],
+      ex: 'Über −5 °C wird es wärmer Richtung 0: Ein Strich oberhalb von −5 ist also −4 °C, nicht −6 °C.' },
+
+    { id: 'smla-tuer-grundriss', fam: 'smla-tuer-grundriss', cat: 'Bilder', type: 'choice',
+      q: 'Bauplan von oben: Die Tür ist geschlossen, du stehst bei dem Punkt. Wie öffnest du sie?', svg: svgTuerGrundriss(),
+      opts: ['Nach vorn drücken', 'Zu dir ziehen', 'Nach links schieben', 'Nach rechts schieben'], a: 0, falle: 'Zu dir ziehen', r: [0, 1, 0, 0, 0],
+      ex: 'Der gestrichelte Schwenkbogen liegt auf der anderen Seite der Wand. Die Tür schwingt von dir weg: nach vorn drücken.' },
+
+    { id: 'smla-riemen-offen', fam: 'smla-riemen-offen', cat: 'Bilder', type: 'choice',
+      q: 'Ein unverdrehter Riemen verbindet beide Räder. Rad A dreht im Uhrzeigersinn – wie dreht Rad B?', svg: svgRiemenOffen(),
+      opts: ['Im Uhrzeigersinn', 'Gegen den Uhrzeigersinn', 'Gar nicht, es klemmt', 'Abwechselnd hin und her'], a: 0, falle: 'Gegen den Uhrzeigersinn', r: [0, 1, 1, 0, 0],
+      ex: 'Anders als Zahnräder dreht ein offener Riemen beide Räder gleich herum: Das obere Band zieht beide nach rechts.' },
+
+    { id: 'smla-uhr-spiegel-gleich', fam: 'smla-uhr-spiegel-gleich', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Vier Uhren ohne Ziffern. Welche sieht im Wandspiegel genauso aus wie im Original?', svg: svgUhrSpiegelGleich(),
+      opts: ['A', 'B', 'C', 'D'], a: 1, falle: 'A', r: [1, 1, 0, 0, 0],
+      ex: 'Ein Wandspiegel vertauscht links und rechts. Nur bei B (6 Uhr) liegen beide Zeiger genau senkrecht auf der Spiegelachse.' },
+
+    { id: 'smla-dose-schatten', fam: 'smla-dose-schatten', cat: 'Bilder', type: 'choice',
+      q: 'Paralleles Licht fällt flach von links auf die stehende Dose. Welche Form hat ihr Schatten an der Wand?', svg: svgDoseSchatten(),
+      opts: ['Ein Rechteck', 'Ein Oval', 'Ein Kreis', 'Ein Dreieck'], a: 0, falle: 'Ein Oval', r: [0, 1, 1, 0, 0],
+      ex: 'Gerade von der Seite hat ein stehender Zylinder nur gerade Umrisse. Der Schatten auf der senkrechten Wand ist ein Rechteck.' },
+
+    { id: 'smla-draufsicht-dose', fam: 'smla-draufsicht-dose', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Oben siehst du Würfel, Dose und Kugel genau von vorn. Welches Bild zeigt sie genau von oben?', svg: svgDraufsichtDose(),
+      opts: ['A', 'B', 'C', 'D'], a: 2, falle: 'A', r: [1, 0, 1, 0, 0],
+      ex: 'Von oben bleibt der Würfel ein Quadrat, die runde Dose wird zum Kreis, und die Kugel liegt genau in ihrer Mitte: C.' },
+
+    { id: 'smla-schluessel-aussparung', fam: 'smla-schluessel-aussparung', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Welcher Schlüssel passt ohne Drehen und Wenden genau in die Aussparung oben?', svg: svgSchluessel(),
+      opts: ['A', 'B', 'C', 'D'], a: 2, falle: 'A', r: [1, 0, 0, 0, 0],
+      ex: 'In der Aussparung zeigen die Zacken nach unten, der kürzere links und der längere rechts. Genau dazu passt nur C.' },
+
+    { id: 'smla-mikado-oben', fam: 'smla-mikado-oben', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Vier Mikado-Stäbe liegen übereinander. Welcher liegt ganz oben und lässt sich frei abheben?', svg: svgMikado(),
+      opts: ['A', 'B', 'C', 'D'], a: 2, falle: 'A', r: [1, 0, 1, 0, 0],
+      ex: 'Nur Stab C wird nirgends verdeckt – er liegt sowohl über D als auch über A. Alle anderen Stäbe liegen mindestens einmal darunter.' },
+
+    // ===================== 85 % (7 Fragen) =====================
+    { id: 'smla-schild-im-see', fam: 'smla-schild-im-see', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Das Schild steht am Ufer eines ruhigen Sees. Welches Bild zeigt sein Spiegelbild im Wasser?', svg: svgSchildSee(),
+      opts: ['A', 'B', 'C', 'D'], a: 1, falle: 'A', r: [1, 1, 1, 0, 0],
+      ex: 'Die Wasserfläche spiegelt oben und unten, nicht links und rechts: Das T bleibt links, das L rechts – nur auf dem Kopf (B).' },
+
+    { id: 'smla-falscher-wuerfel', fam: 'smla-falscher-wuerfel', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Bei Spielwürfeln ergeben Gegenseiten zusammen 7. Welcher dieser vier Würfel ist unmöglich?', svg: svgFalscherWuerfel(),
+      opts: ['A', 'B', 'C', 'D'], a: 2, falle: 'B', r: [1, 1, 1, 0, 0],
+      ex: 'Bei C grenzen 1 und 6 direkt aneinander. Weil 1 + 6 = 7 ergibt, müssten sie aber auf gegenüberliegenden Seiten liegen.' },
+
+    { id: 'smla-muster-fehler-band', fam: 'smla-muster-fehler-band', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'In diesem Fliesenband aus sechs Feldern stimmt genau eine markierte Fliese nicht. Welche?', svg: svgMusterFehlerBand(),
+      opts: ['A', 'B', 'C', 'D'], a: 1, falle: 'C', r: [1, 1, 1, 0, 0],
+      ex: 'Die Striche bilden ein abwechselndes Zickzack: türkis immer nach rechts oben, pink nach rechts unten. Nur B liegt falsch herum.' },
+
+    { id: 'smla-faltung-ein-knick', fam: 'smla-faltung-ein-knick', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Ein Quadrat wird einmal senkrecht mittig gefaltet und oben rechts gelocht. Wie sieht es offen aus?', svg: svgFaltungEinKnick(),
+      opts: ['A', 'B', 'C', 'D'], a: 0, falle: 'B', r: [1, 1, 1, 0, 0],
+      ex: 'Beim senkrechten Falten liegen linke und rechte Kante aufeinander. Aufgefaltet sitzen die zwei Löcher oben links und oben rechts: A.' },
+
+    { id: 'smla-schatten-laterne', fam: 'smla-schatten-laterne', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Eine Laterne leuchtet zwischen zwei Pfählen. Welches Bild zeigt ihre Schatten richtig?', svg: svgSchattenLaterne(),
+      opts: ['A', 'B', 'C', 'D'], a: 3, falle: 'B', r: [1, 1, 1, 0, 0],
+      ex: 'Schatten fallen immer von der Lichtquelle weg. Steht die Laterne dazwischen, zeigt der linke Schatten nach links, der rechte nach rechts: D.' },
+
+    { id: 'smla-klotz-gegenueber', fam: 'smla-klotz-gegenueber', cat: 'Bilder', type: 'choice',
+      q: 'Draufsicht auf drei Klötze. Du schaust aus Pfeilrichtung – welche Farben siehst du von links nach rechts?', svg: svgKlotzGegenueber(),
+      opts: ['Türkis – Gelb – Pink', 'Pink – Gelb – Türkis', 'Gelb – Türkis – Pink', 'Pink – Türkis – Gelb'], a: 0, falle: 'Pink – Gelb – Türkis', r: [1, 1, 1, 0, 0],
+      ex: 'Schaust du von oben im Bild nach unten, ist dein Links auf der rechten Bildseite. Von links nach rechts siehst du: Türkis, Gelb, Pink.' },
+
+    { id: 'smla-kegel-schatten', fam: 'smla-kegel-schatten', cat: 'Bilder', type: 'choice',
+      q: 'Ein Körper wirft nach unten einen Kreis-Schatten und an die Wand ein Dreieck. Welcher Körper ist es?', svg: svgKegelSchatten(),
+      opts: ['Ein Kegel', 'Eine Pyramide', 'Ein Zylinder', 'Ein Würfel'], a: 0, falle: 'Eine Pyramide', r: [1, 1, 1, 0, 0],
+      ex: 'Nur ein stehender Kegel ist unten rund (Kreis) und läuft nach oben spitz zu (Dreieck). Eine Pyramide hat eine eckige Grundfläche.' },
+
+    // ===================== 80 % (4 Fragen) =====================
+    { id: 'smla-stecker-steckdose', fam: 'smla-stecker-steckdose', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Links die Steckdose, rechts vier Stecker mit den Stiften zu dir. Welcher Stecker passt hinein?', svg: svgSteckerDose(),
+      opts: ['A', 'B', 'C', 'D'], a: 1, falle: 'A', r: [1, 1, 2, 0, 0],
+      ex: 'Zum Einstecken drehst du den Stecker um: Links und rechts tauschen die Plätze. Nur bei B landen Quadrat links, Kreis rechts und Balken unten.' },
+
+    { id: 'smla-u-rohr-wasser', fam: 'smla-u-rohr-wasser', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Beide Glasröhren sind unten offen verbunden; rechts ist es doppelt so breit. Wo steht das Wasser rechts?', svg: svgURohr(),
+      opts: ['A', 'B', 'C', 'D'], a: 1, falle: 'C', r: [0, 1, 2, 0, 0],
+      ex: 'In unten verbundenen Röhren stellt sich das Wasser immer gleich hoch ein, ganz egal wie breit eine Seite ist: Linie B.' },
+
+    { id: 'smla-zahnrad-riemen-drei', fam: 'smla-zahnrad-riemen-drei', cat: 'Bilder', type: 'choice',
+      q: 'Zahnrad A greift in B; ein offener Riemen verbindet B mit Rad C. A dreht im Uhrzeigersinn – wie dreht C?', svg: svgZahnradRiemen(),
+      opts: ['Gegen den Uhrzeigersinn', 'Im Uhrzeigersinn', 'Gar nicht, es klemmt', 'Abwechselnd'], a: 0, falle: 'Im Uhrzeigersinn', r: [1, 1, 2, 0, 0],
+      ex: 'Zahnrad A dreht B gegen den Uhrzeigersinn. Der offene Riemen nimmt diese Richtung mit – also dreht sich auch C gegen den Uhrzeigersinn.' },
+
+    { id: 'smla-puzzle-gedreht', fam: 'smla-puzzle-gedreht', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Welches gelbe Teil füllt die Lücke genau aus, wenn du es drehen, aber nicht umdrehen darfst?', svg: svgPuzzleGedreht(),
+      opts: ['A', 'B', 'C', 'D'], a: 3, falle: 'A', r: [1, 1, 2, 0, 0],
+      ex: 'Drehst du Teil D eine Vierteldrehung gegen den Uhrzeigersinn, passt es exakt in die L-Lücke. Teil A ist spiegelverkehrt und passt nur gewendet.' },
+
+    // ===================== 75 % (4 Fragen) =====================
+    { id: 'smla-spiegel-schraeg', fam: 'smla-spiegel-schraeg', cat: 'Bilder', type: 'choice',
+      q: 'Der pinke Pfeil liegt vor einem schrägen 45°-Spiegel. Wohin zeigt die Pfeilspitze im Spiegelbild?', svg: svgSpiegelSchraeg(),
+      opts: ['Nach oben', 'Nach links', 'Nach unten', 'Nach rechts'], a: 0, falle: 'Nach links', r: [1, 2, 1, 0, 0],
+      ex: 'Die Spitze liegt näher am Spiegel als das Ende und spiegelt sich an der 45°-Linie senkrecht nach unten-rechts: Der Spiegelpfeil zeigt nach oben.' },
+
+    { id: 'smla-glas-kippen-halb', fam: 'smla-glas-kippen-halb', cat: 'Bilder', type: 'choice',
+      q: 'Ein gerades, zylindrisches Glas wird gekippt: Wasser reicht von der Ecke bis zum Rand. Wie voll ist es?', svg: svgGlasKippen(),
+      opts: ['Genau halb voll', 'Zu einem Drittel voll', 'Zu zwei Dritteln voll', 'Zu einem Viertel voll'], a: 0, falle: 'Zu einem Drittel voll', r: [1, 2, 1, 0, 0],
+      ex: 'Die Wasseroberfläche geht genau durch die Mitte des Zylinders – gefüllter und leerer Teil sind deckungsgleich. Das Glas ist exakt halb voll.' },
+
+    { id: 'smla-faltung-diagonal-loch', fam: 'smla-faltung-diagonal-loch', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Das Quadrat wird diagonal gefaltet und mittig an der Faltkante rund eingeschnitten. Wie sieht es offen aus?', svg: svgFaltungDiagonal(),
+      opts: ['A', 'B', 'C', 'D'], a: 0, falle: 'B', r: [1, 2, 1, 0, 0],
+      ex: 'Die Faltkante läuft nach dem Auffalten mitten durch das Blatt. Zwei Halbkreise an ihrer Mitte fügen sich zu einem runden Loch im Zentrum: A.' },
+
+    { id: 'smla-unmoegliche-uhr', fam: 'smla-unmoegliche-uhr', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Welche dieser vier normalen Zeigeruhren zeigt eine Stellung, die im Betrieb gar nicht vorkommt?', svg: svgUnmoeglicheUhr(),
+      opts: ['A', 'B', 'C', 'D'], a: 2, falle: 'B', r: [1, 2, 2, 0, 0],
+      ex: 'Steht der Minutenzeiger auf der 6 (halb), liegt der Stundenzeiger genau zwischen zwei Zahlen. Bei C zeigt er exakt auf die 9 – unmöglich.' },
+
+    // ===================== 55 % (1 Frage) =====================
+    { id: 'smla-doppelspiegel-fahne', fam: 'smla-doppelspiegel-fahne', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Die Fahne wird erst senkrecht, dann waagerecht gespiegelt. Welches Bild gehört an das Fragezeichen?', svg: svgDoppelspiegel(),
+      opts: ['A', 'B', 'C', 'D'], a: 3, falle: 'A', r: [2, 1, 2, 0, 0],
+      ex: 'Erst tauschen links und rechts (Stange rechts, Fahne nach links), dann oben und unten (Fahne unten links). Zweimal spiegeln ergibt eine halbe Drehung: D.' },
+
+    // ===================== 25 % (3 Fragen) =====================
+    { id: 'smla-wuerfelnetz-pfeil', fam: 'smla-wuerfelnetz-pfeil', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Das Netz wird zu einem Würfel gefaltet (Farben außen). Welcher der vier Würfel entsteht dabei?', svg: svgWuerfelnetzPfeil(),
+      opts: ['A', 'B', 'C', 'D'], a: 2, falle: 'A', r: [2, 2, 2, 1, 0],
+      ex: 'Gelb klappt nach rechts, Pink darüber nach oben. Dabei dreht sich der linke Pfeil auf Pink nach vorn zur türkisen Fläche: Würfel C.' },
+
+    { id: 'smla-riemen-dreieck', fam: 'smla-riemen-dreieck', cat: 'Bilder', type: 'choice',
+      q: 'Drei gleich große Räder mit drei straffen Riemen. Rad A wird im Uhrzeigersinn gedreht. Was macht Rad C?', svg: svgRiemenDreieck(),
+      opts: ['Im Uhrzeigersinn', 'Gegen den Uhrzeigersinn', 'Nichts – es blockiert', 'Dreht doppelt so schnell'], a: 0, falle: 'Nichts – es blockiert', r: [2, 2, 2, 1, 0],
+      ex: 'A (rechtsrum) dreht B über Kreuz linksrum, B dreht C über Kreuz wieder rechtsrum. Der offene Riemen C–A passt genau dazu – nichts klemmt.' },
+
+    { id: 'smla-rad-zwei-regeln', fam: 'smla-rad-zwei-regeln', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Pink und Türkis wandern nach festen Regeln weiter; treffen sie sich, wird das Feld gelb. Was folgt?', svg: svgRadZweiRegeln(),
+      opts: ['A', 'B', 'C', 'D'], a: 0, falle: 'B', r: [2, 2, 2, 1, 0],
+      ex: 'Pink zieht pro Bild ein Feld im Uhrzeigersinn weiter, Türkis eins dagegen. In Bild 5 treffen sich beide genau links außen und werden gelb: A.' },
+  ]);
+})();
+
+// ---- sml-ergaenzung.js ----
+// Paket E für „Schluss mit lustig“ (Präfix smle-): 26 Auswahlfragen (je 4 Optionen)
+// zur gezielten Auffüllung der Stufen 85 % und 75 %/80 %, ausgewogen über alle 5 Kategorien:
+//   6× Bilder (eigene klare SVGs, keine Zählbilder), 6× Zeit, 6× Zahlen, 4× Logik, 4× Sprache.
+// Ziel-Gefühl: 11× mittelleicht (85 %) und 15× mittel-knackig (75 %/80 %).
+// Alle Werte, Daten und Geometrien per Code geprüft; jede Frage hat eine eigene `fam` und `falle`.
+(function () {
+  const { svg } = (typeof window !== 'undefined' ? window : globalThis).QSVG;
+
+  // ---------- SVG-Bausteine (feste Hex-Farben für einheitliche Optik in show.css & style.css) ----------
+  const BG = '#071715', INK = '#f5f0e6', SOFT = '#a8bdb7',
+    GOLD = '#e5be67', CYAN = '#22d3ee', PINK = '#ff7ab6',
+    VIOLET = '#a78bfa', MINT = '#3cd093', DARK = '#071715';
+  const f1 = (v) => Math.round(v * 10) / 10;
+  const pts = (arr) => arr.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' ');
+  const poly = (arr, extra) => `<polygon points="${pts(arr)}" ${extra}/>`;
+  const tx = (x, y, t, size = 16, extra = '') =>
+    `<text class="tx" x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${size}" font-weight="700"${extra ? ' ' + extra : ''}>${t}</text>`;
+  const box = (x, y, w, h) =>
+    `<rect class="cell" x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="8"/>`;
+  const L = 'ABCD';
+
+  // 1. Wanduhr um 90° nach rechts gedreht: 12 rechts (+ Aufhängeöse), 9 oben.
+  // Kurzer Stundenzeiger zeigt nach oben (auf 9), langer Minutenzeiger nach rechts (auf 12) -> 9:00 Uhr!
+  function svgUhrGedreht() {
+    const cx = 112, cy = 102, r = 82;
+    let s = '';
+    // Aufhängeöse an der 12-Uhr-Position (rechts außen)
+    s += `<circle cx="${cx + r + 10}" cy="${cy}" r="9" fill="none" stroke="${GOLD}" stroke-width="3.2"/>`;
+    // Zifferblatt
+    s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(245,240,230,.05)" stroke="${INK}" stroke-width="3.2"/>`;
+    // 12 Stundenstriche (Hauptstriche alle 3 Stunden stärker)
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, major = i % 3 === 0;
+      const r1 = major ? r - 11 : r - 7, r2 = r - 3;
+      s += `<line x1="${f1(cx + r1 * Math.cos(a))}" y1="${f1(cy + r1 * Math.sin(a))}" x2="${f1(cx + r2 * Math.cos(a))}" y2="${f1(cy + r2 * Math.sin(a))}" stroke="${INK}" stroke-width="${major ? 3 : 1.8}" stroke-linecap="round"/>`;
+    }
+    // Ziffern 12 (rechts), 3 (unten), 6 (links), 9 (oben) – klar am Rand, frei von den Zeigern
+    s += tx(cx + 57, cy + 6, '12', 16, `style="fill:${GOLD}"`);
+    s += tx(cx, cy + 63, '3', 16);
+    s += tx(cx - 58, cy + 6, '6', 16);
+    s += tx(cx, cy - 52, '9', 16);
+    // Kurzer, dicker Stundenzeiger nach oben (auf 9)
+    s += `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - 30}" stroke="${GOLD}" stroke-width="6.5" stroke-linecap="round"/>`;
+    // Langer, schlanker Minutenzeiger nach rechts (auf 12, endet sauber vor der 12)
+    s += `<line x1="${cx}" y1="${cy}" x2="${cx + 42}" y2="${cy}" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="5.5" fill="${GOLD}"/>`;
+    return svg('0 0 232 204', s);
+  }
+
+  // 2. Bauplan aus Würfeltürmen (3×2): hinten [2,1,3], vorn [1,3,1].
+  // Blick von vorn (Pfeil von unten) -> Spaltenmaxima [2, 3, 3] = Ansicht B!
+  function svgHoehenplan() {
+    let s = '';
+    const gx = 104, gy = 10, cw = 32, ch = 28;
+    const plan = [[2, 1, 3], [1, 3, 1]]; // Zeile 0 = hinten, Zeile 1 = vorn
+    s += tx(52, 43, 'Bauplan', 14, `style="fill:${SOFT}"`);
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        const x = gx + c * cw, y = gy + r * ch;
+        s += `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="rgba(34,211,238,.12)" stroke="${CYAN}" stroke-width="2"/>`;
+        s += tx(x + cw / 2, y + 20, String(plan[r][c]), 16);
+      }
+    }
+    // Blickpfeil von vorn (unten nach oben)
+    s += `<line x1="152" y1="92" x2="152" y2="75" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>`;
+    s += poly([[152, 68], [144, 78], [160, 78]], `fill="${GOLD}"`);
+    s += tx(192, 87, 'Vorn', 13, `style="fill:${GOLD}"`);
+
+    // 4 Ansichten A-D: A=[1,3,1] (Falle: nur vordere Reihe), B=[2,3,3] (RICHTIG!), C=[2,1,3] (nur hinten), D=[3,3,2] (gespiegelt)
+    const views = [
+      [1, 3, 1],
+      [2, 3, 3],
+      [2, 1, 3],
+      [3, 3, 2],
+    ];
+    views.forEach((cols, i) => {
+      const bx = 8 + i * 73, by = 104, bw = 65, bh = 66;
+      s += box(bx, by, bw, bh);
+      const base = by + 56, sz = 15, ox = bx + 10;
+      s += `<line x1="${bx + 6}" y1="${base}" x2="${bx + bw - 6}" y2="${base}" stroke="${SOFT}" stroke-width="2"/>`;
+      cols.forEach((h, c) => {
+        for (let k = 0; k < h; k++) {
+          const rx = ox + c * sz, ry = base - (k + 1) * sz;
+          s += `<rect x="${rx}" y="${ry}" width="${sz}" height="${sz}" fill="${CYAN}" stroke="${DARK}" stroke-width="1.8"/>`;
+        }
+      });
+      s += tx(bx + bw / 2, by + bh + 20, L[i], 16);
+    });
+    return svg('0 0 300 198', s);
+  }
+
+  // 3. Vier gleich große Quadrate mit Mitten-Fadenkreuz:
+  // A = Diagonale (1/2), B = Dreieck volle Breite & Höhe (1/2), C = Mittenraute (1/2, Falle!), D = halbe Breite × halbe Höhe (1/4!)
+  function svgFlaecheHaelfte() {
+    let s = '';
+    const sz = 58, y = 16;
+    for (let i = 0; i < 4; i++) {
+      const x = 12 + i * 72, mx = x + sz / 2, my = y + sz / 2;
+      // Grundquadrat
+      s += `<rect x="${x}" y="${y}" width="${sz}" height="${sz}" fill="rgba(245,240,230,.05)" stroke="${INK}" stroke-width="2.4"/>`;
+      // Gefärbte Teilfläche
+      if (i === 0) {
+        s += poly([[x, y], [x, y + sz], [x + sz, y + sz]], `fill="${GOLD}"`);
+      } else if (i === 1) {
+        s += poly([[x, y + sz], [x + sz, y + sz], [mx, y]], `fill="${GOLD}"`);
+      } else if (i === 2) {
+        s += poly([[mx, y], [x + sz, my], [mx, y + sz], [x, my]], `fill="${GOLD}"`);
+      } else {
+        s += `<rect x="${f1(x + sz / 4)}" y="${f1(y + sz / 4)}" width="${f1(sz / 2)}" height="${f1(sz / 2)}" fill="${GOLD}"/>`;
+      }
+      // Gestrichelte Mittellinien (markieren die exakten Seitenmitten)
+      s += `<line x1="${mx}" y1="${y}" x2="${mx}" y2="${y + sz}" stroke="${INK}" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.55"/>`;
+      s += `<line x1="${x}" y1="${my}" x2="${x + sz}" y2="${my}" stroke="${INK}" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.55"/>`;
+      // Außenrahmen sauber nachziehen
+      s += `<rect x="${x}" y="${y}" width="${sz}" height="${sz}" fill="none" stroke="${INK}" stroke-width="2.4"/>`;
+      s += tx(mx, y + sz + 24, L[i], 16);
+    }
+    return svg('0 0 300 110', s);
+  }
+
+  // 4. Durchsichtige Folie längs der senkrechten Mittellinie zusammenklappen:
+  // Links ein L (außen links + unten), rechts ein ┐ (oben + außen rechts).
+  // Gespiegelt landet der rechte Außenstrich exakt auf dem linken -> offenes C (rechts offen = B), NICHT Rechteck A!
+  function svgFolieKlappen() {
+    let s = '';
+    // Durchsichtige Folie oben (x=76..224, y=24..94, Mitte x=150)
+    s += `<rect x="76" y="24" width="148" height="70" rx="5" fill="rgba(245,240,230,.05)" stroke="${SOFT}" stroke-width="2"/>`;
+    // Gestrichelte Faltlinie in der Mitte (x=150)
+    s += `<line x1="150" y1="18" x2="150" y2="100" stroke="${GOLD}" stroke-width="2.6" stroke-dasharray="5 4"/>`;
+    // Klapp-Pfeil oben (rechte Hälfte klappt nach links herüber)
+    s += `<path d="M 184 18 Q 150 2 118 17" fill="none" stroke="${GOLD}" stroke-width="2.8" stroke-linecap="round"/>`;
+    s += poly([[113, 20], [122, 11], [123, 22]], `fill="${GOLD}"`);
+    // Linke Hälfte: L (senkrecht bei x=94, waagerecht unten bei y=78 bis x=134; Abstand zur Falte 150-94=56)
+    s += `<polyline points="94,40 94,78 134,78" fill="none" stroke="${CYAN}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // Rechte Hälfte: ┐ (waagerecht oben bei y=40 von x=166 bis x=206, senkrecht bei x=206; Abstand zur Falte 206-150=56)
+    s += `<polyline points="166,40 206,40 206,78" fill="none" stroke="${GOLD}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+    // 4 Optionen A-D unten:
+    // A: geschlossenes Rechteck (Falle: verschoben statt geklappt!)
+    // B: C (rechts offen -> RICHTIG!)
+    // C: gespiegeltes C (links offen)
+    // D: U (oben offen)
+    for (let i = 0; i < 4; i++) {
+      const bx = 10 + i * 72, by = 112, bw = 64, bh = 54;
+      const x1 = bx + 14, x2 = bx + 50, y1 = by + 11, y2 = by + 43;
+      s += box(bx, by, bw, bh);
+      const st = `fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"`;
+      if (i === 0) {
+        s += `<rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" ${st}/>`;
+      } else if (i === 1) {
+        s += `<polyline points="${x2},${y1} ${x1},${y1} ${x1},${y2} ${x2},${y2}" ${st}/>`;
+      } else if (i === 2) {
+        s += `<polyline points="${x1},${y1} ${x2},${y1} ${x2},${y2} ${x1},${y2}" ${st}/>`;
+      } else {
+        s += `<polyline points="${x1},${y1} ${x1},${y2} ${x2},${y2} ${x2},${y1}" ${st}/>`;
+      }
+      s += tx(bx + bw / 2, by + bh + 20, L[i], 16);
+    }
+    return svg('0 0 300 192', s);
+  }
+
+  // 5. Drei ineinandergreifende Zahnräder: A (12 Zähne), B (8 Zähne), C (6 Zähne) – exakt verzahnt!
+  function svgZahnradDreier() {
+    const drawGear = (cx, cy, rPitch, teeth, phase, fill) => {
+      const p = [];
+      // Symmetrische Zahnzentren: bei phase=0 liegt ein Zahn exakt auf 0° und 180° (für gerade Zähnezahl)
+      const step = Math.PI * 2 / (teeth * 4);
+      for (let i = 0; i < teeth * 4; i++) {
+        const a = (i - 0.5) * step + phase;
+        const rr = (i % 4 < 2) ? rPitch + 4.8 : rPitch - 3.6;
+        p.push(`${f1(cx + rr * Math.cos(a))},${f1(cy + rr * Math.sin(a))}`);
+      }
+      return `<polygon points="${p.join(' ')}" fill="${fill}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>` +
+        `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(Math.max(11, rPitch * 0.34))}" fill="${BG}" stroke="${INK}" stroke-width="1.8"/>`;
+    };
+    const m = 3.2, rA = 12 * m, rB = 8 * m, rC = 6 * m;
+    const cy = 88;
+    const cxA = 68;
+    const cxB = cxA + rA + rB + 3.2;
+    const cxC = cxB + rB + rC + 3.2;
+    let s = '';
+    // Drehpfeil über Rad A (im Uhrzeigersinn)
+    s += `<path d="M ${f1(cxA - 22)} 30 Q ${f1(cxA)} 14 ${f1(cxA + 22)} 30" fill="none" stroke="${GOLD}" stroke-width="3.5" stroke-linecap="round"/>`;
+    s += poly([[cxA + 27, 32], [cxA + 17, 23], [cxA + 20, 35]], `fill="${GOLD}"`);
+    // Zahnräder: A (Zahn bei 0°), B (Lücke bei 0° und 180°), C (Zahn bei 180°)
+    s += drawGear(cxA, cy, rA, 12, 0, '#2a5a52');
+    s += drawGear(cxB, cy, rB, 8, Math.PI / 8, '#3b6b63');
+    s += drawGear(cxC, cy, rC, 6, 0, '#2a5a52');
+    // Namen & Zähnezahl (B-Label oben, A und C unten -> reichlich Platz ohne Überlappung)
+    s += tx(cxA, cy + 5.5, 'A', 15, `style="fill:${GOLD}"`);
+    s += tx(cxB, cy + 5.5, 'B', 14);
+    s += tx(cxC, cy + 5.5, 'C', 13, `style="fill:${GOLD}"`);
+    s += tx(cxA, 152, '12 Zähne', 13, `style="fill:${SOFT}"`);
+    s += tx(cxB, 42, '8 Zähne', 13, `style="fill:${SOFT}"`);
+    s += tx(cxC, 152, '6 Zähne', 13, `style="fill:${SOFT}"`);
+    return svg('0 0 264 164', s);
+  }
+
+  // 6. Vier Ringe im 2×2-Kreis: A verhakt mit B und D; Ring C liegt überall obenauf (frei abhebbar!).
+  function svgRingeLose() {
+    const R = 38;
+    const rings = {
+      A: { cx: 108, cy: 66, col: CYAN, lx: 46, ly: 46 },
+      B: { cx: 172, cy: 66, col: PINK, lx: 234, ly: 46 },
+      C: { cx: 172, cy: 130, col: GOLD, lx: 234, ly: 160 },
+      D: { cx: 108, cy: 130, col: VIOLET, lx: 46, ly: 160 },
+    };
+    const arcPath = (ring, deg1, deg2) => {
+      const a1 = deg1 * Math.PI / 180, a2 = deg2 * Math.PI / 180;
+      const x1 = ring.cx + R * Math.cos(a1), y1 = ring.cy + R * Math.sin(a1);
+      const x2 = ring.cx + R * Math.cos(a2), y2 = ring.cy + R * Math.sin(a2);
+      return `M ${f1(x1)} ${f1(y1)} A ${R} ${R} 0 0 1 ${f1(x2)} ${f1(y2)}`;
+    };
+    const arcOver = (ring, deg) =>
+      `<path d="${arcPath(ring, deg - 6.5, deg + 6.5)}" fill="none" stroke="${BG}" stroke-width="12.5" stroke-linecap="butt"/>` +
+      `<path d="${arcPath(ring, deg - 9.5, deg + 9.5)}" fill="none" stroke="${ring.col}" stroke-width="7.5" stroke-linecap="round"/>`;
+    let s = '';
+    for (const k of ['A', 'B', 'D', 'C']) {
+      const rg = rings[k];
+      s += `<circle cx="${rg.cx}" cy="${rg.cy}" r="${R}" fill="none" stroke="${rg.col}" stroke-width="7.5"/>`;
+    }
+    // Exakte Kreuzungswinkel für d=64, R=38 -> α = acos(32/38) = 32.6°:
+    // A <-> B (verhakt): oben A über B (-32.6°), unten B über A (147.4°)
+    s += arcOver(rings.A, -32.6);
+    s += arcOver(rings.B, 147.4);
+    // A <-> D (verhakt): links D über A (-122.6°), rechts A über D (57.4°)
+    s += arcOver(rings.D, -122.6);
+    s += arcOver(rings.A, 57.4);
+    // B <-> C (NICHT verhakt): C liegt an beiden Kreuzungen über B (-122.6° und -57.4°)
+    s += arcOver(rings.C, -122.6);
+    s += arcOver(rings.C, -57.4);
+    // D <-> C (NICHT verhakt): C liegt an beiden Kreuzungen über D (147.4° und 212.6°)
+    s += arcOver(rings.C, 147.4);
+    s += arcOver(rings.C, 212.6);
+    for (const k of ['A', 'B', 'C', 'D']) {
+      const rg = rings[k];
+      s += tx(rg.lx, rg.ly, k, 18);
+    }
+    return svg('0 0 280 196', s);
+  }
+
+  QUIZ_ADD([
+    // ===================== BILDER (6 Fragen: 3× ~85 %, 3× ~75–80 %) =====================
+    { id: 'smle-uhr-gedreht', fam: 'smle-uhr-gedreht', cat: 'Bilder', type: 'choice',
+      q: 'Diese Uhr mit Ziffern liegt um eine Vierteldrehung nach rechts gedreht auf dem Tisch. Wie spät ist es?',
+      svg: svgUhrGedreht(),
+      opts: ['9:00 Uhr', '12:15 Uhr', '3:00 Uhr', '9:15 Uhr'], a: 0, falle: '12:15 Uhr', r: [1, 0, 1, 0, 0],
+      ex: 'Die 12 liegt rechts, die 9 oben. Der lange Minutenzeiger zeigt auf die 12, der kurze Stundenzeiger auf die 9 – es ist genau 9:00 Uhr.' },
+
+    { id: 'smle-hoehenplan', fam: 'smle-hoehenplan', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Oben der Bauplan aus Würfeltürmen (Zahl = Höhe). Welche Ansicht siehst du genau von vorn (Pfeil)?',
+      svg: svgHoehenplan(),
+      opts: ['A', 'B', 'C', 'D'], a: 1, falle: 'A', r: [1, 1, 1, 0, 0],
+      ex: 'Von vorn zählt der höchste Turm jeder Spalte: links 2, in der Mitte 3 und rechts 3 Würfel hoch – das ist Ansicht B.' },
+
+    { id: 'smle-flaeche-haelfte', fam: 'smle-flaeche-haelfte', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Alle vier Quadrate sind gleich groß (gestrichelte Linien markieren die Mitten). Wo ist NICHT genau die Hälfte gefärbt?',
+      svg: svgFlaecheHaelfte(),
+      opts: ['A', 'B', 'C', 'D'], a: 3, falle: 'C', r: [1, 1, 1, 0, 0],
+      ex: 'Bei A, B und C ist exakt die Hälfte gefärbt (bei C klappen die 4 Ecken genau auf die Raute). D ist halb so breit und halb so hoch – also nur ein Viertel.' },
+
+    { id: 'smle-folie-klappen', fam: 'smle-folie-klappen', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Die durchsichtige Folie wird in Pfeilrichtung an der Linie zusammengeklappt. Welche Form entsteht?',
+      svg: svgFolieKlappen(),
+      opts: ['A', 'B', 'C', 'D'], a: 1, falle: 'A', r: [1, 1, 2, 0, 0],
+      ex: 'Beim Zuklappen nach links spiegelt sich die rechte Hälfte auf die linke: Der rechte Strich landet exakt auf dem linken, der obere oben. Rechts bleibt offen: B.' },
+
+    { id: 'smle-zahnrad-dreier', fam: 'smle-zahnrad-dreier', cat: 'Bilder', type: 'choice',
+      q: 'Rad A (12 Zähne) dreht sich einmal komplett herum. Wie oft dreht sich das kleine Rad C (6 Zähne)?',
+      svg: svgZahnradDreier(),
+      opts: ['Genau 2-mal', 'Halb so oft', 'Genau 1-mal', 'Genau 3-mal'], a: 0, falle: 'Halb so oft', r: [1, 1, 2, 0, 0],
+      ex: 'Bei einer vollen Drehung schiebt Rad A 12 Zähne weiter – über Rad B genau 12 Zähne an Rad C. Mit 6 Zähnen dreht sich C also 12 : 6 = 2-mal.' },
+
+    { id: 'smle-ringe-lose', fam: 'smle-ringe-lose', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Vier Ringe liegen auf dem Tisch. Drei sind ineinander verhakt – welcher Ring liegt frei obenauf?',
+      svg: svgRingeLose(),
+      opts: ['A', 'B', 'C', 'D'], a: 2, falle: 'B', r: [1, 1, 1, 0, 0],
+      ex: 'A ist mit B und D verhakt (je einmal darüber und darunter). Nur Ring C liegt an allen Kreuzungen mit B und D obenauf und lässt sich frei abheben.' },
+
+    // ===================== ZEIT (6 Fragen: 3× ~85 %, 3× ~75–80 %) =====================
+    { id: 'smle-flug-mitternacht', fam: 'smle-flug-mitternacht', cat: 'Zeit', type: 'choice',
+      q: 'Dein Flug startet am Dienstag um 00:15 Uhr. Zwei Stunden vorher sollst du am Flughafen sein. Wann musst du dort sein?',
+      opts: ['Montag, 22:15 Uhr', 'Dienstag, 22:15 Uhr', 'Dienstag, 02:15 Uhr', 'Montag, 00:15 Uhr'], a: 0, falle: 'Dienstag, 22:15 Uhr', r: [1, 0, 1, 0, 0],
+      ex: 'Dienstag um 00:15 Uhr ist eine Viertelstunde nach Mitternacht in der Nacht von Montag auf Dienstag. Zwei Stunden früher ist Montagabend um 22:15 Uhr.' },
+
+    { id: 'smle-kino-werbung', fam: 'smle-kino-werbung', cat: 'Zeit', type: 'choice',
+      q: 'Die Kinovorstellung beginnt um 20:00 Uhr mit 20 Minuten Werbung vor dem Film. Du kommst um 20:15 Uhr in den Saal. Wie viel vom Film verpasst du?',
+      opts: ['Nichts', '15 Minuten', '5 Minuten', '20 Minuten'], a: 0, falle: '15 Minuten', r: [1, 0, 1, 0, 0],
+      ex: 'Die Werbung läuft von 20:00 bis 20:20 Uhr, erst dann beginnt der Film. Um 20:15 Uhr bist du noch 5 Minuten vor dem Filmstart im Saal und verpasst nichts.' },
+
+    { id: 'smle-februar-schlaf', fam: 'smle-februar-schlaf', cat: 'Zeit', type: 'choice',
+      q: 'Wer jede Nacht exakt 8 Stunden schläft, schläft in einem normalen Jahr in welchem Monat insgesamt am wenigsten?',
+      opts: ['Im Februar', 'In jedem gleich viel', 'Im Dezember', 'Im Juni'], a: 0, falle: 'In jedem gleich viel', r: [0, 1, 1, 0, 0],
+      ex: 'Der Februar hat im normalen Jahr nur 28 Nächte (224 Stunden Schlaf). Alle anderen Monate haben 30 oder 31 Tage – dort schläft man insgesamt mehr.' },
+
+    { id: 'smle-parkschein-uebertrag', fam: 'smle-parkschein-uebertrag', cat: 'Zeit', type: 'choice',
+      q: 'Parkscheinpflicht gilt von 8 bis 18 Uhr. Du zahlst um 17:30 Uhr für 1 Stunde – die Restzeit zählt ab 8 Uhr weiter. Bis wann darfst du parken?',
+      opts: ['8:30 Uhr (Folgetag)', '18:30 Uhr (heute)', '9:00 Uhr (Folgetag)', '8:00 Uhr (Folgetag)'], a: 0, falle: '18:30 Uhr (heute)', r: [1, 1, 1, 0, 0],
+      ex: 'Bis 18:00 Uhr verbrauchst du 30 Minuten. Nachts ist Parken frei, und die restlichen 30 Minuten laufen ab 8:00 Uhr am nächsten Morgen bis 8:30 Uhr.' },
+
+    { id: 'smle-waschmaschine-ende', fam: 'smle-waschmaschine-ende', cat: 'Zeit', type: 'choice',
+      q: 'Deine Waschmaschine läuft 2 Stunden und hat eine „Fertig in …“-Vorwahl. Um 18:00 Uhr stellst du „Fertig in 5 Stunden“ ein. Wann startet sie?',
+      opts: ['Um 21:00 Uhr', 'Um 23:00 Uhr', 'Um 20:00 Uhr', 'Um 19:00 Uhr'], a: 0, falle: 'Um 23:00 Uhr', r: [1, 1, 1, 0, 0],
+      ex: 'Fünf Stunden nach 18:00 Uhr ist 23:00 Uhr – dann soll die Wäsche fertig sein. Bei 2 Stunden Laufzeit muss die Maschine 2 Stunden vorher starten: um 21:00 Uhr.' },
+
+    { id: 'smle-paket-werktage', fam: 'smle-paket-werktage', cat: 'Zeit', type: 'choice',
+      q: 'Ein Paket wird am Freitag verschickt und braucht genau 2 Werktage (Samstag zählt als Werktag, Sonntag nicht). Wann kommt es an?',
+      opts: ['Am Montag', 'Am Dienstag', 'Am Sonntag', 'Am Samstag'], a: 0, falle: 'Am Dienstag', r: [1, 1, 1, 0, 0],
+      ex: 'Der Samstag ist der erste Werktag, der Sonntag wird übersprungen, und der Montag ist bereits der zweite Werktag – einen Tag früher als gedacht.' },
+
+    // ===================== ZAHLEN (6 Fragen: 2× ~85 %, 4× ~75–80 %) =====================
+    { id: 'smle-pfandbon', fam: 'smle-pfandbon', cat: 'Zahlen', type: 'choice',
+      q: 'Dein Einkauf kostet 12 € inklusive 2 € Pfand. Gleichzeitig gibst du einen Pfandbon über 3 € ab. Wie viel zahlst du an der Kasse?',
+      opts: ['9 €', '11 €', '7 €', '10 €'], a: 0, falle: '11 €', r: [1, 0, 1, 0, 0],
+      ex: 'Die 2 € Pfand stecken in den 12 € schon drin – sie kommen nicht noch einmal oben drauf. Abzüglich 3 € Pfandbon zahlst du 12 € − 3 € = 9 €.' },
+
+    { id: 'smle-rueckgeld-kleingeld', fam: 'smle-rueckgeld-kleingeld', cat: 'Zahlen', type: 'choice',
+      q: 'Im Café beträgt deine Rechnung 16 €. Du gibst einen 20-€-Schein und zusätzlich eine 1-€-Münze. Wie viel Rückgeld bekommst du?',
+      opts: ['5 €', '3 €', '4 €', '6 €'], a: 0, falle: '3 €', r: [1, 0, 1, 1, 0],
+      ex: 'Du zahlst 20 € + 1 € = 21 € für eine 16-€-Rechnung. Das Rückgeld beträgt 21 € − 16 € = 5 € – so bekommst du einen 5-€-Schein statt Kleingeld.' },
+
+    { id: 'smle-drei-fuer-zwei', fam: 'smle-drei-fuer-zwei', cat: 'Zahlen', type: 'choice',
+      q: 'Im Supermarkt gilt „3 zum Preis von 2“ für alle gleich teuren Tafeln Schokolade. Wie viel Prozent sparst du ungefähr, wenn du 3 Tafeln nimmst?',
+      opts: ['Rund 33 %', 'Genau 50 %', 'Rund 25 %', 'Rund 67 %'], a: 0, falle: 'Genau 50 %', r: [1, 1, 1, 0, 0],
+      ex: 'Du nimmst 3 Tafeln und bekommst 1 davon gratis: 1 von 3 gespart sind genau ein Drittel, also rund 33 % – nicht 50 %.' },
+
+    { id: 'smle-versand-schwelle', fam: 'smle-versand-schwelle', cat: 'Zahlen', type: 'choice',
+      q: 'Versand kostet 6 €, ab 50 € ist er gratis. Dein Warenkorb liegt bei 46 €. Du legst noch Socken für 5 € dazu. Was zahlst du im Vergleich zu vorher?',
+      opts: ['1 € weniger', '5 € mehr', '1 € mehr', 'Genau gleich viel'], a: 0, falle: '5 € mehr', r: [1, 1, 1, 1, 0],
+      ex: 'Vorher zahlst du 46 € + 6 € Versand = 52 €. Mit den Socken erreichst du 51 € ohne Versand – also 1 € weniger als vorher, plus Socken.' },
+
+    { id: 'smle-gutschein-prozent-euro', fam: 'prozent-oder-festbetrag', cat: 'Zahlen', type: 'choice',
+      q: 'Im Laden darfst du nur einen Gutschein nutzen: „15 % Rabatt“ oder „10 € Rabatt“. Deine Jacke kostet 80 €. Womit sparst du mehr?',
+      opts: ['Mit „15 % Rabatt“', 'Mit „10 € Rabatt“', 'Mit beiden gleich viel', 'Hängt von der Steuer ab'], a: 0, falle: 'Mit „10 € Rabatt“', r: [1, 0, 1, 1, 0],
+      ex: '10 % von 80 € sind 8 €, weitere 5 % sind 4 € – zusammen 12 € Rabatt. Damit sparst du mit 15 % genau 2 € mehr als mit dem 10-€-Gutschein.' },
+
+    { id: 'smle-strom-led-ersparnis', fam: 'smle-strom-led-ersparnis', cat: 'Zahlen', type: 'choice',
+      q: 'Eine alte Glühbirne braucht 100 Watt, ihre LED-Nachfolgerin nur 10 Watt. Um wie viel Prozent sinkt der Stromverbrauch durch den Wechsel?',
+      opts: ['Um 90 %', 'Um 10 %', 'Um 100 %', 'Um 50 %'], a: 0, falle: 'Um 10 %', r: [1, 1, 1, 0, 0],
+      ex: 'Der Verbrauch sinkt von 100 auf 10 Watt – es fallen also 90 von 100 Watt weg. Das ist eine Ersparnis von 90 %, nur 10 % bleiben übrig.' },
+
+    // ===================== LOGIK (4 Fragen: 2× ~85 %, 2× ~75–80 %) =====================
+    { id: 'smle-teams-haelfte', fam: 'smle-teams-haelfte', cat: 'Logik', type: 'choice',
+      q: 'In einer Gruppe mit 6 Teams spielt jedes genau einmal gegen jedes. Kann am Ende jedes Team genau die Hälfte seiner Spiele gewonnen haben?',
+      opts: ['Nein, das geht nicht', 'Ja, je 3 Siege', 'Ja, je 2 Siege', 'Nur ohne Unentschieden'], a: 0, falle: 'Ja, je 3 Siege', r: [1, 1, 1, 0, 0],
+      ex: 'Kein Team spielt gegen sich selbst – jedes der 6 Teams hat also nur 5 Spiele. Die Hälfte von 5 ist 2,5, und halbe Siege gibt es nicht.' },
+
+    { id: 'smle-kartons-verschachtelt', fam: 'smle-kartons-verschachtelt', cat: 'Logik', type: 'choice',
+      q: 'In einem großen Karton liegen 3 mittlere Kartons. In jedem mittleren Karton liegen 2 kleine Kartons. Wie viele Kartons sind es insgesamt?',
+      opts: ['10 Kartons', '9 Kartons', '6 Kartons', '7 Kartons'], a: 0, falle: '9 Kartons', r: [1, 0, 1, 1, 0],
+      ex: 'Zu den 3 mittleren und 3 × 2 = 6 kleinen Kartons zählt auch der große äußere Karton mit: 1 + 3 + 6 = 10 Kartons.' },
+
+    { id: 'smle-umschlaege-falsch', fam: 'smle-umschlaege-falsch', cat: 'Logik', type: 'choice',
+      q: 'In genau einem von zwei Umschlägen liegt ein Gutschein. Rot: „Hier ist er drin.“ Blau: „Beide Aufschriften sind falsch.“ Wo liegt der Gutschein?',
+      opts: ['Im roten Umschlag', 'Im blauen Umschlag', 'In keinem von beiden', 'Lässt sich nicht klären'], a: 0, falle: 'Im blauen Umschlag', r: [2, 1, 1, 0, 0],
+      ex: 'Wäre Blau wahr, müssten beide falsch sein – Widerspruch. Also ist Blau falsch, mindestens eine Aufschrift stimmt, und das kann nur Rot sein.' },
+
+    // ===================== SPRACHE (4 Fragen: 2× ~85 %, 2× ~75–80 %) =====================
+    { id: 'smle-gericht-doppelsinn', fam: 'smle-gericht-doppelsinn', cat: 'Sprache', type: 'choice',
+      q: 'Im Gasthaus bestellt man es von der Karte, im Rechtsstaat spricht es Recht. Welches Wort passt zu beidem?',
+      opts: ['Gericht', 'Kammer', 'Tafel', 'Instanz'], a: 0, falle: 'Kammer', r: [1, 0, 1, 0, 0],
+      ex: 'Ein Gericht ist sowohl eine zubereitete Speise im Restaurant als auch die Behörde, die Recht spricht.' },
+
+    { id: 'smle-redewendung-essbar', fam: 'smle-redewendung-essbar', cat: 'Sprache', type: 'choice',
+      q: 'In drei dieser Redewendungen geht es – wörtlich genommen – um etwas Essbares. In welcher NICHT?',
+      opts: ['Den Löffel abgeben', 'Alles in Butter', 'Seinen Senf dazugeben', 'Eine Extrawurst braten'], a: 0, falle: 'Alles in Butter', r: [1, 0, 1, 0, 0],
+      ex: 'Butter, Senf und Extrawurst sind essbare Lebensmittel. Ein Löffel gehört zwar zum Essen, ist aber Besteck und nichts Essbares.' },
+
+    { id: 'smle-pass-doppelsinn', fam: 'smle-pass-doppelsinn', cat: 'Sprache', type: 'choice',
+      q: 'Ein Wort bezeichnet ein Reisedokument, einen Übergang im Gebirge und ein Zuspiel beim Fußball. Welches Wort ist gemeint?',
+      opts: ['Pass', 'Zug', 'Gang', 'Lauf'], a: 0, falle: 'Zug', r: [1, 1, 1, 0, 0],
+      ex: 'Reisepass, Gebirgspass und Steilpass im Fußball – alle drei heißen schlicht „Pass“.' },
+  ]);
+})();
+
+// ---- sml-ergaenzung2.js ----
+// Paket F für „Schluss mit lustig“ (Präfix smlf-): 13 Auswahlfragen (je 4 Optionen)
+// gezielt kalibriert für die beiden dünnen Stufen 85 % (6 Fragen) und 75 % (7 Fragen),
+// verteilt über alle 5 Kategorien: 3× Bilder (saubere SVGs), 3× Zeit, 3× Zahlen, 2× Sprache, 2× Logik.
+// Alle Zahlen, Kalenderdaten, Wortzerlegungen und Geometrien per Skript geprüft; jede Frage trägt eine neue `fam` und `falle`.
+(function () {
+  const { svg } = (typeof window !== 'undefined' ? window : globalThis).QSVG;
+
+  // ---------- SVG-Bausteine (feste Hex-Farben für einheitliche Optik in show.css & style.css) ----------
+  const BG = '#071715', ROAD = '#122b27', MASK = '#13332e', MASK_LINE = '#2d5f56',
+    INK = '#f5f0e6', SOFT = '#a8bdb7', GOLD = '#e5be67', CYAN = '#22d3ee',
+    PINK = '#ff7ab6', DARK = '#071715';
+  const f1 = (v) => Math.round(v * 10) / 10;
+  const pts = (arr) => arr.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' ');
+  const poly = (arr, extra) => `<polygon points="${pts(arr)}" ${extra}/>`;
+  const tx = (x, y, t, size = 16, extra = '') =>
+    `<text class="tx" x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${size}" font-weight="700"${extra ? ' ' + extra : ''}>${t}</text>`;
+  const box = (x, y, w, h) =>
+    `<rect class="cell" x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="8"/>`;
+  const L = 'ABCD';
+
+  // 1. Draufsicht auf eine Kreuzung: Auto fährt von oben nach unten und biegt nach links ab -> Ziel B (rechts im Bild)!
+  function svgAbbiegenDraufsicht() {
+    let s = '';
+    // Straßenflächen (Kreuzung bei cx=140, cy=114)
+    s += `<rect x="114" y="4" width="52" height="202" fill="${ROAD}"/>`;
+    s += `<rect x="20" y="88" width="240" height="52" fill="${ROAD}"/>`;
+    // Straßenränder (vier Ecken sauber nachgezogen)
+    const edge = `fill="none" stroke="${SOFT}" stroke-width="2"`;
+    s += `<polyline points="20,88 114,88 114,4" ${edge}/>`;
+    s += `<polyline points="166,4 166,88 260,88" ${edge}/>`;
+    s += `<polyline points="20,140 114,140 114,206" ${edge}/>`;
+    s += `<polyline points="166,206 166,140 260,140" ${edge}/>`;
+    // Gestrichelte Mittellinien auf den Ausfahrten
+    const dash = `stroke="${SOFT}" stroke-width="1.6" stroke-dasharray="5 5" opacity="0.55"`;
+    s += `<line x1="60" y1="114" x2="108" y2="114" ${dash}/>`;
+    s += `<line x1="172" y1="114" x2="220" y2="114" ${dash}/>`;
+    s += `<line x1="140" y1="146" x2="140" y2="170" ${dash}/>`;
+
+    // Auto von oben kommend (fährt nach unten): Karosserie, Scheiben, Scheinwerfer vorn
+    s += `<rect x="129" y="42" width="22" height="32" rx="5" fill="${CYAN}" stroke="${INK}" stroke-width="1.8"/>`;
+    s += `<rect x="132" y="47" width="16" height="5" rx="1.5" fill="${DARK}"/>`;
+    s += `<rect x="132" y="61" width="16" height="7" rx="1.5" fill="${DARK}"/>`;
+    s += `<circle cx="133.5" cy="74" r="2.5" fill="${GOLD}"/>`;
+    s += `<circle cx="146.5" cy="74" r="2.5" fill="${GOLD}"/>`;
+
+    // Goldener Fahrtrichtungspfeil vor dem Auto nach unten
+    s += `<line x1="140" y1="79" x2="140" y2="96" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>`;
+    s += poly([[140, 104], [132, 93], [148, 93]], `fill="${GOLD}"`);
+
+    // Vier Ziele A (links), B (rechts), C (unten), D (oben)
+    const badges = [
+      [42, 114, 'A'],
+      [238, 114, 'B'],
+      [140, 186, 'C'],
+      [140, 22, 'D'],
+    ];
+    for (const [bx, by, lbl] of badges) {
+      s += `<circle cx="${bx}" cy="${by}" r="14" fill="${BG}" stroke="${GOLD}" stroke-width="2.4"/>`;
+      s += tx(bx, by + 6, lbl, 16, `style="fill:${INK}"`);
+    }
+    return svg('0 0 280 210', s);
+  }
+
+  // 2. Flache Bauklotz-Mauer (1 Klotz tief): Vorn [3 (oben Gold), 1, 2 (oben Pink)].
+  // Ansicht genau von hinten -> links/rechts gespiegelt inkl. Farben: [2 (oben Pink), 1, 3 (oben Gold)] = C!
+  function svgMauerVonHinten() {
+    let s = '';
+    const drawWall = (ox, base, sz, cols) => {
+      let out = `<line x1="${f1(ox - 5)}" y1="${f1(base)}" x2="${f1(ox + cols.length * sz + 5)}" y2="${f1(base)}" stroke="${SOFT}" stroke-width="2"/>`;
+      cols.forEach((col, c) => {
+        col.forEach((fill, k) => {
+          const rx = ox + c * sz, ry = base - (k + 1) * sz;
+          out += `<rect x="${f1(rx)}" y="${f1(ry)}" width="${f1(sz)}" height="${f1(sz)}" fill="${fill}" stroke="${DARK}" stroke-width="1.8"/>`;
+        });
+      });
+      return out;
+    };
+
+    // Vorderansicht oben
+    s += tx(62, 52, 'Vorn', 15, `style="fill:${GOLD}"`);
+    s += box(104, 8, 92, 76);
+    s += drawWall(120, 76, 20, [
+      [CYAN, CYAN, GOLD],
+      [CYAN],
+      [CYAN, PINK],
+    ]);
+
+    // 4 Ansichten A-D unten:
+    // A: unverändert (Vorn)
+    // B: Höhen gespiegelt, Farben NICHT gespiegelt (Falle!)
+    // C: Höhen und Farben gespiegelt (RICHTIG!)
+    // D: Höhen gespiegelt, Farben nach unten gekippt
+    const views = [
+      [[CYAN, CYAN, GOLD], [CYAN], [CYAN, PINK]],
+      [[CYAN, GOLD], [CYAN], [CYAN, CYAN, PINK]],
+      [[CYAN, PINK], [CYAN], [CYAN, CYAN, GOLD]],
+      [[PINK, CYAN], [CYAN], [GOLD, CYAN, CYAN]],
+    ];
+    views.forEach((cols, i) => {
+      const bx = 8 + i * 73, by = 104, bw = 65, bh = 66;
+      s += box(bx, by, bw, bh);
+      s += drawWall(bx + 10, by + 56, 15, cols);
+      s += tx(bx + bw / 2, by + bh + 20, L[i], 16);
+    });
+    return svg('0 0 300 198', s);
+  }
+
+  // 3. Schablone mit zwei Fenstern über einem 3×3-Zahlenfeld (1–9):
+  // Offene Fenster bei 1 (oben links) und 6 (rechts Mitte).
+  // 90° im Uhrzeigersinn gedreht -> Fenster wandern auf 3 (oben rechts) und 8 (unten Mitte)!
+  function svgSchabloneDrehen() {
+    let s = '';
+    const gx = 40, gy = 32, cs = 46;
+    const open = new Set([1, 6]);
+
+    // Äußerer gestrichelter Schablonenrahmen
+    s += `<rect x="${gx - 5}" y="${gy - 5}" width="${cs * 3 + 10}" height="${cs * 3 + 10}" rx="10" fill="none" stroke="${GOLD}" stroke-width="2.4" stroke-dasharray="6 4"/>`;
+
+    // 3×3-Zahlenfeld mit abgedeckten Feldern (Zahlen noch lesbar) und zwei hellen Fenstern
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const n = r * 3 + c + 1;
+        const x = gx + c * cs, y = gy + r * cs;
+        if (open.has(n)) {
+          s += `<rect x="${x + 2}" y="${y + 2}" width="${cs - 4}" height="${cs - 4}" rx="6" fill="rgba(229,190,103,0.18)" stroke="${GOLD}" stroke-width="3.2"/>`;
+          s += tx(x + cs / 2, y + cs / 2 + 8, String(n), 22, `style="fill:${GOLD}"`);
+        } else {
+          s += `<rect x="${x}" y="${y}" width="${cs}" height="${cs}" fill="${MASK}" stroke="${MASK_LINE}" stroke-width="1.8"/>`;
+          s += tx(x + cs / 2, y + cs / 2 + 7, String(n), 18, `style="fill:${SOFT};opacity:0.65"`);
+        }
+      }
+    }
+
+    // Goldener 90°-Drehpfeil im Uhrzeigersinn rechts oben
+    s += `<path d="M 190 44 A 52 52 0 0 1 210 92" fill="none" stroke="${GOLD}" stroke-width="3.8" stroke-linecap="round"/>`;
+    s += poly([[210, 102], [203, 90], [217, 90]], `fill="${GOLD}"`);
+    s += tx(218, 56, '90°', 16, `style="fill:${GOLD}"`);
+    return svg('0 0 246 196', s);
+  }
+
+  QUIZ_ADD([
+    // ===================== BILDER (3 Fragen: 1× 85 %, 2× 75 %) =====================
+    { id: 'smlf-abbiegen-draufsicht', fam: 'smlf-abbiegen-draufsicht', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Draufsicht: Das Auto fährt von oben auf die Kreuzung zu und biegt nach links ab. Welches Ziel fährt es an?',
+      svg: svgAbbiegenDraufsicht(),
+      opts: ['A', 'B', 'C', 'D'], a: 1, falle: 'A', r: [1, 0, 1, 0, 0],
+      ex: 'Aus Sicht der fahrenden Person (Blick nach unten) liegt links auf der rechten Bildseite – das Auto biegt zu Ziel B ab.' },
+
+    { id: 'smlf-mauer-von-hinten', fam: 'smlf-mauer-von-hinten', cat: 'Bilder', type: 'choice', noShuffle: true,
+      q: 'Oben siehst du eine flache Mauer (1 Klotz tief) genau von vorn. Wie sieht sie genau von hinten aus?',
+      svg: svgMauerVonHinten(),
+      opts: ['A', 'B', 'C', 'D'], a: 2, falle: 'B', r: [0, 1, 1, 0, 0],
+      ex: 'Von hinten tauschen links und rechts – auch bei den Farben. Der 2er-Turm (Pink) steht links, der 3er-Turm (Gold) rechts: C.' },
+
+    { id: 'smlf-schablone-drehen', fam: 'smlf-schablone-drehen', cat: 'Bilder', type: 'choice',
+      q: 'Nur die dunkle Schablone wird um 90° im Uhrzeigersinn gedreht. Welche beiden Zahlen zeigen die Fenster dann?',
+      svg: svgSchabloneDrehen(),
+      opts: ['7 und 2', '3 und 4', '9 und 4', '3 und 8'], a: 3, falle: '7 und 2', r: [0, 1, 1, 0, 0],
+      ex: 'Bei 90° im Uhrzeigersinn wandert oben links (1) nach oben rechts (3) und rechts Mitte (6) nach unten Mitte (8): 3 und 8.' },
+
+    // ===================== ZEIT (3 Fragen: 2× 85 %, 1× 75 %) =====================
+    { id: 'smlf-auflauf-brot', fam: 'smlf-auflauf-brot', cat: 'Zeit', type: 'choice',
+      q: 'Ein Auflauf backt 25 Minuten, Brot 10 Minuten. Der Auflauf startet um 18:30 Uhr. Wann kommt das Brot dazu, damit beides zugleich fertig wird?',
+      opts: ['Um 18:45 Uhr', 'Um 18:40 Uhr', 'Um 18:55 Uhr', 'Um 18:20 Uhr'], a: 0, falle: 'Um 18:40 Uhr', r: [1, 0, 1, 0, 0],
+      ex: 'Der Auflauf ist um 18:55 Uhr fertig (18:30 + 25 Min.). Zehn Minuten vorher – also um 18:45 Uhr – muss das Brot in den Ofen.' },
+
+    { id: 'smlf-september-drei-tage', fam: 'smlf-september-drei-tage', cat: 'Zeit', type: 'choice',
+      q: 'Heute ist der 29. September. Welches Datum ist in genau drei Tagen?',
+      opts: ['1. Oktober', '2. Oktober', '3. Oktober', '30. September'], a: 1, falle: '1. Oktober', r: [1, 0, 1, 0, 0],
+      ex: 'Der September hat nur 30 Tage: In einem Tag ist der 30. September, in zwei der 1. Oktober und in drei Tagen der 2. Oktober.' },
+
+    { id: 'smlf-termin-ueberlappung', fam: 'smlf-termin-ueberlappung', cat: 'Zeit', type: 'choice',
+      q: 'Ein 2-Stunden-Termin soll stattfinden. Anna kann erst ab 9:45 Uhr, Ben nur bis 11:30 Uhr. Reicht die gemeinsame Zeit?',
+      opts: ['Ja, 15 Min. Puffer', 'Ja, genau passend', 'Nein, 15 Min. fehlen', 'Nein, 45 Min. fehlen'], a: 2, falle: 'Ja, 15 Min. Puffer', r: [2, 0, 0, 1, 0],
+      ex: 'Von 9:45 bis 11:30 Uhr vergehen nur 1 Stunde und 45 Minuten (105 Min.). Für einen 2-Stunden-Termin fehlen genau 15 Minuten.' },
+
+    // ===================== ZAHLEN (3 Fragen: 1× 85 %, 2× 75 %) =====================
+    { id: 'smlf-kaffee-stempelkarte', fam: 'smlf-kaffee-stempelkarte', cat: 'Zahlen', type: 'choice',
+      q: 'Im Café kostet ein Kaffee 3 €. Auf der Stempelkarte zahlst du je 4 Kaffee, der 5. ist gratis. Was kosten 10 Kaffee insgesamt?',
+      opts: ['21 €', '27 €', '30 €', '24 €'], a: 3, falle: '27 €', r: [1, 0, 1, 0, 0],
+      ex: 'Der 5. und der 10. Kaffee sind gratis – du zahlst also 8 statt 10 Kaffee. 8 × 3 € ergibt genau 24 €.' },
+
+    { id: 'smlf-rabatt-rueckwaerts', fam: 'smlf-rabatt-rueckwaerts', cat: 'Zahlen', type: 'choice',
+      q: 'Eine Jacke kostet nach 20 % Rabatt genau 80 €. Wie viel hat sie vor dem Rabatt gekostet?',
+      opts: ['100 €', '96 €', '104 €', '90 €'], a: 0, falle: '96 €', r: [0, 1, 1, 0, 0],
+      ex: 'Nach 20 % Rabatt entsprechen die 80 € genau 80 % des alten Preises – vorher kostete die Jacke 100 € (nicht 80 € + 20 %).' },
+
+    { id: 'smlf-alter-austausch', fam: 'smlf-alter-austausch', cat: 'Zahlen', type: 'choice',
+      q: 'Vier Personen im Raum sind im Schnitt 30 Jahre alt. Eine 20-Jährige geht, dafür kommt ein 40-Jähriger herein. Wie ändert sich der Schnitt?',
+      opts: ['Steigt um 20 Jahre', 'Steigt um 5 Jahre', 'Steigt um 10 Jahre', 'Bleibt genau gleich'], a: 1, falle: 'Steigt um 20 Jahre', r: [2, 0, 0, 1, 0],
+      ex: 'Die Summe der Alter steigt um 40 − 20 = 20 Jahre. Auf alle 4 Personen verteilt wächst der Schnitt um 20 : 4 = 5 Jahre.' },
+
+    // ===================== SPRACHE (2 Fragen: 1× 85 %, 1× 75 %) =====================
+    { id: 'smlf-fassung-doppelsinn', fam: 'smlf-fassung-doppelsinn', cat: 'Sprache', type: 'choice',
+      q: 'Man dreht eine Glühbirne hinein, Brillengläser sitzen darin – und bei großem Schreck kann man sie verlieren. Welches Wort ist gemeint?',
+      opts: ['Hülle', 'Kappe', 'Fassung', 'Klammer'], a: 2, falle: 'Hülle', r: [1, 0, 1, 0, 0],
+      ex: 'Glühbirnenfassung, Brillenfassung und „die Fassung verlieren“ – nur das Wort „Fassung“ passt zu allen drei Bedeutungen.' },
+
+    { id: 'smlf-zahl-im-wort', fam: 'smlf-zahl-im-wort', cat: 'Sprache', type: 'choice',
+      q: 'In drei dieser Wörter steckt eine ausgeschriebene Zahl (wie „drei“, „neun“ …). In welchem NICHT?',
+      opts: ['Schachtel', 'Zweifel', 'Gemeinsam', 'Ziffer'], a: 3, falle: 'Gemeinsam', r: [0, 1, 1, 0, 0],
+      ex: 'In Zweifel steckt „zwei“, in Schachtel „acht“ und in Gemeinsam „eins“. In „Ziffer“ verbirgt sich dagegen keine Zahl.' },
+
+    // ===================== LOGIK (2 Fragen: 1× 85 %, 1× 75 %) =====================
+    { id: 'smlf-nachbarzug-rollt', fam: 'smlf-nachbarzug-rollt', cat: 'Logik', type: 'choice',
+      q: 'Du sitzt im Zug und siehst durchs Fenster nur den Zug nebenan nach hinten vorbeigleiten. Was weißt du allein durch diesen Blick sicher?',
+      opts: ['Unklar, welcher fährt', 'Dein Zug fährt los', 'Der andere fährt zurück', 'Beide fahren los'], a: 0, falle: 'Dein Zug fährt los', r: [1, 0, 1, 0, 0],
+      ex: 'Allein am Nachbarzug lässt sich nicht unterscheiden, ob dein Zug vorwärts rollt oder der andere rückwärts – man sieht nur den Unterschied.' },
+
+    { id: 'smlf-fahrrad-unfaelle-nachts', fam: 'smlf-fahrrad-unfaelle-nachts', cat: 'Logik', type: 'choice',
+      q: 'In einer Stadt passieren 90 % aller Fahrradunfälle tagsüber und nur 10 % nachts. Was lässt sich allein daraus sicher ableiten?',
+      opts: ['Nachts ist sicherer', 'Nichts zur Gefahr', 'Tagsüber ist riskanter', 'Beides gleich riskant'], a: 1, falle: 'Nachts ist sicherer', r: [0, 1, 1, 0, 0],
+      ex: 'Ohne zu wissen, wie viele Menschen tagsüber und nachts überhaupt radeln, sagen die Prozentzahlen nichts über das Risiko pro Fahrt.' },
+  ]);
+})();
+
+// ---- sml-mix.js ----
+(function () {
+  // Paket sml-mix (Paket D) – „Schluss mit lustig“, Stufen 90–45 %:
+  // Sprache und Logik mit Witz – Teekesselchen, Ortsnamen-Drehs, Scherzfragen mit falscher
+  // Voraussetzung, Alltags-Aha, kurze Wahrheit/Lüge-Kniffe mit zwei Personen.
+  // Keine Rechtschreibung, keine Grammatik, keine Lehrbuch-Syllogismen, keine Namenswand.
+  // `falle` = typische Falschantwort (bei Auswahl: Text der verlockenden Option).
+  QUIZ_ADD([
+    // ===== 90 % – Aufwärmer =====
+    { id: 'smld-schweigen', fam: 'smld-bricht-beim-namen', cat: 'Sprache', type: 'choice',
+      q: 'Was bricht man in genau dem Moment, in dem man es beim Namen nennt?',
+      opts: ['Das Schweigen', 'Ein Versprechen', 'Einen Rekord', 'Ein Gesetz'], a: 0, falle: 'Ein Versprechen', r: [0, 1, 0, 0, 0],
+      ex: 'Wer „Schweigen“ sagt, hat schon gesprochen – das Schweigen ist gebrochen. Versprechen, Rekorde und Gesetze bricht man nicht, indem man sie nennt.' },
+    { id: 'smld-faden-verlieren', fam: 'smld-redewendung-naehen', cat: 'Sprache', type: 'choice',
+      q: 'Welche Redewendung beschreibt – wörtlich genommen – ein Missgeschick beim Nähen?',
+      opts: ['Den Faden verlieren', 'Über die Stränge schlagen', 'Auf dem Schlauch stehen', 'Aus der Reihe tanzen'], a: 0, falle: 'Über die Stränge schlagen', r: [0, 1, 0, 0, 0],
+      ex: 'Beim Nähen braucht man Nadel und Faden – wer ihn verliert, hat ein Missgeschick. Die Stränge der anderen Wendung stammen von der Pferdekutsche.' },
+    { id: 'smld-eauto-abgas', fam: 'smld-elektroauto-abgas', cat: 'Logik', type: 'choice',
+      q: 'Ein reines Elektroauto wartet an der Ampel, der Wind weht von Osten. In welche Richtung zieht seine Abgaswolke?',
+      opts: ['Es hat keine Abgase', 'Nach Westen', 'Nach Osten', 'Senkrecht nach oben'], a: 0, falle: 'Nach Westen', r: [0, 0, 1, 0, 0],
+      ex: 'Ein reines Elektroauto verbrennt nichts und hat keinen Auspuff. Es gibt also keine Abgaswolke, die der Wind forttragen könnte.' },
+    { id: 'smld-fahrerin-zu-fuss', fam: 'smld-fahrerin-geht-zu-fuss', cat: 'Logik', type: 'choice',
+      q: 'Eine Lkw-Fahrerin ist in einer Einbahnstraße gegen die Fahrtrichtung unterwegs und verstößt dabei gegen keine Regel. Wie geht das?',
+      opts: ['Sie geht zu Fuß', 'Sie fährt Schritttempo', 'Sie fährt nachts', 'Sie hupt dabei'], a: 0, falle: 'Sie fährt Schritttempo', r: [0, 1, 0, 0, 0],
+      ex: 'Von einem Lkw ist keine Rede: Sie ist zu Fuß unterwegs. Fußgänger dürfen eine Einbahnstraße in beide Richtungen benutzen.' },
+    { id: 'smld-eis-sonnenbrand', fam: 'smld-gemeinsame-ursache', cat: 'Logik', type: 'choice',
+      q: 'In Wochen, in denen besonders viel Eis verkauft wird, gibt es auch besonders viele Sonnenbrände. Was erklärt das am besten?',
+      opts: ['Sonniges Wetter', 'Reiner Zufall', 'Eis fördert Sonnenbrand', 'Sonnenbrand macht Appetit'], a: 0, falle: 'Reiner Zufall', r: [0, 1, 0, 0, 0],
+      ex: 'Beides hat dieselbe Ursache: Sonne. Dann kaufen viele Eis, und viele holen sich einen Sonnenbrand – das eine verursacht nicht das andere.' },
+    { id: 'smld-laufband', fam: 'smld-laufband-auf-der-stelle', cat: 'Logik', type: 'choice',
+      q: 'Im Fitnessstudio joggst du eine Stunde lang mit 10 km/h auf dem Laufband. Wie weit bist du danach von deinem Startpunkt entfernt?',
+      opts: ['Praktisch 0 m', '10 km', '5 km', '20 km'], a: 0, falle: '10 km', r: [0, 0, 1, 0, 0],
+      ex: 'Das Band läuft unter dir weg, du selbst bleibst auf der Stelle. Gelaufen bist du 10 km – vom Startpunkt entfernt hast du dich praktisch gar nicht.' },
+    { id: 'smld-nachtwaechter', fam: 'smld-nachtwaechter-albtraum', cat: 'Logik', type: 'choice',
+      q: 'Ein Nachtwächter erzählt morgens dem Chef: „Heute Nacht hatte ich im Dienst einen heftigen Albtraum von einem Einbruch.“ Der Chef kündigt ihm sofort. Warum?',
+      opts: ['Er hat im Dienst geschlafen', 'Er war selbst der Dieb', 'Es gab keinen Einbruch', 'Aus Aberglauben'], a: 0, falle: 'Er war selbst der Dieb', r: [0, 1, 0, 0, 0],
+      ex: 'Einen Albtraum hat man nur im Schlaf. Wer als Nachtwächter im Dienst träumt, hat also geschlafen – statt Wache zu halten.' },
+
+    // ===== 85 % =====
+    { id: 'smld-schimmel', fam: 'smld-teekessel-schimmel', cat: 'Sprache', type: 'choice',
+      q: 'Im Stall steht er meist weiß, auf altem Brot sitzt er grün oder grau. Wer ist er?',
+      opts: ['Der Schimmel', 'Der Rappe', 'Der Fuchs', 'Der Esel'], a: 0, falle: 'Der Fuchs', r: [1, 0, 1, 0, 0],
+      ex: 'Ein Schimmel ist ein weißes Pferd – und der Pilzbelag auf altem Brot. Ein Rappe (schwarz) oder ein Fuchs (rotbraun) hat auf Brot keine Bedeutung.' },
+    { id: 'smld-wal-wahl', fam: 'smld-homophon-wahl-treffen', cat: 'Sprache', type: 'choice',
+      q: 'Welches Meerestier klingt ausgesprochen genau wie das, was man trifft, wenn man sich entscheidet?',
+      opts: ['Der Wal', 'Der Hai', 'Der Aal', 'Der Rochen'], a: 0, falle: 'Der Aal', r: [1, 0, 1, 0, 0],
+      ex: '„Wal“ und „Wahl“ klingen gleich, und wer sich entscheidet, trifft eine Wahl. „Aal“ reimt sich nur darauf, klingt aber anders.' },
+    { id: 'smld-mailand', fam: 'smld-stadt-mit-monat', cat: 'Sprache', type: 'choice',
+      q: 'In welcher Großstadt ist dem Namen nach immer Frühling?',
+      opts: ['Mailand', 'Madrid', 'Venedig', 'Lissabon'], a: 0, falle: 'Madrid', r: [1, 0, 1, 0, 0],
+      ex: 'Mai-land: Der Mai ist ein Frühlingsmonat. In Madrid, Venedig und Lissabon steckt weder ein Monat noch eine Jahreszeit.' },
+    { id: 'smld-augen', fam: 'smld-gemeinsamer-teil-auge', cat: 'Sprache', type: 'choice',
+      q: 'Welches Wort passt zu allen dreien: Kartoffel, Spielwürfel und Wirbelsturm?',
+      opts: ['Auge', 'Ecke', 'Schale', 'Wurzel'], a: 0, falle: 'Ecke', r: [1, 0, 1, 0, 0],
+      ex: 'Kartoffeln haben Augen (Keimstellen), Spielwürfel haben Augen (Punkte), und in der Mitte eines Wirbelsturms liegt das ruhige Auge des Sturms.' },
+    { id: 'smld-zug-gang', fam: 'smld-im-zug-nach-vorn', cat: 'Logik', type: 'choice',
+      q: 'Ein Zug fährt mit 100 km/h. Du stehst auf und gehst im Gang in Fahrtrichtung nach vorn. Wie schnell bewegst du dich, von draußen gesehen?',
+      opts: ['Schneller als 100 km/h', 'Genau 100 km/h', 'Langsamer als 100 km/h', 'So schnell wie zu Fuß'], a: 0, falle: 'Genau 100 km/h', r: [1, 0, 1, 0, 0],
+      ex: 'Zur Fahrtgeschwindigkeit des Zuges kommt dein eigenes Gehtempo in derselben Richtung dazu. Von außen gesehen bist du also schneller als 100 km/h.' },
+    { id: 'smld-zuckerzusatz', fam: 'smld-ohne-zuckerzusatz', cat: 'Logik', type: 'choice',
+      q: 'Auf einem Apfelsaft steht „ohne Zuckerzusatz“. Kann trotzdem Zucker darin sein?',
+      opts: ['Ja', 'Nein', 'Nur Süßstoff'], a: 0, falle: 'Nein', r: [1, 0, 1, 0, 0],
+      ex: 'Zugesetzt wurde kein Zucker – aber Äpfel bringen ihren eigenen Fruchtzucker mit, und der steckt auch im Saft.' },
+    { id: 'smld-nie-im-ausland', fam: 'smld-ausland-ist-relativ', cat: 'Logik', type: 'choice',
+      q: 'Ina sagt wahrheitsgemäß: „Ich war noch nie im Ausland.“ Trotzdem war sie schon oft in Wien. Wie passt das zusammen?',
+      opts: ['Sie lebt in Österreich', 'Wien zählt nicht', 'Sie war nur kurz da', 'Sie fuhr mit dem Zug'], a: 0, falle: 'Sie war nur kurz da', r: [1, 0, 1, 0, 0],
+      ex: 'Ausland ist immer Ausland aus Sicht des eigenen Landes. Wer in Österreich lebt, ist in Wien im Inland – so oft er auch hinfährt.' },
+
+    // ===== 80 % =====
+    { id: 'smld-stadt-tier', fam: 'smld-stadtname-tier-versteckt', cat: 'Sprache', type: 'choice',
+      q: 'In drei dieser deutschen Städtenamen ist ein Tiername genau so buchstabiert versteckt. In welchem nicht?',
+      opts: ['Berlin', 'Wolfsburg', 'Schweinfurt', 'Wesel'], a: 0, falle: 'Wesel', r: [1, 1, 0, 0, 0],
+      ex: 'In Wolfsburg steckt der Wolf, in Schweinfurt das Schwein und in Wesel der Esel. Berlin hat zwar den Bären im Wappen, im Namen steckt aber kein Tier.' },
+    { id: 'smld-mehrheit-40', fam: 'smld-meiste-stimmen-keine-mehrheit', cat: 'Logik', type: 'choice',
+      q: 'Bei einer Bürgermeisterwahl bekommt Frau Berg 40 % der Stimmen, ihre zwei Gegner je 30 %. Hat die Mehrheit der Wähler sie gewählt?',
+      opts: ['Nein', 'Ja', 'Kann man nicht sagen'], a: 0, falle: 'Ja', r: [1, 1, 0, 0, 0],
+      ex: 'Sie hat die meisten Stimmen, aber 60 % der Wähler haben jemand anderen gewählt. Die Mehrheit der Wähler wäre mehr als die Hälfte.' },
+    { id: 'smld-gurke-laengs', fam: 'smld-laengs-halbiert', cat: 'Logik', type: 'choice',
+      q: 'Du schneidest eine 20 cm lange Gurke einmal der Länge nach durch. Wie lang ist jede der beiden Hälften?',
+      opts: ['20 cm', '10 cm', '5 cm', '40 cm'], a: 0, falle: '10 cm', r: [0, 0, 2, 0, 0],
+      ex: 'Ein Längsschnitt teilt die Gurke in zwei schmale Hälften. Jede ist so lang wie die ganze Gurke: 20 cm.' },
+    { id: 'smld-doppelt-so-kalt', fam: 'smld-null-grad-verdoppeln', cat: 'Logik', type: 'choice',
+      q: 'Heute hat es 0 °C. Der Nachbar sagt, morgen soll es „doppelt so kalt“ werden. Wie viel Grad Celsius wären das?',
+      opts: ['Lässt sich nicht sagen', '0 °C', '−2 °C', '−10 °C'], a: 0, falle: '0 °C', r: [1, 1, 0, 0, 0],
+      ex: 'Die Null der Celsius-Skala ist bloß der Gefrierpunkt von Wasser, kein „gar nicht kalt“. Doppelt so kalt hat da keinen Sinn – 2 × 0 wäre nicht kälter.' },
+
+    // ===== 75 % =====
+    { id: 'smld-wien-wein', fam: 'smld-hauptstadt-buchstabentausch', cat: 'Sprache', type: 'choice',
+      q: 'Welche Hauptstadt wird zu einem Getränk, wenn man zwei nebeneinanderstehende Buchstaben vertauscht?',
+      opts: ['Wien', 'Rom', 'Riga', 'Prag'], a: 0, falle: 'Rom', r: [0, 1, 1, 0, 0],
+      ex: 'Tauscht man in WIEN das I und das E, entsteht WEIN. Aus Rom würde Rum nur, wenn man einen Buchstaben austauscht – nicht durch Vertauschen.' },
+    { id: 'smld-hering-zelt', fam: 'smld-teekessel-hering', cat: 'Sprache', type: 'text',
+      q: 'Er hält das Zelt am Boden fest und zieht in riesigen Schwärmen durchs Meer. Wie heißt er?',
+      a: 'HERING', accept: ['HERINGE', 'DER HERING'], falle: 'PFLOCK', r: [1, 1, 0, 0, 0],
+      ex: '„Hering“ heißt der Stift, mit dem man ein Zelt im Boden verankert – und der Fisch, der in großen Schwärmen durchs Meer zieht.' },
+    { id: 'smld-absatz', fam: 'smld-teekessel-absatz', cat: 'Sprache', type: 'choice',
+      q: 'Ein Wort bezeichnet einen Textabschnitt, einen Teil des Schuhs und im Handel die verkaufte Menge. Welches?',
+      opts: ['Absatz', 'Umsatz', 'Einsatz', 'Vorsatz'], a: 0, falle: 'Umsatz', r: [0, 1, 1, 0, 0],
+      ex: 'Textabsatz, Schuhabsatz und Warenabsatz – alle drei heißen Absatz. Umsatz meint nur den Erlös im Handel, Einsatz und Vorsatz passen gar nicht.' },
+    { id: 'smld-abservieren', fam: 'smld-teekessel-abservieren', cat: 'Sprache', type: 'choice',
+      q: 'Im Restaurant trägt man so das Geschirr ab, im Job verliert man so seinen Posten. Welches Wort passt zu beidem?',
+      opts: ['abservieren', 'abräumen', 'abspeisen', 'auftischen'], a: 0, falle: 'abräumen', r: [0, 1, 1, 0, 0],
+      ex: 'Der Kellner serviert ab, wenn er das Geschirr wegträgt. Wer im Job „abserviert“ wird, wird kaltgestellt oder entlassen.' },
+    { id: 'smld-namensberufe', fam: 'smld-keiner-im-namensberuf', cat: 'Logik', type: 'choice',
+      q: 'Herr Koch, Herr Maler und Herr Bäcker haben diese drei Berufe – jeder einen anderen, keiner den seines Namens. Herr Koch ist kein Maler. Was ist Herr Maler?',
+      opts: ['Koch', 'Bäcker', 'Kann man nicht wissen'], a: 0, falle: 'Bäcker', r: [2, 0, 0, 1, 0],
+      ex: 'Herr Koch ist weder Koch noch Maler, also Bäcker. Jeder Beruf kommt nur einmal vor, und Herr Maler ist kein Maler – er ist Koch.' },
+    { id: 'smld-ich-luege-immer', fam: 'smld-ich-luege-immer', cat: 'Logik', type: 'choice',
+      q: 'Jemand sagt: „Ich lüge immer.“ Kann dieser Satz wahr sein?',
+      opts: ['Nein', 'Ja', 'Kann man nicht sagen'], a: 0, falle: 'Kann man nicht sagen', r: [0, 1, 1, 0, 0],
+      ex: 'Wäre er wahr, hätte der Sprecher gerade die Wahrheit gesagt – dann lügt er nicht immer. Falsch kann der Satz sein: Er lügt eben nur manchmal.' },
+
+    // ===== 60 % =====
+    { id: 'smld-chefin-azubi', fam: 'smld-vorletzter-von-zweien', cat: 'Logik', type: 'choice',
+      q: 'Nur die Chefin und ihr Azubi laufen um die Wette. Sie sagt stolz: „Ich wurde Zweite!“ Er sagt: „Ich war Vorletzter.“ Wer hat gewonnen?',
+      opts: ['Der Azubi', 'Die Chefin', 'Beide gleichauf', 'Kann man nicht wissen'], a: 0, falle: 'Die Chefin', r: [1, 1, 1, 0, 0],
+      ex: 'Bei nur zwei Läufern ist die Zweite zugleich die Letzte, und der Vorletzte ist der Erste. Der Azubi hat gewonnen – er sagt es nur bescheidener.' },
+    { id: 'smld-mindestens-einer', fam: 'smld-mindestens-einer-von-zweien-luegt', cat: 'Logik', type: 'choice',
+      q: 'Ina und Tom lügen jeweils immer oder sagen immer die Wahrheit. Ina sagt: „Mindestens einer von uns beiden lügt.“ Was stimmt?',
+      opts: ['Ina ehrlich, Tom lügt', 'Beide lügen', 'Ina lügt, Tom ehrlich', 'Beide ehrlich'], a: 0, falle: 'Ina lügt, Tom ehrlich', r: [1, 1, 1, 0, 0],
+      ex: 'Würde Ina lügen, würde mindestens jemand lügen – ihr Satz wäre wahr. Also ist Ina ehrlich, ihr Satz stimmt, und der Lügner kann nur Tom sein.' },
+    { id: 'smld-wir-sind-verschieden', fam: 'smld-ehrlich-und-verschieden', cat: 'Logik', type: 'choice',
+      q: 'Lea und Max lügen jeweils immer oder sagen immer die Wahrheit. Lea: „Max ist ehrlich.“ Max: „Genau einer von uns beiden lügt.“ Wer lügt?',
+      opts: ['Beide', 'Nur Lea', 'Nur Max', 'Keiner'], a: 0, falle: 'Nur Lea', r: [1, 1, 1, 0, 0],
+      ex: 'Wäre Max ehrlich, hätte Lea recht und wäre auch ehrlich – dann stimmte Max’ Satz nicht. Also lügt Max, damit auch Lea: Es lügen beide.' },
+
+    // ===== 45 % =====
+    { id: 'smld-zwei-muenzen-kopf', fam: 'smld-bedingte-chance-zwei-muenzen', cat: 'Logik', type: 'choice',
+      q: 'Zwei faire Münzen (1 € und 2 €) fallen verdeckt. Auf die Frage „Zeigt mindestens eine Kopf?“ heißt es ehrlich „Ja“. Wie wahrscheinlich zeigen beide Kopf?',
+      opts: ['1 von 3', '1 von 2', '1 von 4', '2 von 3'], a: 0, falle: '1 von 2', r: [1, 1, 2, 0, 0],
+      ex: 'Vier gleich wahrscheinliche Fälle (KK, KZ, ZK, ZZ), denn 1 € und 2 € sind unterscheidbar. Nur ZZ fällt weg – von drei Fällen bleibt KK: 1 von 3.' },
+    { id: 'smld-online-umfrage', fam: 'smld-stichprobe-schon-online', cat: 'Logik', type: 'choice',
+      q: 'Eine reine Online-Umfrage ergibt: 98 % der Befragten sind täglich im Internet. Wie viel Prozent aller Erwachsenen im Land sind es demnach?',
+      opts: ['Lässt sich nicht ableiten', 'Rund 98 %', 'Mehr als 98 %', 'Etwa die Hälfte'], a: 0, falle: 'Rund 98 %', r: [1, 1, 2, 0, 0],
+      ex: 'Wer online befragt wird, ist ohnehin online – wer nie ins Internet geht, kommt gar nicht zu Wort. Auf alle Erwachsenen lässt sich die Zahl nicht übertragen.' },
+    { id: 'smld-mittel-wirkung', fam: 'smld-vergleichsgruppe-gleich', cat: 'Logik', type: 'choice',
+      q: 'Mit einem neuen Mittel sind 70 % der Erkälteten nach einer Woche gesund. Ohne das Mittel sind es ebenfalls 70 %. Welche Wirkung lässt sich daraus ablesen?',
+      opts: ['Keine Wirkung erkennbar', 'Hilft bei 70 %', 'Hilft bei 30 %', 'Hilft bei allen'], a: 0, falle: 'Hilft bei 70 %', r: [1, 1, 2, 0, 0],
+      ex: 'Die 70 % werden auch ohne Mittel gesund. Eine Wirkung würde erst ein Unterschied zur Gruppe ohne Mittel zeigen – und den gibt es hier nicht.' },
+  ]);
+})();
+
+// ---- sml-zahlen.js ----
+(function () {
+  // Paket C für „Schluss mit lustig“ (docs/verify/show-bedarf.md, Abschnitt 5): Geld, Einheiten und Zahlen-Aha.
+  // 24 Fragen: 19 Zahlen, 5 Zeit (Zeit als Rechengröße). Ziel-Stufen stehen als Abschnitts-Überschrift;
+  // die echte Stufe ergibt sich erst aus der Kalibrierung. Jede Frage hat eine eigene fam (Präfix smlc-)
+  // und eine `falle`. Keine Bilder. Alle Zahlen in `ex` sind per Skript nachgerechnet.
+  QUIZ_ADD([
+    // ===== Ziel 90 %: Aufwärmer mit Charme =====
+    { id: 'smlc-kilo-muenzen', fam: 'smlc-gleiches-gewicht-anderer-wert', cat: 'Zahlen', type: 'choice',
+      q: 'Was ist mehr wert: ein Kilo 1-Cent-Münzen oder ein Kilo 2-Euro-Münzen?',
+      opts: ['Die 2-Euro-Münzen', 'Die 1-Cent-Münzen', 'Beides gleich viel'], a: 0, falle: 'Beides gleich viel', r: [0, 0, 1, 0, 0],
+      ex: 'Gleich schwer heißt nicht gleich viel wert: 1 kg 2-€-Münzen (je 8,5 g) sind rund 118 Stück, etwa 235 €. 1 kg 1-Cent-Münzen (je 2,3 g) bringt nur rund 4,35 €.' },
+    { id: 'smlc-brezel-angebot', fam: 'smlc-scheinangebot', cat: 'Zahlen', type: 'choice',
+      q: 'Beim Bäcker hängt ein Schild: „Angebot: 3 Brezeln für nur 3,60 €!“ Eine einzelne Brezel kostet 1,20 €. Wie viel sparst du mit dem Angebot?',
+      opts: ['Nichts', '60 Cent', '1 €'], a: 0, falle: '60 Cent', r: [0, 0, 1, 0, 0],
+      ex: 'Drei einzelne Brezeln kosten 3 × 1,20 € = 3,60 € – genauso viel wie das „Angebot“. Du sparst nichts; nur das Schild klingt nach Schnäppchen.' },
+    { id: 'smlc-hunderter-verwechselt', fam: 'smlc-schein-verwechselt-rueckgeld', cat: 'Zahlen', type: 'choice',
+      q: 'Du zahlst 34 € mit einem 100-€-Schein. Die Kassiererin hält ihn für einen 50er und gibt dir 16 € zurück. Wie viel Rückgeld fehlt dir noch?',
+      opts: ['50 €', '66 €', '34 €'], a: 0, falle: '66 €', r: [1, 0, 1, 0, 0],
+      ex: 'Statt 66 € Rückgeld (100 € − 34 €) hast du nur 16 € bekommen – es fehlen 50 €. Schneller: Der Unterschied zwischen 100er und 50er beträgt 50 €.' },
+    { id: 'smlc-literpreis-gleich', fam: 'smlc-groesser-nicht-billiger', cat: 'Zahlen', type: 'choice',
+      q: 'Auf der Getränkekarte: Wasser 0,2 l für 2 €, Wasser 0,5 l für 5 €. Welches Glas ist pro Liter günstiger?',
+      opts: ['Beide gleich teuer', 'Das 0,5-l-Glas', 'Das 0,2-l-Glas'], a: 0, falle: 'Das 0,5-l-Glas', r: [0, 0, 1, 0, 0],
+      ex: 'Beide kosten 10 € pro Liter: 5 × 0,2 l kosten 5 × 2 € = 10 €, und 2 × 0,5 l kosten 2 × 5 € = 10 €. Das größere Glas ist hier nicht billiger.' },
+    { id: 'smlc-prozent-gratis', fam: 'smlc-prozent-gratis-zugabe', cat: 'Zahlen', type: 'choice',
+      q: 'Auf einer Packung Nudeln steht: „500 g + 20 % gratis“. Wie viele Gramm Nudeln sind drin?',
+      opts: ['600 g', '520 g', '700 g'], a: 0, falle: '520 g', r: [0, 0, 1, 0, 0],
+      ex: '20 % von 500 g sind 100 g. Zusammen mit den 500 g sind also 600 g drin. Die 520 g entstehen, wenn man die 20 einfach als Gramm liest.' },
+
+    // ===== Ziel 85 %: leichter Alltagsdreh =====
+    { id: 'smlc-versand-inklusive', fam: 'smlc-inklusive-zuzueglich', cat: 'Zahlen', type: 'choice',
+      q: 'Shop A verkauft einen Rucksack für 20 € inklusive Versand, Shop B denselben für 17 € zuzüglich 4,90 € Versand. Wo zahlst du weniger?',
+      opts: ['Bei Shop A', 'Bei Shop B', 'Bei beiden gleich viel'], a: 0, falle: 'Bei Shop B', r: [1, 0, 1, 0, 0],
+      ex: 'Bei Shop B kommt der Versand noch dazu: 17 € + 4,90 € = 21,90 €. Shop A verlangt alles in allem 20 € – also 1,90 € weniger.' },
+    { id: 'smlc-grundpreis-einheit', fam: 'smlc-grundpreis-andere-einheit', cat: 'Zahlen', type: 'choice',
+      q: 'Am Regal: Kaffee A kostet 1,99 € pro 100 g, Kaffee B 17,90 € pro Kilo. Welcher Kaffee ist günstiger?',
+      opts: ['Kaffee B', 'Kaffee A', 'Beide gleich teuer'], a: 0, falle: 'Kaffee A', r: [1, 0, 1, 0, 0],
+      ex: 'Ein Kilo sind 10 × 100 g: Kaffee A kostet also 19,90 € pro Kilo – 2 € mehr als Kaffee B. Die kleine Zahl gehört zur kleinen Menge.' },
+    { id: 'smlc-reisezeit-tuer-zu-tuer', fam: 'smlc-reisezeit-tuer-zu-tuer', cat: 'Zeit', type: 'choice',
+      q: 'Zug: 4 Stunden von Tür zu Tür. Flug: 1 Stunde zum Flughafen, 1,5 Stunden Warten, 1 Stunde Flug und 1 Stunde in die Stadt. Womit bist du eher am Ziel?',
+      opts: ['Mit dem Zug', 'Mit dem Flugzeug', 'Beides dauert gleich lang'], a: 0, falle: 'Mit dem Flugzeug', r: [1, 0, 1, 0, 0],
+      ex: 'Beim Fliegen zählen Wege und Warten mit: 1 + 1,5 + 1 + 1 = 4,5 Stunden. Mit dem Zug bist du bei 4 Stunden eine halbe Stunde eher am Ziel.' },
+
+    // ===== Ziel 80 %: clevere Alltags- und Rechnungsfallen =====
+    { id: 'smlc-halbe-halbe', fam: 'smlc-rechnung-halbe-halbe', cat: 'Zahlen', type: 'choice',
+      q: 'Ihr teilt die Rechnung halbe-halbe. Dein Essen kostete 12 €, das deiner Begleitung 18 €. Wie viel zahlst du mehr als für dein eigenes Essen?',
+      opts: ['3 €', '6 €', '15 €'], a: 0, falle: '6 €', r: [1, 0, 1, 1, 0],
+      ex: 'Zusammen sind es 30 €, halbe-halbe also 15 € für jeden. Das sind 3 € mehr als deine 12 € – die 6 € Unterschied teilt ihr euch ja.' },
+    { id: 'smlc-lebenstage', fam: 'smlc-leben-in-tagen', cat: 'Zahlen', type: 'choice',
+      q: 'Jemand wird genau 80 Jahre alt. Wie viele Tage hat er dann ungefähr gelebt?',
+      opts: ['Rund 29.000', 'Rund 2.900', 'Rund 290.000', 'Rund 2,9 Millionen'], a: 0, falle: 'Rund 290.000', r: [1, 1, 0, 0, 0],
+      ex: '80 × 365 = 29.200 Tage, dazu etwa 20 Schalttage: rund 29.220. Ein langes Leben hat also nur knapp 30.000 Tage.' },
+    { id: 'smlc-kosten-pro-jahr', fam: 'smlc-kosten-pro-jahr', cat: 'Zahlen', type: 'choice',
+      q: 'Wanderschuhe A kosten 120 € und halten 4 Jahre, Schuhe B kosten 40 € und halten 1 Jahr. Welche sind auf Dauer günstiger?',
+      opts: ['Schuhe A', 'Schuhe B', 'Beide gleich teuer'], a: 0, falle: 'Schuhe B', r: [1, 1, 0, 0, 0],
+      ex: 'Pro Jahr kosten Schuhe A 120 € : 4 = 30 €, Schuhe B dagegen 40 €. Der höhere Preis rechnet sich, weil Schuhe A viermal so lange halten.' },
+    { id: 'smlc-zins-gegen-gebuehr', fam: 'smlc-zins-gegen-gebuehr', cat: 'Zahlen', type: 'choice',
+      q: 'Auf deinem Konto liegen 1000 €. Es bringt 10 € Zinsen im Jahr und kostet 5 € Gebühr pro Monat. Wie viel Geld ist nach einem Jahr drauf?',
+      opts: ['950 €', '1005 €', '1010 €', '940 €'], a: 0, falle: '1005 €', r: [1, 0, 1, 1, 0],
+      ex: 'Die Gebühr fällt jeden Monat an: 12 × 5 € = 60 €. Dem stehen nur 10 € Zinsen gegenüber: 1000 € + 10 € − 60 € = 950 €.' },
+    { id: 'smlc-fitness-vertrag', fam: 'smlc-laufzeit-zahlt-mit', cat: 'Zahlen', type: 'choice',
+      q: 'Fitnessstudio: monatlich kündbar für 30 € im Monat oder 12-Monats-Vertrag für 20 € im Monat. Du willst nur 5 Monate trainieren. Was ist günstiger?',
+      opts: ['Monatlich kündbar', 'Der 12-Monats-Vertrag', 'Beides gleich teuer'], a: 0, falle: 'Der 12-Monats-Vertrag', r: [1, 0, 1, 1, 0],
+      ex: 'Den Vertrag zahlst du ganz: 12 × 20 € = 240 €. Monatlich kündbar kostet dich 5 × 30 € = 150 € – also 90 € weniger.' },
+
+    // ===== Ziel 75 %: starke Intuitionsfalle ohne lange Rechnung =====
+    { id: 'smlc-doppelt-halber-preis', fam: 'smlc-doppelte-menge-halber-preis', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Laden wirbt: „Doppelte Menge zum halben Preis!“ Was kostet dich ein Gramm jetzt im Vergleich zu vorher?',
+      opts: ['Ein Viertel', 'Die Hälfte', 'Ein Drittel', 'Gleich viel'], a: 0, falle: 'Die Hälfte', r: [1, 1, 1, 0, 0],
+      ex: 'Schon der halbe Preis allein macht jedes Gramm halb so teuer. Dafür gibt es jetzt auch noch doppelt so viel: die Hälfte der Hälfte, also ein Viertel.' },
+    { id: 'smlc-gutschein-basis', fam: 'smlc-gutschein-rabatt-basis', cat: 'Zahlen', type: 'choice',
+      q: 'Du kaufst für 40 € einen Gutschein im Wert von 50 €. Wie viel Prozent Rabatt bekommst du damit auf einen 50-€-Einkauf?',
+      opts: ['20 %', '25 %', '10 %', '80 %'], a: 0, falle: '25 %', r: [1, 1, 1, 0, 0],
+      ex: 'Du sparst 10 € auf Ware für 50 €: 10 von 50 sind 20 % Rabatt. Die 25 % beziehen sich auf deine 40 € – das ist der Bonus, kein Rabatt.' },
+    { id: 'smlc-dreizehn-gehaelter', fam: 'smlc-dreizehntes-gehalt', cat: 'Zahlen', type: 'choice',
+      q: 'Job A zahlt 3000 € im Monat, zwölfmal im Jahr. Job B zahlt 2800 € im Monat, aber dreizehnmal im Jahr. Welcher Job bringt im Jahr mehr?',
+      opts: ['Job B', 'Job A', 'Beide gleich viel'], a: 0, falle: 'Job A', r: [1, 0, 1, 1, 0],
+      ex: 'Job A: 12 × 3000 € = 36.000 €. Job B: 13 × 2800 € = 36.400 €. Das 13. Gehalt macht Job B um 400 € im Jahr besser.' },
+    { id: 'smlc-rabatt-zwei-artikel', fam: 'smlc-prozent-nicht-addieren', cat: 'Zahlen', type: 'choice',
+      q: 'Auf einen Pullover gibt es 25 % Rabatt und auf einen Schal ebenfalls 25 % Rabatt. Wie viel Prozent sparst du insgesamt, wenn du beide kaufst?',
+      opts: ['25 %', '50 %', '12,5 %', 'Hängt vom Preis ab'], a: 0, falle: '50 %', r: [0, 1, 2, 0, 0],
+      ex: 'Prozente addieren sich hier nicht: Von jedem Euro der Gesamtsumme geht ein Viertel ab – egal, was Pullover und Schal einzeln kosten. Es bleiben genau 25 %.' },
+    { id: 'smlc-kino-schulden', fam: 'smlc-schulden-mitbezahlt', cat: 'Zahlen', type: 'choice',
+      q: 'Du leihst Tom 20 €. Im Kino zahlt Tom eure beiden Karten zu je 10 € (zusammen 20 €), jeder trägt seine eigene. Wie viel schuldet Tom dir danach noch?',
+      opts: ['10 €', 'Nichts – ihr seid quitt', '20 €'], a: 0, falle: 'Nichts – ihr seid quitt', r: [1, 1, 2, 0, 0],
+      ex: 'Von den 20 € waren 10 € für Toms eigene Karte – damit tilgt er keine Schulden. Für dich zahlte er nur 10 €, also schuldet er dir noch 10 €.' },
+    { id: 'smlc-pace-kmh', fam: 'smlc-pace-gegen-kmh', cat: 'Zeit', type: 'choice',
+      q: 'Läufer A schafft 12 km pro Stunde. Läuferin B braucht für jeden Kilometer 5 Minuten. Wer von beiden ist schneller?',
+      opts: ['Beide gleich schnell', 'Läufer A', 'Läuferin B'], a: 0, falle: 'Läufer A', r: [1, 1, 1, 0, 0],
+      ex: '12 km in 60 Minuten heißt: 60 : 12 = 5 Minuten pro Kilometer. Beide laufen also genau gleich schnell.' },
+
+    // ===== Ziel 60 % =====
+    { id: 'smlc-falschgeld', fam: 'smlc-falschgeld-verlust', cat: 'Zahlen', type: 'choice',
+      q: 'Ein Kunde kauft eine Mütze für 10 € und zahlt mit einem falschen 50-€-Schein. Der Laden gibt ihm 40 € heraus. Was hat der Laden verloren?',
+      opts: ['40 € und die Mütze', '50 € und die Mütze', '90 € und die Mütze', 'Nur die 40 €'], a: 0, falle: '50 € und die Mütze', r: [1, 1, 1, 0, 0],
+      ex: 'Der falsche Schein ist nichts wert – ihn zu bekommen, war kein Gewinn. Weg ist nur, was der Kunde mitnahm: 40 € Wechselgeld und die Mütze.' },
+    { id: 'smlc-akku-halb-so-schnell', fam: 'smlc-halb-so-schnell-doppelt-so-lang', cat: 'Zeit', type: 'number',
+      q: 'Ein Handy-Akku lädt in 30 Minuten von 0 auf 50 %. Danach lädt er nur noch halb so schnell. Wie viele Minuten dauert es insgesamt bis 100 %?',
+      a: 90, falle: 60, r: [1, 1, 1, 0, 0],
+      ex: 'Die ersten 50 % dauern 30 Minuten. Halb so schnell heißt: Für die zweiten 50 % braucht er doppelt so lange, 60 Minuten. Zusammen 90 Minuten.' },
+
+    // ===== Ziel 25 %: echtes Aha =====
+    { id: 'smlc-fehlender-euro', fam: 'smlc-fehlender-euro', cat: 'Zahlen', type: 'choice',
+      q: 'Drei Gäste zahlen je 10 € für eine 25-€-Rechnung. Der Kellner behält 2 € und gibt jedem 1 € zurück. Also 3 × 9 € + 2 € = 29 €. Wo ist der 30. Euro?',
+      opts: ['Nirgends – falsch gerechnet', 'Beim Kellner', 'In der Kasse', 'Bei einem der Gäste'], a: 0, falle: 'Beim Kellner', r: [1, 3, 2, 0, 0],
+      ex: 'Die 27 € der Gäste enthalten die 2 € des Kellners schon: 25 € Rechnung + 2 €. Richtig ist 27 € + 3 € zurück = 30 €. Es fehlt kein Euro.' },
+    { id: 'smlc-halbe-zeit-strecke', fam: 'smlc-halbe-zeit-gegen-halbe-strecke', cat: 'Zeit', type: 'choice',
+      q: 'Zugleich gestartet, gleiche Strecke: Anna fährt je die halbe Zeit 20 und 40 km/h, Ben je die halbe Strecke 20 und 40 km/h. Wer kommt zuerst an?',
+      opts: ['Anna', 'Ben', 'Beide gleichzeitig'], a: 0, falle: 'Beide gleichzeitig', r: [2, 2, 2, 0, 0],
+      ex: 'Anna schafft im Schnitt 30 km/h. Ben braucht für die langsame Hälfte doppelt so lange wie für die schnelle und kommt so nur auf knapp 27 km/h.' },
+    { id: 'smlc-halbwertszeit', fam: 'smlc-halbieren-nicht-linear', cat: 'Zeit', type: 'choice',
+      q: 'Angenommen, Koffein im Körper halbiert sich alle 5 Stunden. Du trinkst um 15 Uhr einen Kaffee. Wie viel von seinem Koffein ist um 1 Uhr nachts noch da?',
+      opts: ['Ein Viertel', 'Gar nichts mehr', 'Die Hälfte', 'Ein Zehntel'], a: 0, falle: 'Gar nichts mehr', r: [2, 2, 2, 0, 0],
+      ex: 'Von 15 bis 1 Uhr sind es 10 Stunden, also zweimal 5. Erst bleibt die Hälfte, dann die Hälfte davon: ein Viertel. Halbieren macht nie ganz leer.' },
+  ]);
+})();
+
+// ---- sml-zeit.js ----
+// Zeit – Paket B für „Schluss mit lustig“ (27 Fragen, Kategorie Zeit):
+// Uhr, Kalender und Alltagszeit mit Dreh (Zielstufen 90, 85, 80, 75 und 55 %).
+// Alle Kalender-, Uhrzeit-, Dauer- und Zeitzonenangaben per Code geprüft; jede Frage trägt eine `falle`.
+(function () {
+  const { clock } = (typeof window !== 'undefined' ? window : globalThis).QSVG;
+
+  QUIZ_ADD([
+    // ---------- Zielstufe 90 % (7 Fragen, Auswahl mit 4 Optionen) ----------
+    { id: 'smlb-sommerzeit-sonntag', fam: 'smlb-sommerzeit-sonntag', cat: 'Zeit', type: 'choice',
+      q: 'Bei der Umstellung auf Sommerzeit wird die Uhr in der Nacht zum Sonntag von 2 auf 3 Uhr vorgestellt. Wie viele Stunden hat dieser Sonntag?',
+      opts: ['23 Stunden', '25 Stunden', '24 Stunden', '22 Stunden'], a: 0, falle: '25 Stunden', r: [0, 0, 1, 0, 0],
+      ex: 'Die Stunde von 2 bis 3 Uhr fällt aus. „Vorstellen“ klingt nach mehr, macht diesen Sonntag aber eine Stunde kürzer: 23 Stunden.' },
+
+    { id: 'smlb-morgen-woche', fam: 'smlb-morgen-woche', cat: 'Zeit', type: 'choice',
+      q: 'Heute ist Donnerstag. Ein Freund schreibt: „Treffen wir uns morgen in einer Woche?“ Welchen Wochentag meint er?',
+      opts: ['Freitag', 'Donnerstag', 'Samstag', 'Mittwoch'], a: 0, falle: 'Donnerstag', r: [1, 0, 0, 0, 0],
+      ex: '„Morgen“ ist Freitag, und genau eine Woche nach Freitag ist wieder Freitag – also in acht Tagen.' },
+
+    { id: 'smlb-mikrowelle-90', fam: 'smlb-mikrowelle-90', cat: 'Zeit', type: 'choice',
+      q: 'Auf manchen Mikrowellen kannst du „0:90“ (90 Sekunden) oder „1:00“ (1 Minute) eintippen. Welche Einstellung läuft länger?',
+      opts: ['0:90 (30 Sek. länger)', '1:00 (10 Sek. länger)', '1:00 (40 Sek. länger)', 'Beide gleich lang'], a: 0, falle: '1:00 (10 Sek. länger)', r: [0, 0, 1, 0, 0],
+      ex: 'Eine Minute hat nur 60 Sekunden, nicht 100. Deshalb läuft „0:90“ mit 90 Sekunden eine halbe Minute länger als „1:00“ – auch wenn „1:00“ größer aussieht.' },
+
+    { id: 'smlb-fensterloser-raum', fam: 'smlb-fensterloser-raum', cat: 'Zeit', type: 'choice',
+      q: 'Im fensterlosen Raum gehen zwei Uhren richtig: eine 12-Stunden-Zeigeruhr (8 Uhr) und eine 24-Stunden-Digitaluhr (08:00). Welche verrät, ob es morgens ist?',
+      opts: ['Nur die Digitaluhr', 'Keine der beiden', 'Beide Uhren', 'Nur die Zeigeruhr'], a: 0, falle: 'Keine der beiden', r: [0, 0, 1, 0, 0],
+      ex: 'Die Zeigeruhr zeigt um 8 Uhr morgens und um 20 Uhr abends dasselbe Bild. Nur die 24-Stunden-Digitaluhr unterscheidet: Abends stünde dort 20:00 statt 08:00.' },
+
+    { id: 'smlb-parkscheibe-zeit', fam: 'smlb-parkscheibe-zeit', cat: 'Zeit', type: 'choice',
+      q: 'Eine Parkscheibe wird auf die nächste halbe Stunde vorgestellt, ab dort zählt die Parkzeit. Du parkst um 14:10 Uhr, erlaubt sind 2 Stunden. Bis wann genau?',
+      opts: ['Bis 16:30 Uhr', 'Bis 16:10 Uhr', 'Bis 16:00 Uhr', 'Bis 16:20 Uhr'], a: 0, falle: 'Bis 16:10 Uhr', r: [1, 0, 0, 1, 0],
+      ex: 'Nach 14:10 Uhr stellst du auf die nächste halbe Stunde vor: 14:30 Uhr. Zwei Stunden ab 14:30 Uhr reichen bis 16:30 Uhr.' },
+
+    { id: 'smlb-silvester-sydney', fam: 'smlb-silvester-sydney', cat: 'Zeit', type: 'choice',
+      q: 'In Sydney ist es im Dezember zehn Stunden später als in Berlin. In welcher der beiden Städte beginnt das neue Jahr zuerst?',
+      opts: ['In Sydney', 'In Berlin', 'In beiden gleichzeitig', 'Wechselt jedes Jahr'], a: 0, falle: 'In Berlin', r: [0, 0, 1, 0, 0],
+      ex: 'Wenn in Sydney um 0:00 Uhr das neue Jahr beginnt, ist es in Berlin erst 14:00 Uhr am 31. Dezember. „Später“ heißt: Die Uhr dort ist voraus.' },
+
+    { id: 'smlb-schalttag-alter', fam: 'smlb-schalttag-alter', cat: 'Zeit', type: 'choice',
+      q: 'Jonas wurde am 29. Februar 2000 geboren. Wie alt ist er am 1. März 2026 wirklich?',
+      opts: ['26 Jahre', '6 Jahre', '7 Jahre', '25 Jahre'], a: 0, falle: '6 Jahre', r: [0, 0, 1, 0, 0],
+      ex: 'Auch Schaltjahrkinder werden jedes Jahr ein Jahr älter: Von 2000 bis 2026 vergehen 26 Jahre. Nur der 29. Februar steht meist bloß alle vier Jahre im Kalender.' },
+
+    // ---------- Zielstufe 85 % (7 Fragen, Auswahl) ----------
+    { id: 'smlb-winterzeit-wanduhr', fam: 'smlb-winterzeit-wanduhr', cat: 'Zeit', type: 'choice',
+      q: 'Nach der Zeitumstellung wurde diese Wanduhr noch nicht um eine Stunde zurückgestellt. Wie spät ist es wirklich?',
+      svg: clock(9, 0),
+      opts: ['8 Uhr', '10 Uhr', '9 Uhr', '7 Uhr'], a: 0, falle: '10 Uhr', r: [1, 0, 1, 0, 0],
+      ex: 'Die Uhr zeigt 9 Uhr, müsste aber eine Stunde zurückgedreht sein – sie geht also eine Stunde vor. Wirklich ist es erst 8 Uhr.' },
+
+    { id: 'smlb-silvester-countdown', fam: 'smlb-silvester-countdown', cat: 'Zeit', type: 'choice',
+      q: 'An Silvester zählst du laut herunter: „10, 9, 8 … 1“ – jede Zahl genau eine Sekunde lang, Punkt 0:00 Uhr rufst du „Prost!“. Wann beginnst du mit „10“?',
+      opts: ['23:59:50 Uhr', '23:59:51 Uhr', '23:59:49 Uhr', '23:59:00 Uhr'], a: 0, falle: '23:59:51 Uhr', r: [1, 0, 1, 0, 0],
+      ex: 'Zehn Zahlen zu je einer Sekunde dauern genau zehn Sekunden. Zehn Sekunden vor 0:00:00 Uhr ist 23:59:50 Uhr – die „1“ läuft von 23:59:59 bis Mitternacht.' },
+
+    { id: 'smlb-grenze-portugal', fam: 'smlb-grenze-portugal', cat: 'Zeit', type: 'choice',
+      q: 'Auf dem Festland liegt Portugal eine Stunde hinter Spanien. Du fährst um 10:00 Uhr in Spanien los und bist nach 40 Minuten in Portugal. Wie spät ist es dort?',
+      opts: ['9:40 Uhr', '10:40 Uhr', '11:40 Uhr', '9:20 Uhr'], a: 0, falle: '10:40 Uhr', r: [1, 0, 1, 0, 0],
+      ex: 'Nach 40 Minuten ist es in Spanien 10:40 Uhr. In Portugal liegt die Uhr eine Stunde zurück, dort ist es also erst 9:40 Uhr – früher als bei der Abfahrt.' },
+
+    { id: 'smlb-weihnachten-neujahr', fam: 'smlb-weihnachten-neujahr', cat: 'Zeit', type: 'choice',
+      q: 'Der 1. Weihnachtstag (25. Dezember) fällt auf einen Mittwoch. Auf welchen Wochentag fällt der nächste 1. Januar?',
+      opts: ['Mittwoch', 'Donnerstag', 'Dienstag', 'Freitag'], a: 0, falle: 'Donnerstag', r: [1, 0, 1, 0, 0],
+      ex: 'Der Dezember hat 31 Tage. Vom 25. Dezember bis zum 1. Januar vergehen genau 7 Tage – Neujahr fällt also immer auf denselben Wochentag wie der 25. Dezember.' },
+
+    { id: 'smlb-kuendigung-monatsende', fam: 'smlb-kuendigung-monatsende', cat: 'Zeit', type: 'choice',
+      q: 'Ein Vertrag endet immer am Monatsletzten und muss mindestens einen vollen Monat vorher gekündigt werden. Du kündigst am 2. April. Wann endet er frühestens?',
+      opts: ['Am 31. Mai', 'Am 30. April', 'Am 2. Mai', 'Am 30. Juni'], a: 0, falle: 'Am 30. April', r: [1, 0, 1, 0, 0],
+      ex: 'Bis zum 30. April fehlt ein voller Monat, der 2. Mai ist kein Monatsletzter. Der erste Monatsletzte mindestens einen Monat später ist der 31. Mai.' },
+
+    { id: 'smlb-pizzateig-36h', fam: 'smlb-pizzateig-36h', cat: 'Zeit', type: 'choice',
+      q: 'Du legst am Freitag um 10:00 Uhr Pizzateig in den Kühlschrank – er soll genau 36 Stunden ruhen. Wann holst du ihn heraus?',
+      opts: ['Samstag, 22:00 Uhr', 'Sonntag, 10:00 Uhr', 'Sonntag, 22:00 Uhr', 'Samstag, 16:00 Uhr'], a: 0, falle: 'Sonntag, 10:00 Uhr', r: [1, 0, 1, 0, 0],
+      ex: 'Nach 24 Stunden ist es Samstag, 10:00 Uhr. Zwölf Stunden später ist es Samstag, 22:00 Uhr – anderthalb Tage ab morgens enden schon am nächsten Abend.' },
+
+    { id: 'smlb-kuechenuhr-vor', fam: 'smlb-kuechenuhr-vor', cat: 'Zeit', type: 'choice',
+      q: 'Deine Küchenuhr geht absichtlich 10 Minuten vor. Sie zeigt 7:55 Uhr, dein Bus fährt pünktlich um 8:00 Uhr. Wie viele Minuten bleiben dir wirklich?',
+      opts: ['15 Minuten', '5 Minuten', 'Der Bus ist schon weg', '25 Minuten'], a: 0, falle: 'Der Bus ist schon weg', r: [1, 0, 1, 0, 0],
+      ex: 'Eine vorgehende Uhr zeigt schon mehr an, als es wirklich ist: Bei 7:55 Uhr auf der Uhr ist es erst 7:45 Uhr. Bis 8:00 Uhr bleiben also 15 Minuten.' },
+
+    // ---------- Zielstufe 80 % (5 Fragen, Auswahl) ----------
+    { id: 'smlb-buero-new-york', fam: 'smlb-buero-new-york', cat: 'Zeit', type: 'choice',
+      q: 'Im Januar ist es in New York 6 Stunden früher als in Berlin. Ein Büro dort öffnet um 9:00 Uhr Ortszeit. Ab wie viel Uhr Berliner Zeit erreichst du es?',
+      opts: ['Ab 15:00 Uhr', 'Ab 3:00 Uhr', 'Ab 9:00 Uhr', 'Ab 14:00 Uhr'], a: 0, falle: 'Ab 3:00 Uhr', r: [0, 0, 2, 0, 0],
+      ex: 'Im Januar ist Berlin 6 Stunden weiter als New York: Wenn es in New York 9:00 Uhr ist, zeigt die Uhr in Berlin bereits 15:00 Uhr.' },
+
+    { id: 'smlb-uhr-rueckwaerts', fam: 'smlb-uhr-rueckwaerts', cat: 'Zeit', type: 'choice',
+      q: 'Diese Uhr läuft normal schnell, aber rückwärts. Gerade zeigt sie diese Zeit. Welche Uhrzeit zeigt sie in zwei Stunden?',
+      svg: clock(1, 0),
+      opts: ['11 Uhr', '3 Uhr', '10 Uhr', '12 Uhr'], a: 0, falle: '3 Uhr', r: [1, 1, 0, 0, 0],
+      ex: 'Sie zeigt gerade 1 Uhr. Zwei Stunden rückwärts geht es erst zur 12 und dann weiter zur 11 – in zwei Stunden zeigt sie also 11 Uhr.' },
+
+    { id: 'smlb-erster-und-29', fam: 'smlb-erster-und-29', cat: 'Zeit', type: 'choice',
+      q: 'Der 1. Mai fällt in einem Jahr auf einen Freitag. Auf welchen Wochentag fällt dann der 29. Mai desselben Jahres?',
+      opts: ['Freitag', 'Samstag', 'Donnerstag', 'Sonntag'], a: 0, falle: 'Samstag', r: [0, 0, 2, 0, 0],
+      ex: 'Genau vier Wochen sind 28 Tage. Vom 1. Mai plus 28 Tage landet man am 29. Mai – nicht am 28. Also ist der 29. Mai wieder ein Freitag.' },
+
+    { id: 'smlb-sbahn-verspaetung', fam: 'smlb-sbahn-verspaetung', cat: 'Zeit', type: 'choice',
+      q: 'Die S-Bahn fährt stündlich zur Minute 00, 20 und 40. Heute haben alle Züge genau 15 Minuten Verspätung. Du bist um 10:05 Uhr am Gleis. Wann kommt die nächste?',
+      opts: ['10:15 Uhr', '10:35 Uhr', '10:20 Uhr', '10:25 Uhr'], a: 0, falle: '10:35 Uhr', r: [1, 1, 0, 0, 0],
+      ex: 'Der 10:00-Uhr-Zug ist durch die 15 Minuten Verspätung noch gar nicht weg – er kommt erst um 10:15 Uhr. Du erwischst also genau diesen Zug.' },
+
+    { id: 'smlb-februar-fuenf-montage', fam: 'februar-fuenf-freitage', cat: 'Zeit', type: 'choice',
+      q: 'In einem Jahr hat der Februar genau fünf Montage. Was muss für dieses Jahr auf jeden Fall gelten?',
+      opts: ['Es ist ein Schaltjahr', 'Der 1. Januar war Montag', 'Der Monat hat 30 Tage', 'Das ist unmöglich'], a: 0, falle: 'Das ist unmöglich', r: [1, 1, 0, 0, 0],
+      ex: 'Ein normaler Februar mit 28 Tagen hat jeden Wochentag viermal. Nur im Schaltjahr kommt ein 29. Tag dazu – fällt er auf einen Montag, gibt es fünf Montage.' },
+
+    // ---------- Zielstufe 75 % (6 Fragen, Auswahl) ----------
+    { id: 'smlb-zwillinge-oktober', fam: 'smlb-zwillinge-oktober', cat: 'Zeit', type: 'choice',
+      q: 'Im Oktober springt die Funkuhr um 3 auf 2 Uhr zurück. Anna kommt vor dem Sprung um 2:45 Uhr zur Welt, Zwilling Ben 30 Minuten später. Was zeigt die Uhr da?',
+      opts: ['2:15 Uhr', '3:15 Uhr', '2:45 Uhr', '1:45 Uhr'], a: 0, falle: '3:15 Uhr', r: [0, 1, 1, 0, 0],
+      ex: 'Nach 15 Minuten ist es 3:00 Uhr und die Uhr springt auf 2:00 Uhr zurück. Weitere 15 Minuten später zeigt sie 2:15 Uhr – früher als bei der älteren Schwester.' },
+
+    { id: 'smlb-datum-folgejahr', fam: 'smlb-datum-folgejahr', cat: 'Zeit', type: 'choice',
+      q: 'Kann der 1. Mai in zwei direkt aufeinanderfolgenden Jahren jemals auf denselben Wochentag fallen?',
+      opts: ['Nein, niemals', 'Ja, im Schaltjahr', 'Ja, alle vier Jahre', 'Nur alle 28 Jahre'], a: 0, falle: 'Ja, im Schaltjahr', r: [0, 1, 1, 0, 0],
+      ex: 'Von einem Jahr zum nächsten vergehen 365 oder 366 Tage – das sind 52 Wochen plus 1 oder 2 Tage. Der Wochentag rückt also immer um eins oder zwei weiter.' },
+
+    { id: 'smlb-silvester-zweimal', fam: 'smlb-silvester-zweimal', cat: 'Zeit', type: 'choice',
+      q: 'Los Angeles liegt im Januar 17 Stunden hinter Tokio. Abflug Tokio: 1. Januar, 02:00 Uhr nachts, 10 Stunden Flug. Welches Datum ist bei Landung in Los Angeles?',
+      opts: ['31. Dezember', '1. Januar', '2. Januar', '30. Dezember'], a: 0, falle: '1. Januar', r: [2, 0, 0, 1, 0],
+      ex: 'Bei der Landung ist es in Tokio 12:00 Uhr am 1. Januar. 17 Stunden zurück ergibt 19:00 Uhr am 31. Dezember – du kannst also zweimal Silvester feiern.' },
+
+    { id: 'smlb-stammtisch-wochen', fam: 'smlb-stammtisch-wochen', cat: 'Zeit', type: 'choice',
+      q: 'Ein Stammtisch trifft sich immer am ersten Donnerstag im Monat. Wie viele Wochen können zwischen zwei aufeinanderfolgenden Treffen liegen?',
+      opts: ['4 oder 5 Wochen', 'Immer genau 4 Wochen', '3 oder 4 Wochen', '4, 5 oder 6 Wochen'], a: 0, falle: 'Immer genau 4 Wochen', r: [0, 1, 1, 0, 0],
+      ex: 'Hat der Monat fünf Donnerstage – etwa am 1., 8., 15., 22. und 29. –, dauert es 5 Wochen bis zum nächsten ersten Donnerstag. Sonst sind es 4 Wochen.' },
+
+    { id: 'smlb-sommerzeit-laenger', fam: 'smlb-sommerzeit-laenger', cat: 'Zeit', type: 'choice',
+      q: 'Die Sommerzeit gilt vom letzten Sonntag im März bis zum letzten Sonntag im Oktober, sonst gilt Winterzeit. Was dauert im Jahr länger?',
+      opts: ['Die Sommerzeit', 'Beide gleich lang', 'Die Winterzeit', 'Wechselt jedes Jahr'], a: 0, falle: 'Beide gleich lang', r: [0, 1, 1, 0, 0],
+      ex: 'Von Ende März bis Ende Oktober sind es rund 7 Monate (210 oder 217 Tage). Die Winterzeit von Ende Oktober bis Ende März dauert nur rund 5 Monate.' },
+
+    { id: 'smlb-zwei-monate-60', fam: 'smlb-zwei-monate-60', cat: 'Zeit', type: 'choice',
+      q: 'In einem normalen Jahr ohne 29. Februar: Wie viele Paare direkt aufeinanderfolgender Monate haben zusammen genau 60 Tage?',
+      opts: ['Gar keines', 'Zwei Paare', 'Vier Paare', 'Ein Paar'], a: 0, falle: 'Zwei Paare', r: [0, 1, 1, 0, 0],
+      ex: 'Kein 30-Tage-Monat grenzt an einen zweiten (30+31=61; Juli+August=62; mit 28-Tage-Februar=59). Im normalen Jahr kommen zwei Nachbarmonate nie auf 60 Tage.' },
+
+    // ---------- Zielstufe 55 % (2 Fragen, starke Falle) ----------
+    { id: 'smlb-flug-hin-rueck', fam: 'smlb-flug-hin-rueck', cat: 'Zeit', type: 'number',
+      q: 'Hinflug 9 bis 11 Uhr Ortszeit, Rückflug 9 bis 19 Uhr Ortszeit (je am selben Tag, ohne Sommer-/Winterzeitwechsel). Beide dauern gleich lang – wie viele Stunden?',
+      a: 6, falle: 4, r: [1, 1, 1, 0, 0],
+      ex: 'Die Zeitzone verkürzt den Hinflug auf dem Papier (2 Std.) so stark, wie sie den Rückflug verlängert (10 Std.). Das Mittel ist die echte Flugzeit: 6 Stunden.' },
+
+    { id: 'smlb-fuenf-wochenenden-monat', fam: 'smlb-fuenf-wochenenden-monat', cat: 'Zeit', type: 'choice',
+      q: 'Ein Monat hat fünf Samstage und fünf Sonntage – aber nur vier Freitage und vier Montage. Wie viele Tage hat dieser Monat?',
+      opts: ['30 Tage', '31 Tage', '29 Tage', 'Das geht nicht'], a: 0, falle: '31 Tage', r: [0, 2, 1, 0, 0],
+      ex: '28 Tage sind 4 Wochen; Extra-Tage folgen direkt aufeinander. Da Freitag und Montag nur viermal vorkommen, bleiben nur Samstag und Sonntag übrig: 28 + 2 = 30.' },
   ]);
 })();
 

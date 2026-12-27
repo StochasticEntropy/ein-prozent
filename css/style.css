@@ -135,60 +135,92 @@ b { font-weight: 700; }
 
 .all-games { align-self: flex-start; margin: -6px 0 2px -8px; text-decoration: none; font-size: .95rem; color: var(--ink); }   /* über dem hellen Schein oben: Kontrast ≥ 4,5:1 */
 
-/* ---------- Startseite: drei Türen ---------- */
-/* Alle drei Türen ohne Scrollen: 390×664 (iPhone mit Safari-Leisten), 375×667, quer 852×393, Tablet, Desktop. */
+/* ---------- Startseite: vier Türen ---------- */
+/* Alle vier Türen ohne Scrollen: 375×667, 390×664 (Safari-Leisten), 390×844, quer 852×393, 820×1180, 1440×900. */
 #start { align-items: center; justify-content: center; overflow-y: auto; }
-.start-inner { width: min(660px, 100%); display: flex; flex-direction: column; align-items: stretch; margin: auto; }
-.start-title { font-family: var(--display); font-size: clamp(1.6rem, 6vw, 2.3rem); letter-spacing: -.03em; text-align: center; margin: 0 0 14px; }
+.start-inner { width: min(780px, 100%); display: flex; flex-direction: column; align-items: stretch; margin: auto; }
+.start-title { font-family: var(--display); font-size: clamp(1.45rem, 5vw, 2.2rem); letter-spacing: -.03em; text-align: center; margin: 0 0 12px; }
 .doors { display: grid; gap: 10px; }
-.door { position: relative; display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--ink); border-radius: var(--radius);
-  border: 1px solid var(--line); background: var(--card); padding: 12px 16px; min-height: 72px; cursor: pointer;
+.door { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); border-radius: var(--radius);
+  border: 1px solid var(--line); background: var(--card); padding: 11px 15px; min-height: 68px; cursor: pointer;
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: transform .15s ease, background .2s, border-color .2s;
   animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; }
-.door:nth-child(2) { animation-delay: .06s; } .door:nth-child(3) { animation-delay: .12s; }
+.door:nth-child(2) { animation-delay: .05s; } .door:nth-child(3) { animation-delay: .1s; } .door:nth-child(4) { animation-delay: .15s; }
 .door:hover { background: var(--card-hi); border-color: rgba(255, 255, 255, .28); }
 .door:active { transform: scale(.98); }
 .door:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
-.door small { color: var(--ink-soft); font-size: .875rem; line-height: 1.35; }
-.door-name { font-family: var(--display); font-weight: 700; font-size: 1.15rem; letter-spacing: -.01em; line-height: 1.2; }
+.door small { color: var(--ink-soft); font-size: .875rem; line-height: 1.3; }
+.door-name { font-family: var(--display); font-weight: 700; font-size: 1.1rem; letter-spacing: -.01em; line-height: 1.2; }
 .door-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.door-icon { flex: none; width: 48px; height: 48px; border-radius: 12px; }
+.door-icon { flex: none; width: 46px; height: 46px; border-radius: 12px; }
 .ep-icon { display: flex; align-items: center; justify-content: center; border: 3px solid var(--gold); border-radius: 50%;
   font-family: var(--display); font-weight: 800; font-size: 1.35rem; color: #fff; box-shadow: 0 0 14px rgba(255, 201, 64, .45); }
 .ep-icon i { font-style: normal; font-size: .7em; color: var(--gold); margin-top: .35em; }
-/* Besserwisser: groß und zuerst – im Stil seines Titels (Systemschrift mit Serifen, Rot/Gold, Studio-Dunkel) */
-.door-bw { flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px 20px 16px; min-height: 0;
+
+/* Zwei große Haupttüren oben: Schluss mit lustig („Samt & Messing“) & Besserwisser */
+.door-sml, .door-bw { flex-direction: column; align-items: flex-start; gap: 4px; padding: 15px 17px 14px; min-height: 0; }
+.door-sml {
+  background: linear-gradient(105deg, rgba(7, 23, 21, .95) 0%, rgba(13, 38, 34, .82) 60%, rgba(7, 23, 21, .68) 100%), #071715;
+  border-color: rgba(229, 190, 103, .55); box-shadow: 0 14px 40px -16px rgba(229, 190, 103, .45);
+}
+.door-sml:hover { border-color: rgba(229, 190, 103, .85); }
+.door-sml > :not(.door-sml-bg) { position: relative; z-index: 1; }
+.door-sml-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; opacity: .42; pointer-events: none; z-index: 0; }
+.sml-logo { font-family: var(--display); font-weight: 800; letter-spacing: .04em; color: #f5f0e6; text-shadow: 0 4px 20px rgba(0, 0, 0, .65); }
+.sml-logo em { font-style: normal; color: #e5be67; }
+.door-sml .door-name { font-size: 1.08rem; color: #e5be67; }
+.door-sml small { color: #dce8e4; max-width: 38ch; }
+.sml-go { background: linear-gradient(135deg, #f1d38a, #e5be67); color: #071715; box-shadow: 0 10px 28px -10px rgba(229, 190, 103, .65), inset 0 1px 0 rgba(255, 255, 255, .45); }
+
+.door-bw {
   background: radial-gradient(120% 120% at 0% 0%, rgba(226, 70, 60, .28), transparent 60%), linear-gradient(160deg, #2b1f3b, #15111c 70%);
-  border-color: rgba(232, 176, 74, .45); box-shadow: 0 14px 40px -16px rgba(226, 70, 60, .55); }
+  border-color: rgba(232, 176, 74, .45); box-shadow: 0 14px 40px -16px rgba(226, 70, 60, .55);
+}
 .door-bw:hover { background: radial-gradient(120% 120% at 0% 0%, rgba(226, 70, 60, .36), transparent 60%), linear-gradient(160deg, #33254a, #1a1422 70%); border-color: rgba(232, 176, 74, .7); }
-.door-logo { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; font-weight: 700; letter-spacing: .06em;
-  font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1; color: #f3efe6; text-shadow: 0 6px 30px rgba(226, 70, 60, .3); }
+.door-logo { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; font-weight: 700; letter-spacing: .05em;
+  font-size: clamp(1.45rem, 6.2vw, 2.05rem); line-height: 1.05; color: #f3efe6; text-shadow: 0 6px 26px rgba(226, 70, 60, .3); }
+.door-logo.sml-logo { font-family: var(--display); letter-spacing: .03em; }
 .door-logo em { color: #ee5f55; letter-spacing: .02em; }
-.door-bw .door-name { font-size: 1.25rem; color: #e8b04a; }
-.door-bw small { color: #cfc6dc; max-width: 42ch; }
-.door-go { margin-top: 8px; align-self: stretch; text-align: center; font-weight: 700; font-size: 1.05rem; color: #241500; border-radius: 14px; padding: 11px 16px;
+.door-logo.sml-logo em { color: #e5be67; }
+.door-bw .door-name { font-size: 1.08rem; color: #e8b04a; }
+.door-bw small { color: #cfc6dc; max-width: 38ch; }
+.door-go { margin-top: auto; padding-top: 9px; align-self: stretch; text-align: center; font-weight: 700; font-size: 1rem; color: #241500; border-radius: 12px; padding: 9px 14px;
   background: linear-gradient(135deg, var(--gold), var(--gold-2)); box-shadow: 0 10px 30px -10px rgba(255, 170, 30, .7), inset 0 1px 0 rgba(255, 255, 255, .5); }
+.door-sml .door-go, .door-bw .door-go { margin-top: auto; }
+.door-sml small, .door-bw small { margin-bottom: 6px; }
 #start .install-hint { text-align: center; align-self: center; }
-/* ab Tablet-/Querbreite: die zwei kleinen Türen nebeneinander */
+
+/* ab 560 px (Tablet, Desktop & Handy quer): 2×2-Raster – zwei große Haupttüren oben, zwei kompakte Türen darunter */
 @media (min-width: 560px) {
-  .doors { grid-template-columns: 1fr 1fr; }
-  .door-bw { grid-column: 1 / -1; }
+  .doors { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .door-sml, .door-bw { min-height: 196px; }
 }
-/* Telefon quer (wenig Höhe): Besserwisser links, die zwei kleinen Türen rechts übereinander */
+/* Telefon quer (wenig Höhe, z. B. 852×393): alle 4 Türen kompakt im 2×2-Raster ohne Scrollen */
 @media (max-height: 520px) and (orientation: landscape) {
+  #start { padding-top: calc(var(--safe-t) + 6px); padding-bottom: calc(var(--safe-b) + 6px); }
   .start-inner { width: min(820px, 100%); }
-  .start-title { font-size: 1.35rem; margin-bottom: 8px; }
-  .doors { grid-template-columns: 1.25fr 1fr; grid-template-rows: 1fr 1fr; }
-  .door-bw { grid-column: 1; grid-row: 1 / span 2; justify-content: center; padding: 14px 18px; }
-  .door-logo { font-size: 2rem; }
-  .door { min-height: 64px; }
+  .start-title { font-size: 1.25rem; margin-bottom: 6px; }
+  .doors { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .door-sml, .door-bw { min-height: 0; padding: 11px 14px 10px; gap: 2px; }
+  .door-logo { font-size: 1.45rem; }
+  .door-sml .door-name, .door-bw .door-name { font-size: .98rem; }
+  .door-sml small, .door-bw small { margin-bottom: 4px; }
+  .door-go { padding: 7px 12px; font-size: .95rem; }
+  .door-ep, .door-rw { min-height: 58px; padding: 8px 12px; }
+  .door-icon { width: 40px; height: 40px; }
 }
-/* kurze Telefone hochkant (iPhone SE, iPhone mit Safari-Leisten): etwas kompakter */
+/* kurze Telefone hochkant (iPhone SE 375×667, iPhone mit Safari-Leisten 390×664): alle 4 Türen ohne Scrollen */
 @media (max-height: 700px) and (orientation: portrait) {
-  .start-title { font-size: 1.5rem; margin-bottom: 10px; }
-  .door-bw { padding: 14px 16px 12px; }
-  .door-go { margin-top: 6px; padding: 10px 14px; }
-  .door { min-height: 66px; }
+  #start { padding-top: calc(var(--safe-t) + 8px); padding-bottom: calc(var(--safe-b) + 8px); }
+  .start-title { font-size: 1.35rem; margin-bottom: 8px; }
+  .doors { gap: 8px; }
+  .door-sml, .door-bw { padding: 11px 14px 10px; gap: 2px; }
+  .door-logo { font-size: 1.4rem; }
+  .door-sml .door-name, .door-bw .door-name { font-size: .98rem; }
+  .door-sml small, .door-bw small { margin-bottom: 4px; }
+  .door-go { padding: 8px 12px; font-size: .95rem; }
+  .door-ep, .door-rw { min-height: 58px; padding: 8px 12px; }
+  .door-icon { width: 40px; height: 40px; }
 }
 
 /* ---------- Panels ---------- */

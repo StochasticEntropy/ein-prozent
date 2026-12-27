@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071715">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="SCHLUSS MIT LUSTIG – die große Abend-Quizshow: 100 Teilnehmer, von 90 % bis zur 1-%-Frage, bis 100.000 € Jackpot. Mit Vera Brandt und Holger Kranz. Studio, Solo und Weiterreichen.">
+<title>Schluss mit lustig</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/explain.css">
+<link rel="stylesheet" href="css/show.css">
+</head>
+<body>
+<div class="salon-bg" aria-hidden="true"></div>
+
+<!-- ========== Titel ========== -->
+<section class="screen" id="title" hidden>
+  <div class="t-wrap">
+    <div class="t-topbar">
+      <a class="back-link" href="../" data-keep>‹ Alle Spiele</a>
+      <button type="button" class="ton" data-ton aria-label="Ton"></button>
+    </div>
+    <header class="t-hero">
+      <div class="t-portraits" aria-hidden="true">
+        <figure class="t-port"><img src="media/vera-neutral.webp" alt="" width="320" height="320" decoding="async"><figcaption>Vera Brandt</figcaption></figure>
+        <figure class="t-port"><img src="media/holger-neutral.webp" alt="" width="320" height="320" decoding="async"><figcaption>Holger Kranz</figcaption></figure>
+      </div>
+      <h1 class="logo big">SCHLUSS <span>MIT LUSTIG</span></h1>
+      <p class="claim">100 Teilnehmer · 90&nbsp;% bis 1&nbsp;% · bis 100.000&nbsp;€ Jackpot</p>
+      <p class="t-stats" id="solo-stats-line" hidden></p>
+    </header>
+
+    <div class="t-grid">
+      <div class="t-modes">
+        <button type="button" class="go mode-btn" id="btn-solo">
+          <span>Solo spielen</span>
+          <small>Gegen Holger &amp; 98 Studiogäste · offline</small>
+        </button>
+        <button type="button" class="alt brass mode-btn" id="btn-studio">
+          <span>Studio öffnen</span>
+          <small>Tablet als Bühne, 1–8 Handys als Pulte</small>
+        </button>
+        <button type="button" class="alt mode-btn" id="btn-pass">
+          <span>Weiterreichen</span>
+          <small>2–6 Personen an einem Gerät · offline</small>
+        </button>
+        <form id="join-form" class="join">
+          <input id="join-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Code der Bühne">
+          <button type="submit" class="alt">Mitspielen</button>
+        </form>
+        <p class="t-note" id="t-note" role="status" hidden></p>
+      </div>
+
+      <div class="t-cfg-panel" id="title-settings" aria-label="Show-Einstellungen"></div>
+    </div>
+
+    <footer class="t-foot">
+      <small>KI-gestützte Grafik &amp; Stimmen (Google Nano Banana · Flow · Gemini TTS)</small>
+    </footer>
+  </div>
+</section>
+
+<!-- ========== Weiterreichen-Setup (2–6 Personen an einem Gerät) ========== -->
+<section class="screen" id="pass-setup" hidden>
+  <div class="setup-wrap">
+    <div class="setup-card">
+      <span class="kicker">Offline an einem Gerät</span>
+      <h2>Weiterreichen</h2>
+      <p class="muted">2 bis 6 Personen gegen Holger &amp; das Studio. Zwischen jedem Zug schützt ein verdeckter Vorhang die Eingabe.</p>
+      <div id="pass-names" class="pass-names"></div>
+      <div class="setup-row">
+        <button type="button" class="alt" id="btn-pass-add">+ Person hinzufügen</button>
+        <button type="button" class="go" id="btn-pass-start">Show starten</button>
+      </div>
+      <div id="pass-settings" class="setup-cfg"></div>
+      <button type="button" class="link-btn" id="btn-pass-back">‹ Zurück zum Titel</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Handy-Pult im Studio (pad.js) ========== -->
+<section class="screen" id="pad" hidden>
+  <header class="pd-head">
+    <button type="button" class="quit pd-weg" aria-label="Pult verlassen">×</button>
+    <div class="pd-ich">
+      <b class="pd-name"></b>
+      <span class="pd-punkte"></span>
+      <span class="pd-kp" hidden></span>
+    </div>
+    <span class="pd-lauf"></span>
+    <button type="button" class="alt pd-regie" hidden>Regie</button>
+    <div class="pd-uhr aus" aria-hidden="true"><span></span></div>
+  </header>
+  <p class="pd-netz" role="status" hidden></p>
+  <main class="pd-main"></main>
+  <div class="pd-sheet rueck" hidden></div>
+</section>
+
+<!-- ========== Die Show: Solo, Weiterreichen & Studio-Bühne ========== -->
+<section class="screen" id="show" hidden>
+  <header class="bar">
+    <button type="button" class="quit" id="btn-quit" aria-label="Sendung abbrechen">×</button>
+    <span id="lauf"></span>
+    <span id="raumcode" class="raumcode" hidden></span>
+    <button type="button" id="pause" class="alt pause" hidden>Pause</button>
+    <div id="chips" class="chips"></div>
+    <button type="button" class="ton" data-ton aria-label="Ton"></button>
+  </header>
+
+  <div class="rail">
+    <div id="ladder" class="ladder" hidden></div>
+    <div id="studio-meter" class="studio-meter-slot" hidden></div>
+  </div>
+
+  <div class="set">
+    <div id="duo" class="duo"></div>
+    <div id="timer" class="timer" hidden><span></span></div>
+    <main class="desk">
+      <div id="card" class="card"></div>
+      <div id="answer" class="answer"></div>
+      <div id="reveal" class="reveal" hidden></div>
+    </main>
+    <div id="stufe-card" class="stufe-card" hidden></div>
+    <div id="blatt" class="blatt" hidden></div>
+    <div id="frage-ab" class="rueck" hidden></div>
+  </div>
+
+  <!-- Studio: Chip-Leiste der Bühne (studio.js hängt #chips hierher) -->
+  <footer id="leiste" class="leiste" hidden><span id="drin" class="drin"></span></footer>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- Fragenbank (nur gelesen); explain-data.js (1,3 MB) wird erst nach dem Start nachgeladen (K8) -->
+<script src="../js/calib.js"></script>
+<script src="../js/difficulty.js"></script>
+<script src="../js/questions.js"></script>
+<script src="../js/bank.js"></script>
+<script src="../js/explain.js"></script>
+<script src="js/pool.js"></script>
+<script src="js/lines.js"></script>
+<script src="js/voice-dur.js"></script>
+<script src="js/core.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/duo.js"></script>
+<script src="js/ui.js"></script>
+<script type="module" src="js/studio.js"></script>
+<script type="module" src="js/pad.js"></script>
+<script type="module" src="js/show.js"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}));</script>
+</body>
+</html>
