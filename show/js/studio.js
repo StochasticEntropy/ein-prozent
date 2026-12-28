@@ -200,6 +200,7 @@ function buehneAn() {
   $('#leiste').append($('#chips'));
   $('#raumcode').hidden = false;
   $('#pause').hidden = true;
+  if (B().updateAudioUnlock) B().updateAudioUnlock();
   wachHalten(true);
 }
 
@@ -214,6 +215,7 @@ function buehneAus() {
   $('#frage-ab').hidden = true;
   B().Stage.trennen();
   B().wachHalten(false);
+  if (B().updateAudioUnlock) B().updateAudioUnlock();
 }
 
 function kreuz() {
@@ -423,7 +425,10 @@ function eingabe(from, msg) {
     }
     case 'weiter':
       if (hier && ['loesung', 'tafel', 'ausstieg-ergebnis', 'rettung'].includes(st.phase)) {
-        if (!msg.phase || msg.phase === st.phase) s.input(id, { t: 'weiter' });
+        if (!msg.phase || msg.phase === st.phase) {
+          if (msg.alle && istRegie) s.input(null, { t: 'weiter' });
+          else s.input(id, { t: 'weiter' });
+        }
       }
       return;
     case 'explain':
@@ -544,6 +549,8 @@ const view = {
     return Promise.resolve(B().Stage.tafel(q, ctl, st, opts)).finally(() => {
       mo.disconnect();
       senden({ tf: null });
+      for (const m of mein.values()) m.explain = false;
+      for (const p of verbunden()) meinSenden(p.id);
     });
   },
 };

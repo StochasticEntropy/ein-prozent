@@ -33,7 +33,8 @@ function betreten() {
   window.SMLShow.screen('pad');
   document.body.dataset.mode = 'pult';
   document.body.dataset.phase = 'pult';
-  // Pulte bleiben stets stumm (SML26)
+  // Pulte bleiben stets stumm (SML26) – auch kein Vorlesen
+  if (window.SMLSpeech && typeof window.SMLSpeech.setPadMode === 'function') window.SMLSpeech.setPadMode(true);
   sfxAlt = { ...FX.SFX };
   for (const k of Object.keys(FX.SFX)) FX.SFX[k] = () => {};
   $('#pad .pd-weg').onclick = verlassenFragen;
@@ -52,6 +53,7 @@ function verlassen() {
   st = null;
   raum = {};
   if (sfxAlt) Object.assign(FX.SFX, sfxAlt);
+  if (window.SMLSpeech && typeof window.SMLSpeech.setPadMode === 'function') window.SMLSpeech.setPadMode(false);
   an = false;
   $('#pad .pd-sheet').hidden = true;
   netz('');
@@ -226,11 +228,11 @@ const WIEDER = [700, 1300];
 const post = new Map();
 let postTimer = null, wahlNr = Date.now();
 
-function sende(m, { da, gilt, warten = false }) {
+function sende(m, { da, gilt, warten = false, postKey = m.t }) {
   if (!C) return;
   const e = { m: { ...m, s: st ? st.sendung : null, nr: st ? st.nr : null }, da, gilt, n: 0, t: performance.now() };
-  post.set(m.t, e);
-  if (!warten) C.send(e.m, { key: m.t });
+  post.set(postKey, e);
+  if (!warten) C.send(e.m, { key: postKey });
   if (!postTimer) postTimer = setTimeout(nachsenden, 200);
 }
 
@@ -444,6 +446,7 @@ function stufeAnsicht() {
     el('div', { class: 'sc-nr', text: st.isFinal ? 'Letzte Frage' : `Frage ${st.nr} von ${st.total}` }),
     el('div', { class: 'sc-tier', text: `${st.tier}\u00A0%` }),
     el('div', { class: 'sc-cat', text: (qNet && qNet.cat) || '' }),
+    qNet && qNet.type === 'text' && st.T > 0 ? el('div', { class: 'sc-bonus', text: '+5\u00A0s Tastatur' }) : null,
     st.jokerUnlockedHere ? el('div', { class: 'sc-joker', text: `★ Neuer Joker frei (${eur(st.jokerSpec.cost)})` }) : null));
 }
 
@@ -475,7 +478,12 @@ function frageAnsicht() {
     const card = el('div', { class: 'card' });
     const box = el('div', { class: 'answer' });
     const res = el('div', { class: 'pd-res-platz' });
-    card.innerHTML = UI.card(q, { label: `Frage ${st.nr}/${st.total}`, tier: st.tier, isFinal: st.isFinal });
+    card.innerHTML = UI.card(q, {
+      label: `Frage ${st.nr}/${st.total}`,
+      tier: st.tier,
+      isFinal: st.isFinal,
+      extraBonus: q.type === 'text' && st.T > 0 ? '+5\u00A0s Tastatur' : '',
+    });
     main().replaceChildren(el('div', { class: 'pd-desk' }, card, box, res));
     F = { key: `${st.sendung}:${st.nr}`, q, stufe: 0, h: null, box, res, angefasst: false };
   }
@@ -649,7 +657,8 @@ function ergebnis() {
       el('div', { class: 'rv-studio', text: `Studio: noch ${st.studio.alive}/100 · Jackpot ${eur(st.studio.jackpot)}` })),
     el('div', { class: 'rv-btns' },
       el('button', { type: 'button', class: 'alt hae', text: 'Ausführlich', onclick: explainTippen }),
-      el('button', { type: 'button', class: 'go next', text: 'Weiter', onclick: weiterTippen }))));
+      el('button', { type: 'button', class: 'go next', text: 'Weiter', onclick: weiterTippen }),
+      istRegie() ? el('button', { type: 'button', class: 'alt brass next-all', text: 'Nächste Frage (alle)', onclick: weiterAlleTippen }) : null)));
 
   FX.vibrate(mine && (mine.right || mine.joker) ? 25 : [60, 40, 60]);
   plog.push({ t: jetzt(), ev: 'ergebnis', nr: st.nr, s: st.sendung });
@@ -673,9 +682,21 @@ function weiterTippen() {
   knoepfeAuf();
 }
 
+function weiterAlleTippen() {
+  if (!istRegie() || !st) return;
+  const s = st.sendung, nr = st.nr, ph = st.phase;
+  sende({ t: 'weiter', alle: true, phase: ph }, {
+    postKey: 'weiter-alle',
+    da: () => !hierNoch(s, nr, ph),
+    gilt: () => istRegie() && hierNoch(s, nr, ph),
+  });
+  knoepfeAuf();
+}
+
 function knoepfeAuf() {
   const p = ich();
   if (!p) return;
+  const btns = main().querySelector('.rv-btns');
   const w = main().querySelector('.next');
   const h = main().querySelector('.hae');
   const lesen = ['loesung', 'tafel', 'ausstieg-ergebnis', 'rettung'].includes(st.phase);
@@ -693,6 +714,22 @@ function knoepfeAuf() {
     h.disabled = schon;
     h.textContent = schon ? 'Ausführlich ✓' : 'Ausführlich';
   }
+  if (btns) {
+    let allBtn = btns.querySelector('.next-all');
+    if (istRegie() && lesen) {
+      if (!allBtn) {
+        allBtn = el('button', { type: 'button', class: 'alt brass next-all', text: 'Nächste Frage (alle)', onclick: weiterAlleTippen });
+        btns.append(allBtn);
+      }
+      const eAll = post.get('weiter-alle');
+      const unterwegs = !!eAll && eAll.gilt();
+      allBtn.hidden = false;
+      allBtn.disabled = unterwegs;
+      allBtn.textContent = unterwegs ? 'Schaltet weiter …' : 'Nächste Frage (alle)';
+    } else if (allBtn) {
+      allBtn.remove();
+    }
+  }
 }
 
 function tafelAnsicht() {
@@ -701,7 +738,9 @@ function tafelAnsicht() {
     el('h2', { text: 'Lösungsweg' }),
     el('div', { class: 'pd-schritt' }, t ? [t.who ? el('b', { text: t.who }) : null, el('p', { text: t.text })] : el('p', { text: 'Vera erklärt an der Tafel …' })),
     t && t.n ? el('p', { class: 'pd-klein', text: t.fertig ? 'Fertig' : `Schritt ${t.i} von ${Math.max(1, t.n - 1)}` }) : null,
-    el('div', { class: 'rv-btns' }, el('button', { type: 'button', class: 'go next', text: 'Weiter', onclick: weiterTippen }))));
+    el('div', { class: 'rv-btns' },
+      el('button', { type: 'button', class: 'go next', text: 'Weiter', onclick: weiterTippen }),
+      istRegie() ? el('button', { type: 'button', class: 'alt brass next-all', text: 'Nächste Frage (alle)', onclick: weiterAlleTippen }) : null)));
 }
 
 function ausstiegAnsicht() {
@@ -745,7 +784,9 @@ function ausstiegErgebnisAnsicht() {
     el('h2', { text: list.length ? 'Geld gesichert!' : 'Alle bleiben drin!' }),
     el('p', { text: list.length ? list.map(x => `${x.name} (${eur(x.amount)})`).join(' · ') : 'Niemand am Tisch ist ausgestiegen.' }),
     el('p', { class: 'pd-klein', text: `Noch ${st.studio.alive}/100 im Studio · Jackpot ${eur(st.studio.jackpot)}` }),
-    el('div', { class: 'rv-btns' }, el('button', { type: 'button', class: 'go next', text: 'Weiter', onclick: weiterTippen }))));
+    el('div', { class: 'rv-btns' },
+      el('button', { type: 'button', class: 'go next', text: 'Weiter', onclick: weiterTippen }),
+      istRegie() ? el('button', { type: 'button', class: 'alt brass next-all', text: 'Nächste Frage (alle)', onclick: weiterAlleTippen }) : null)));
 }
 
 function totalausfallAnsicht() {
@@ -773,7 +814,9 @@ function rettungAnsicht() {
     el('span', { class: 'kicker', text: '0 Überlebende im Studio!' }),
     el('h2', { text: `Halber Jackpot: ${eur(f.potAtStake || st.studio.finalJackpot || 0)}` }),
     el('p', { text: 'Die letzte ausgeschiedene Gruppe spielt sofort das 1-%-Finale.' }),
-    el('div', { class: 'rv-btns' }, el('button', { type: 'button', class: 'go next', text: 'Weiter', onclick: weiterTippen }))));
+    el('div', { class: 'rv-btns' },
+      el('button', { type: 'button', class: 'go next', text: 'Weiter', onclick: weiterTippen }),
+      istRegie() ? el('button', { type: 'button', class: 'alt brass next-all', text: 'Nächste Frage (alle)', onclick: weiterAlleTippen }) : null)));
 }
 
 function finaleWahlAnsicht() {

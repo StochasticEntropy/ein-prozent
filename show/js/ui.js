@@ -11,10 +11,11 @@
   const eur = n => SML.eur(n);
 
   // ---------- Fragekarte ----------
-  function card(q, { label = '', tier = null, isFinal = false } = {}) {
+  function card(q, { label = '', tier = null, isFinal = false, extraBonus = '' } = {}) {
     const t = tier != null ? tier : q.tier;
     const badge = t != null ? `<span class="tier-pill${isFinal ? ' final' : ''}">${isFinal ? '1\u00A0% Finale' : `${t}\u00A0%`}</span>` : '';
-    return `<div class="qmeta">${badge}<span class="chip">${esc(q.cat || 'Rätsel')}</span>${label ? `<span class="qnum">${esc(label)}</span>` : ''}</div>
+    const bonus = extraBonus ? `<span class="bonus-pill">${esc(extraBonus)}</span>` : '';
+    return `<div class="qmeta">${badge}<span class="chip">${esc(q.cat || 'Rätsel')}</span>${bonus}${label ? `<span class="qnum">${esc(label)}</span>` : ''}</div>
       <div class="qtext">${q.q}</div>${q.svg ? `<div class="qsvg">${q.svg}</div>` : ''}`;
   }
 
@@ -324,6 +325,7 @@
       c.laenge === 'kurz' ? 'Kurz (10)' : 'Lang (19)',
       c.joker === 0 ? '0 Joker' : `${c.joker} Joker (${eur(SML.jokerSpec(c).cost)})`,
       c.bedenkzeit === 0 ? 'Ohne Uhr' : `${c.bedenkzeit}\u00A0s`,
+      c.weiter === 'auto' ? 'Übergang automatisch' : 'Erst nach Klick',
     ];
     if (studio && c.schlusspfiff && c.bedenkzeit > 0) parts.push('Schlusspfiff');
     parts.push(c.ausstieg ? 'Ausstieg 30\u00A0%' : 'Kein Ausstieg');
@@ -332,7 +334,7 @@
     return parts.join(' · ');
   }
 
-  // Erzeugt DOM-Panel für alle 7 Einstellungen.
+  // Erzeugt DOM-Panel für alle Show-Einstellungen.
   // opts: { studio: boolean, readOnly: boolean, openMore: boolean, onChange(newCfg, changedKey), onToggleMore(open) }
   function renderSettings(container, rawCfg, opts = {}) {
     if (!container) return;
@@ -357,7 +359,9 @@
 
     const zeitHint = c.bedenkzeit === 0
       ? 'Kein Zeitdruck – auch im 1-%-Finale'
-      : `Im 1-%-Finale automatisch ${c.bedenkzeit + 30}\u00A0s`;
+      : `Im 1-%-Finale automatisch ${c.bedenkzeit + 30}\u00A0s · +5\u00A0s bei Wort-Tastatur`;
+
+    const vorlesenOff = !c.ton;
 
     container.innerHTML = `<div class="cfg-box${readOnly ? ' ro' : ''}">
       <div class="cfg-primary">
@@ -368,6 +372,10 @@
         <div class="cfg-row">
           <div class="cfg-lbl"><b>Bedenkzeit</b><small>${zeitHint}</small></div>
           ${seg('bedenkzeit', [[30, '30 s'], [45, '45 s'], [60, '60 s'], [90, '90 s'], [0, 'Ohne Uhr']], c.bedenkzeit)}
+        </div>
+        <div class="cfg-row">
+          <div class="cfg-lbl"><b>Übergang</b><small>${c.weiter === 'auto' ? 'Geht nach dem Vorlesen automatisch weiter' : 'Nächste Frage erst nach Klick'}</small></div>
+          ${seg('weiter', [['klick', 'Erst nach Klick'], ['auto', 'Automatisch']], c.weiter)}
         </div>
       </div>
       <details class="more-settings"${openMore ? ' open' : ''}>
@@ -393,6 +401,10 @@
             <div class="cfg-lbl"><b>Moderation</b><small>${c.moderation === 'kompakt' ? 'Nur Auftakt, Joker, Rausflug, Ausstieg, Finale' : 'Alle Kommentare von Vera & Holger'}</small></div>
             ${seg('moderation', [['voll', 'Voll'], ['kompakt', 'Kompakt']], c.moderation)}
           </div>
+          <div class="cfg-row${vorlesenOff ? ' dim-row' : ''}">
+            <div class="cfg-lbl"><b>Vorlesen</b><small>${vorlesenOff ? 'Bei „Ton aus“ deaktiviert' : 'Liest Kurz-Erklärung & Lösungsweg vor'}</small></div>
+            ${seg('vorlesen', [[true, 'An'], [false, 'Aus']], vorlesenOff ? false : c.vorlesen, vorlesenOff)}
+          </div>
           <div class="cfg-row cfg-split">
             <div class="cfg-mini">
               <b>Ton</b>
@@ -417,7 +429,7 @@
           const rawVal = btn.dataset.cfgVal;
           let val = rawVal;
           if (key === 'joker' || key === 'bedenkzeit') val = Number(rawVal);
-          else if (key === 'schlusspfiff' || key === 'ausstieg' || key === 'ton' || key === 'untertitel') val = rawVal === 'true';
+          else if (key === 'schlusspfiff' || key === 'ausstieg' || key === 'ton' || key === 'untertitel' || key === 'vorlesen') val = rawVal === 'true';
           const next = { ...c, [key]: val };
           // Beim Umschalten der Länge springt der Standard-Joker sinnvoll mit (2 ↔ 1), sofern er noch auf dem alten Standard lag.
           if (key === 'laenge' && val !== c.laenge && c.joker === SML.defaultJokerFor(c.laenge)) {

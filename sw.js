@@ -6,9 +6,9 @@
 // - Cache-Name = VERSION + Inhalts-Stempel: Jede Änderung an einer gelisteten Datei ergibt einen neuen Cache, der
 //   alte wird beim Aktivieren gelöscht – offline gibt es nie alte und neue Dateien gemischt.
 // - Nur relative Pfade: Auf GitHub Pages liegt alles unter /ein-prozent/, lokal unter /.
-const VERSION = 'ein-prozent-v24';
+const VERSION = 'ein-prozent-v25';
 // <precache> – erzeugt von tools/build-sw.js, nicht von Hand ändern
-const BUILD = '3a9a5ebf9a';
+const BUILD = '4a251e25af';
 const PRECACHE = [
   'css/explain.css', 'css/fonts.css', 'css/style.css', 'fonts/bricolage-grotesque.woff2', 'fonts/caveat-500.woff2',
   'fonts/caveat-700.woff2', 'fonts/inter.woff2', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
@@ -20,7 +20,7 @@ const PRECACHE = [
   'quiz2/net/relay.js', 'quiz2/net/room.js', 'quiz2/net/vendor/peerjs-1.5.4.min.js',
   'quiz2/net/vendor/qrcode-generator-1.4.4.min.js', 'show/css/show.css', 'show/index.html', 'show/js/core.js',
   'show/js/duo.js', 'show/js/fx.js', 'show/js/lines.js', 'show/js/pad.js', 'show/js/pool.js', 'show/js/show.js',
-  'show/js/studio.js', 'show/js/ui.js', 'show/js/voice-dur.js', 'show/media/door-sml-icon.webp',
+  'show/js/speech.js', 'show/js/studio.js', 'show/js/ui.js', 'show/js/voice-dur.js', 'show/media/door-sml-icon.webp',
   'show/media/door-sml.webp', 'show/media/holger-dry.webp', 'show/media/holger-neutral.webp',
   'show/media/holger-speaking.webp', 'show/media/holger-surprised.webp', 'show/media/opener-poster.webp',
   'show/media/stage-plate.webp', 'show/media/vera-dry.webp', 'show/media/vera-neutral.webp',

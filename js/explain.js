@@ -4,11 +4,16 @@
 //
 //   await Explain.show({ q, cast, ok, skippable, title })   →  'done' | 'skip'
 //
-// Zusatzparameter (beide optional; ohne sie bleibt alles wie oben):
-//   auto – Selbstlauf: { step: Millisekunden je Schritt (Zahl, Liste oder Funktion (i, schritt)), end: Millisekunden für
-//          den Abschluss mit Lösung und Merksatz }. Jeder Schritt – auch ein getippter – stellt die Uhr neu.
-//   ctl  – leeres Objekt; show() hängt die Steuerung von außen hinein: ctl.step() (ein Schritt weiter),
-//          ctl.end() (zum Abschluss springen), ctl.close(how) (schließen, Ergebnis how oder 'done').
+// Zusatzparameter (alle optional; ohne sie bleibt alles 100 % unverändert):
+//   auto         – Selbstlauf: { step: Millisekunden je Schritt (Zahl, Liste oder Funktion (i, schritt)), end: Millisekunden
+//                  für den Abschluss mit Lösung und Merksatz }. Jeder Schritt – auch ein getippter – stellt die Uhr neu.
+//   ctl          – leeres Objekt; show() hängt die Steuerung von außen hinein: ctl.step() (ein Schritt weiter),
+//                  ctl.end() (zum Abschluss springen), ctl.close(how) (schließen, Ergebnis how oder 'done').
+//   showQuestion – zeigt direkt unter .ex-head dauerhaft den Frage-Block (.ex-qbox mit Stufe, Kategorie, Fragetext, Optionen & ggf. Bild).
+//   tier, isFinal – optionale Stufen-Angabe für .ex-qtier in .ex-qbox.
+//   onSpeak      – optionaler Hook (stepInfo) → Promise | { promise, cancel } | null fürs Vorlesen jedes Schritts.
+//   onClose      – optionaler Hook (reason) beim Schließen der Erklär-Bühne.
+//   canSpeak     – aktiviert den Vorlesen-/Stopp-Knopf (.ex-speak) in .ex-head (nur wenn onSpeak übergeben wurde).
 //
 // Darstellungen (spec.style):
 //   tafel    – „Wir fragen den Professor“: Kreide-Anschrift wächst Schritt für Schritt, der Professor erklärt
@@ -17,7 +22,8 @@
 //   rechnung – Rechenweg auf Karopapier, Zeile für Zeile, Ergebnis eingerahmt
 // Ein Schritt: { text, who: 'a'|'b'|'prof', board: 'kurze Anschrift (HTML: b,i,u,s,mark,br,sub,sup)', svg: '<svg…>', big: 'großes Wort' }
 // spec.merk: Merksatz am Ende (optional).
-// Bringt kein Schritt eine eigene Skizze mit, steht das Bild der Frage (q.svg) als erste Zeile auf Tafel, Zettel bzw. Papier.
+// Bringt kein Schritt eine eigene Skizze mit, steht das Bild der Frage (q.svg) als erste Zeile auf Tafel, Zettel bzw. Papier
+// (außer showQuestion zeigt das Bild bereits in .ex-qbox).
 (function () {
   const root = typeof window !== 'undefined' ? window : globalThis;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -68,7 +74,10 @@
     });
   }
 
-  function show({ q, cast = {}, ok = null, skippable = true, title = '', spec: given, onStep, auto, ctl } = {}) {
+  function show({
+    q, cast = {}, ok = null, skippable = true, title = '', spec: given, onStep, auto, ctl,
+    showQuestion = false, tier = null, isFinal = false, onSpeak = null, onClose = null, canSpeak = false,
+  } = {}) {
     const spec = given || (root.QUIZ_EXPLAIN && root.QUIZ_EXPLAIN[q.id]) || fallback(q);
     const style = HOOKS[spec.style] ? spec.style : 'tafel';
     return new Promise(resolve => {
@@ -77,9 +86,33 @@
       el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', title ? `Erklärung – ${title}` : 'Erklärung');
       const opener = document.activeElement;
       const hook = spec.hook || HOOKS[style][Math.floor(Math.random() * HOOKS[style].length)];
+
+      const hasQSvg = !!(showQuestion && q && q.svg && style !== 'lupe');
+      const startCollapsed = hasQSvg && typeof root.innerHeight === 'number' && root.innerHeight <= 520;
+      const tierVal = tier != null ? tier : (q && q.tier);
+      const tierLabel = isFinal ? '1\u00A0% Finale' : (tierVal != null ? `${tierVal}\u00A0%` : '');
+      const optsHtml = showQuestion && q && q.type === 'choice' && Array.isArray(q.opts)
+        ? `<div class="ex-qopts">${q.opts.map((o, idx) =>
+          `<span class="ex-qopt${idx === q.a ? ' right' : ''}"><b>${'ABCD'[idx] || (idx + 1)}</b> ${esc(o)}</span>`).join('')}</div>`
+        : '';
+      const qboxHtml = showQuestion && q ? `<div class="ex-qbox${startCollapsed ? ' svg-collapsed' : ''}">
+          <div class="ex-qhead">
+            ${tierLabel ? `<span class="ex-qtier${isFinal ? ' final' : ''}">${tierLabel}</span>` : ''}
+            ${q.cat ? `<span class="ex-qcat">${esc(q.cat)}</span>` : ''}
+            ${hasQSvg ? `<button type="button" class="ex-qtoggle" aria-expanded="${!startCollapsed}">${startCollapsed ? 'Bild zeigen' : 'Bild ausblenden'}</button>` : ''}
+          </div>
+          <div class="ex-qtext">${q.q || ''}</div>
+          ${optsHtml}
+          ${hasQSvg ? `<div class="ex-qsvg"${startCollapsed ? ' hidden' : ''}>${q.svg}</div>` : ''}
+        </div>` : '';
+      const speakBtnHtml = onSpeak
+        ? `<button type="button" class="ex-speak" aria-pressed="false" aria-label="Schritt vorlesen"${canSpeak ? '' : ' disabled'}>Vorlesen</button>`
+        : '';
+
       el.innerHTML = `<div class="ex-panel">
-        <div class="ex-head"><span class="ex-tag">${style === 'tafel' ? '🎓' : style === 'duo' ? '💬' : style === 'lupe' ? '🔍' : '✏️'} ${esc(hook)}</span>${title ? `<span class="ex-title">${esc(title)}</span>` : ''}
+        <div class="ex-head"><span class="ex-tag">${style === 'tafel' ? '🎓' : style === 'duo' ? '💬' : style === 'lupe' ? '🔍' : '✏️'} ${esc(hook)}</span>${title ? `<span class="ex-title">${esc(title)}</span>` : ''}${speakBtnHtml}
           ${ok == null ? '' : `<span class="ex-res ${ok ? 'ok' : 'bad'}">${ok ? '✓ richtig' : '✗ daneben'}</span>`}</div>
+        ${qboxHtml}
         <div class="ex-stage">
           ${style === 'lupe' ? `<div class="ex-lens"><div class="ex-lens-img">${q.svg || ''}</div></div>` : ''}
           <div class="ex-board"></div>
@@ -93,23 +126,103 @@
       requestAnimationFrame(() => el.classList.add('show'));
       const board = el.querySelector('.ex-board'), text = el.querySelector('.ex-text'), who = el.querySelector('.ex-who');
       const f1 = el.querySelector('.ex-face'), f2 = el.querySelector('.ex-face2'), dots = el.querySelector('.ex-dots'), next = el.querySelector('.ex-next');
+      const speakBtn = el.querySelector('.ex-speak');
       const steps = spec.steps || [];
       dots.innerHTML = steps.map(() => '<i></i>').join('') + '<i></i>';
       // Fragebild als erste Zeile: Hat die Frage ein Bild, zeigt kein Schritt eine eigene Skizze und ist es nicht die Lupe
-      // (die zeigt es ohnehin), fehlte das Bild sonst der ganzen Erklärung. Dunkler Grund wie in der Lupe – die Fragegrafiken
-      // sind mit heller Linie für dunklen Grund gezeichnet, Zettel und Karopapier sind hell.
-      if (q.svg && style !== 'lupe' && !steps.some(s => s && s.svg)) {
+      // (und nicht schon in .ex-qbox sichtbar), fehlte das Bild sonst der ganzen Erklärung.
+      if (!hasQSvg && q.svg && style !== 'lupe' && !steps.some(s => s && s.svg)) {
         const line = document.createElement('div'); line.className = 'ex-line ex-qbild';
         line.innerHTML = `<div class="ex-svg"><div style="width:min(100%,356px);padding:8px;border-radius:14px;background:#1b1440;box-shadow:0 6px 18px rgba(0,0,0,.3)">${q.svg}</div></div>`;
         board.appendChild(line);
       }
+
       let i = -1, done = false, timer = null;
-      // Selbstlauf: Wartezeit des gerade gezeigten Schritts, danach geht es von selbst weiter.
-      const arm = () => {
+      let currentSpeak = null, currentPayload = null, speakTok = 0;
+
+      const updateSpeakBtn = speaking => {
+        if (!speakBtn) return;
+        speakBtn.classList.toggle('speaking', !!speaking);
+        speakBtn.setAttribute('aria-pressed', String(!!speaking));
+        speakBtn.textContent = speaking ? 'Stopp' : 'Vorlesen';
+        speakBtn.setAttribute('aria-label', speaking ? 'Vorlesen stoppen' : 'Schritt vorlesen');
+      };
+
+      const stopSpeak = reason => {
+        speakTok++;
+        const cur = currentSpeak;
+        currentSpeak = null;
+        if (cur && typeof cur.cancel === 'function') {
+          try { cur.cancel(reason); } catch { /* egal */ }
+        }
+        updateSpeakBtn(false);
+      };
+
+      const triggerSpeak = (payload, manual = false) => {
+        stopSpeak('next');
+        if (!onSpeak || !payload) return null;
+        const myTok = ++speakTok;
+        let res = null;
+        try { res = onSpeak({ ...payload, manual }); } catch { res = null; }
+        let prom = null, cancelFn = null;
+        if (res && typeof res.then === 'function') {
+          prom = res;
+        } else if (res && res.promise && typeof res.promise.then === 'function') {
+          prom = res.promise;
+          cancelFn = typeof res.cancel === 'function' ? res.cancel : null;
+        }
+        if (!prom) return null;
+        currentSpeak = { promise: prom, cancel: cancelFn };
+        updateSpeakBtn(true);
+        const clear = () => {
+          if (myTok === speakTok) {
+            currentSpeak = null;
+            updateSpeakBtn(false);
+          }
+        };
+        prom.then(clear, clear);
+        return prom;
+      };
+
+      if (speakBtn) {
+        speakBtn.onclick = e => {
+          e.stopPropagation();
+          if (currentSpeak) stopSpeak('user');
+          else triggerSpeak(currentPayload, true);
+        };
+      }
+
+      // Selbstlauf: Wartezeit des gerade gezeigten Schritts (oder Ende der Sprachausgabe), danach geht es von selbst weiter.
+      const arm = spProm => {
         if (!auto || done) return;
         const st = auto.step, ms = i < steps.length ? (typeof st === 'function' ? st(i, steps[i]) : Array.isArray(st) ? st[i] : st) : auto.end;
-        clearTimeout(timer); timer = setTimeout(step, Math.max(0, Number(ms) || 0));
+        const baseMs = Math.max(0, Number(ms) || 0);
+        clearTimeout(timer);
+        if (spProm && typeof spProm.then === 'function') {
+          const myStep = i;
+          const afterBeat = i === steps.length ? 1200 : 600;
+          let fired = false;
+          const advance = () => {
+            if (fired || done || i !== myStep) return;
+            fired = true;
+            clearTimeout(timer);
+            step();
+          };
+          timer = setTimeout(advance, Math.max(baseMs + 8000, 20000));
+          spProm.then(() => {
+            if (fired || done || i !== myStep) return;
+            clearTimeout(timer);
+            timer = setTimeout(advance, afterBeat);
+          }, () => {
+            if (fired || done || i !== myStep) return;
+            clearTimeout(timer);
+            timer = setTimeout(advance, Math.min(baseMs, 1500));
+          });
+        } else {
+          timer = setTimeout(step, baseMs);
+        }
       };
+
       // Tafel so scrollen, dass die neueste Zeile ganz zu sehen ist und oben keine Zeile halb abgeschnitten wird.
       // Der Browser deckelt scrollTop bei scrollHeight − clientHeight; liegt der Zeilenanfang tiefer, gibt unten
       // zusätzlicher Leerraum den nötigen Platz – sonst bliebe die Zeile darüber halb stehen.
@@ -155,8 +268,27 @@
         const over = last.offsetHeight - inner;
         if (over > 0) svgs.forEach(v => { v.style.maxHeight = `${Math.max(80, v.getBoundingClientRect().height - over - 2)}px`; });
       };
+
+      const qbox = el.querySelector('.ex-qbox');
+      const qtoggle = el.querySelector('.ex-qtoggle');
+      const qsvgEl = el.querySelector('.ex-qsvg');
+      if (qtoggle && qsvgEl && qbox) {
+        qtoggle.onclick = e => {
+          e.stopPropagation();
+          const nowHidden = !qsvgEl.hidden;
+          qsvgEl.hidden = nowHidden;
+          qbox.classList.toggle('svg-collapsed', nowHidden);
+          qtoggle.setAttribute('aria-expanded', String(!nowHidden));
+          qtoggle.textContent = nowHidden ? 'Bild zeigen' : 'Bild ausblenden';
+          fit();
+        };
+      }
+
       const finish = how => {
-        if (done) return; done = true; clearTimeout(timer); removeEventListener('keydown', key); removeEventListener('resize', refit);
+        if (done) return; done = true; clearTimeout(timer);
+        stopSpeak(how);
+        if (onClose) try { onClose(how); } catch { /* egal */ }
+        removeEventListener('keydown', key); removeEventListener('resize', refit);
         el.classList.remove('show'); el.inert = true; inerted.forEach(c => { c.inert = false; });
         if (!document.querySelector('.ex-wrap.show')) document.body.classList.remove('explaining');
         // Fokus zurück zum Auslöser – nur auf Knöpfe/Links, die noch zu sehen sind (kein Texteingabefeld: das holte auf dem Handy die Tastatur hoch)
@@ -169,6 +301,7 @@
       const step = () => {
         i++; if (i > 0 && onStep) try { onStep(i); } catch { /* egal */ }
         dots.querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k <= i));
+        let spProm = null;
         if (i < steps.length) {
           const s = steps[i], speaker = s.who || (style === 'duo' ? (i % 2 ? 'b' : 'a') : style === 'tafel' ? 'prof' : 'a');
           const fc = face(cast, speaker, i === steps.length - 1 ? 'happy' : 'think');
@@ -192,15 +325,41 @@
             img.dataset.cur = String(i); el.querySelector('.ex-lens').classList.toggle('zoom', i % 2 === 1 && !s.svg);
           }
           next.textContent = 'Weiter ▶';
+          currentPayload = {
+            index: i,
+            who: speaker,
+            text: s.text || '',
+            board: s.board || '',
+            big: s.big || '',
+            merk: '',
+            solution: '',
+            isFinal: false,
+          };
+          if (onSpeak) spProm = triggerSpeak(currentPayload, false);
         } else if (i === steps.length) {
           // Abschluss: Lösung + Merksatz
+          const solText = solution(q);
           const line = document.createElement('div'); line.className = 'ex-line ex-final';
-          line.innerHTML = `<div class="ex-stamp">Lösung: <b>${esc(solution(q))}</b></div>${spec.merk ? `<div class="ex-merk">💡 ${esc(spec.merk)}</div>` : ''}`;
+          line.innerHTML = `<div class="ex-stamp">Lösung: <b>${esc(solText)}</b></div>${spec.merk ? `<div class="ex-merk">💡 ${esc(spec.merk)}</div>` : ''}`;
           board.appendChild(line); fit();
           next.textContent = 'Fertig ✓';
           el.querySelector('.ex-skip').hidden = true;
-        } else finish('done');
-        arm();
+          currentPayload = {
+            index: i,
+            who: 'a',
+            text: '',
+            board: '',
+            big: '',
+            merk: spec.merk || '',
+            solution: solText,
+            isFinal: true,
+          };
+          if (onSpeak) spProm = triggerSpeak(currentPayload, false);
+        } else {
+          finish('done');
+          return;
+        }
+        arm(spProm);
       };
       if (ctl) Object.assign(ctl, { step: () => { if (!done) step(); }, end: () => { if (!done && i < steps.length) { i = steps.length - 1; step(); } }, close: how => finish(how || 'done') });
       // Tastatur: Enter/Leertaste/Pfeil rechts = weiter (liegt der Fokus auf einem Knopf der Bühne, löst der Knopf selbst aus),
@@ -210,7 +369,7 @@
         if (done) return;
         if (e.key === 'Escape') { e.preventDefault(); if (skippable && i < steps.length) finish('skip'); else if (i < steps.length) { i = steps.length - 1; step(); } else finish('done'); return; }
         if (e.key === 'Tab') {
-          const f = [...el.querySelectorAll('button')].filter(b => !b.hidden && b.offsetParent !== null);
+          const f = [...el.querySelectorAll('button')].filter(b => !b.hidden && !b.disabled && b.offsetParent !== null);
           if (!f.length) return; e.preventDefault(); // selbst weiterreichen: Safari springt mit Tab sonst nicht auf Knöpfe
           const at = f.indexOf(document.activeElement);
           f[at < 0 ? (e.shiftKey ? f.length - 1 : 0) : (at + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();

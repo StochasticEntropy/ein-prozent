@@ -20,6 +20,7 @@
     stake: 1000,
     safeShare: 10000,
     finalBonusTime: 30,
+    textKeyboardBonus: 5,
     cashoutAfterTier: 30,
     studioMin: 1,
     studioMax: 8,
@@ -34,8 +35,8 @@
     akzent: 0.5,
     werBis: 3.2,
     loesung: 1.5,
-    auftaktLang: 8.5,
-    auftaktKurz: 7.5,
+    auftaktLang: 9.0,
+    auftaktKurz: 9.0,
     auftaktFolge: 3.5,
     tafel: { schrittMin: 3.5, zeichenProS: 16, schluss: 4.0, max: 45 },
   };
@@ -56,12 +57,13 @@
     holgerFinalSafeLow: 0.15,
   };
 
-  // Zugelassene Werte für alle 7 Einstellungen
+  // Zugelassene Werte für alle Einstellungen
   const VALID_LAENGE = ['lang', 'kurz'];
   const VALID_JOKER = [0, 1, 2, 3];
   const VALID_BEDENKZEIT = [30, 45, 60, 90, 0];
   const VALID_ERKLAER = ['patzer', 'immer', 'tipp'];
   const VALID_MODERATION = ['voll', 'kompakt'];
+  const VALID_WEITER = ['klick', 'auto'];
 
   const defaultJokerFor = laenge => (laenge === 'kurz' ? 1 : 2);
 
@@ -73,6 +75,8 @@
     ausstieg: true,
     erklaer: 'patzer',
     moderation: 'voll',
+    weiter: 'klick',
+    vorlesen: true,
     ton: true,
     untertitel: true,
   });
@@ -273,9 +277,11 @@
     const ausstieg = typeof src.ausstieg === 'boolean' ? src.ausstieg : CONFIG_DEFAULTS.ausstieg;
     const erklaer = VALID_ERKLAER.includes(src.erklaer) ? src.erklaer : CONFIG_DEFAULTS.erklaer;
     const moderation = VALID_MODERATION.includes(src.moderation) ? src.moderation : CONFIG_DEFAULTS.moderation;
+    const weiter = VALID_WEITER.includes(src.weiter) ? src.weiter : CONFIG_DEFAULTS.weiter;
+    const vorlesen = typeof src.vorlesen === 'boolean' ? src.vorlesen : CONFIG_DEFAULTS.vorlesen;
     const ton = typeof src.ton === 'boolean' ? src.ton : CONFIG_DEFAULTS.ton;
     const untertitel = typeof src.untertitel === 'boolean' ? src.untertitel : CONFIG_DEFAULTS.untertitel;
-    return { laenge, joker, bedenkzeit, schlusspfiff, ausstieg, erklaer, moderation, ton, untertitel };
+    return { laenge, joker, bedenkzeit, schlusspfiff, ausstieg, erklaer, moderation, weiter, vorlesen, ton, untertitel };
   }
 
   function loadConfig(st = store) {
@@ -337,11 +343,11 @@
     return spec.unlockIndices.includes(tierIdx);
   }
 
-  // Bedenkzeit: 30 | 45 | 60 | 90 | 0 (Ohne Uhr); im 1-%-Finale automatisch +30 s (außer Ohne Uhr).
-  function thinkTime(cfg, isFinal = false) {
+  // Bedenkzeit: 30 | 45 | 60 | 90 | 0 (Ohne Uhr); im 1-%-Finale +30 s und bei Buchstaben-Tastatur ('text') +5 s (außer Ohne Uhr).
+  function thinkTime(cfg, isFinal = false, qType = null) {
     const c = normalizeConfig(cfg);
     if (c.bedenkzeit === 0) return 0;
-    return c.bedenkzeit + (isFinal ? RULES.finalBonusTime : 0);
+    return c.bedenkzeit + (isFinal ? RULES.finalBonusTime : 0) + (qType === 'text' ? RULES.textKeyboardBonus : 0);
   }
 
   // Schlusspfiff (nur Gruppe ab 2 Handys, bei Ohne Uhr deaktiviert):
@@ -1244,7 +1250,10 @@
       } = pickOpts;
 
       // 1. Kandidaten aus Gruppen / IDs sammeln, bereits in dieser Show gespielte ausschließen (0 Duplikate/Show!)
-      const cands = [];
+      // Weiches max-Fallback: falls max < Infinity alle ansonsten passenden Kandidaten herausfiltert,
+      // wählen wir die kürzesten passenden Kandidaten statt null (keine Gruppe wird je stumm ausgesperrt).
+      const withinMax = [];
+      const allMatching = [];
       const seenCand = new Set();
       for (const r of [].concat(refs || [])) {
         const list = GROUPS[r] || (BY_LINE_ID.has(r) ? [BY_LINE_ID.get(r)] : []);
@@ -1253,30 +1262,42 @@
           if (sc.mode && mode && sc.mode !== mode) continue;
           if (sc.jokerCost != null && jokerCost != null && sc.jokerCost !== jokerCost) continue;
           if (sc.laenge && laenge && sc.laenge !== laenge) continue;
-          if (dur(sc) > max + 1e-6) continue;
           if (ok && !ok(sc)) continue;
           seenCand.add(sc.id);
-          cands.push(sc);
+          allMatching.push(sc);
+          if (dur(sc) <= max + 1e-6) withinMax.push(sc);
         }
       }
-      if (!cands.length) return null;
+      if (!allMatching.length) return null;
 
-      // 2. Sperrfrist `ruhe` anwenden (Szene darf in den letzten ruhe - 1 Shows nicht gelaufen sein)
-      let pool = cands;
-      if (ruhe > 0 && mem.showNr > 0) {
-        const cooled = cands.filter(sc => !(mem.showSeq[sc.id] > 0 && mem.showSeq[sc.id] > mem.showNr - ruhe));
-        if (cooled.length) pool = cooled;
-        else if (strictRuhe) return null;
-      }
+      // 2. Sperrfrist `ruhe` + 3. Anti-Folgewiederholung
+      const applyRules = list => {
+        if (!list.length) return [];
+        let p = list;
+        if (ruhe > 0 && mem.showNr > 0) {
+          const cooled = p.filter(sc => !(mem.showSeq[sc.id] > 0 && mem.showSeq[sc.id] > mem.showNr - ruhe));
+          if (cooled.length) p = cooled;
+          else if (strictRuhe) return [];
+        }
+        if (noRepeatLast) {
+          const nonLast = p.filter(sc => mem.lastByGroup[sc.group] !== sc.id);
+          if (nonLast.length) p = nonLast;
+          else if (p.length === 1 && NO_CONSECUTIVE_GROUPS.has(p[0].group) && (GROUPS[p[0].group] || []).length > 1) {
+            return [];
+          }
+        }
+        return p;
+      };
 
-      // 3. Anti-Folgewiederholung: nie derselbe Spruch einer Gruppe zweimal hintereinander
-      if (noRepeatLast) {
-        const nonLast = pool.filter(sc => mem.lastByGroup[sc.group] !== sc.id);
-        if (nonLast.length) pool = nonLast;
-        else if (pool.length === 1 && NO_CONSECUTIVE_GROUPS.has(pool[0].group) && (GROUPS[pool[0].group] || []).length > 1) {
-          return null;
+      let pool = applyRules(withinMax);
+      if (!pool.length && max < Infinity && allMatching.length > withinMax.length) {
+        const fallback = applyRules(allMatching);
+        if (fallback.length) {
+          const minDur = Math.min(...fallback.map(sc => dur(sc)));
+          pool = fallback.filter(sc => dur(sc) <= minDur + 0.35);
         }
       }
+      if (!pool.length) return null;
 
       // 4. Persistente LRU-Auswahl: am längsten nicht gehörte Varianten zuerst
       const ageOf = sc => mem.heard[sc.id] || 0;
@@ -1309,7 +1330,7 @@
     BANK, BY_ID,
     TIERS_LANG, TIERS_KURZ, CATS,
     RULES, TAKT, SIM,
-    CONFIG_DEFAULTS, VALID_LAENGE, VALID_JOKER, VALID_BEDENKZEIT, VALID_ERKLAER, VALID_MODERATION,
+    CONFIG_DEFAULTS, VALID_LAENGE, VALID_JOKER, VALID_BEDENKZEIT, VALID_ERKLAER, VALID_MODERATION, VALID_WEITER,
     LINE_GROUPS, KOMPAKT_GROUPS, NO_CONSECUTIVE_GROUPS,
     defaultJokerFor, normalizeConfig, loadConfig, saveConfig, tiersFor,
     jokerSpec, jokerAvailable, jokerNewlyUnlocked,

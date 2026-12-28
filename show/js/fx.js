@@ -1,14 +1,14 @@
-// Effekte, Ton-Schalter, Lazy-Opener-Video, Konfetti, Zählwerk und Ereignisprotokoll (window.__smlLog)
-// für „Schluss mit lustig“ (show/).
-// Mit ?stumm=1 (oder sessionStorage sml:stumm=1) entsteht weder ein AudioContext noch ein Audio-Element.
+// Effekte, gemeinsamer WebAudio-Kontext (Bus-Architektur wie welten/src/audio.js), Ton-Schalter,
+// Lazy-Opener-Video, Konfetti, Zählwerk und Ereignisprotokoll (window.__smlLog) für „Schluss mit lustig“ (show/).
+// Mit ?stumm=1 (oder sessionStorage sml:stumm=1) bzw. Ton aus entsteht niemals ein AudioContext oder Audio-Element.
 (function (root) {
   'use strict';
 
-  // Konfiguration für nachladbare Medien: media/opener.mp4/.webm werden nur online, ohne ?stumm=1
-  // und ohne prefers-reduced-motion lazy geladen; sonst sofort Standbild media/opener-poster.webp.
-  if (!root.SML_MEDIA) root.SML_MEDIA = { openerVideo: true };
+  // Konfiguration für nachladbare Medien: das neue Gala-Poster media/opener-poster.webp erscheint direkt
+  // (openerVideo bleibt false, solange kein passendes Gala-Opener-Video vorliegt).
+  if (!root.SML_MEDIA) root.SML_MEDIA = { openerVideo: false };
 
-  const Q = new URLSearchParams(location.search);
+  const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
   let STUMM = Q.has('stumm');
   try {
     if (STUMM) sessionStorage.setItem('sml:stumm', '1');
@@ -23,6 +23,9 @@
 
   // Ton-Schalter: liest sml-config.ton; existiert noch kein eigener Stand, gilt opq:settings.sound.
   const tonHandlers = new Set();
+  const audioStateHandlers = new Set();
+  let lastReportedState = null;
+
   function wanted() {
     try {
       const raw = localStorage.getItem('sml-config');
@@ -36,7 +39,17 @@
     return true;
   }
 
+  // ---------- Ein einziger gemeinsamer WebAudio-Kontext (master -> sfxBus + voiceBus -> analyser) ----------
+  const SFX_NORMAL = 0.85;
+  const SFX_DUCKED = 0.2;
   let ac = null;
+  let masterGain = null;
+  let sfxBusGain = null;
+  let voiceBusGain = null;
+  let voiceAnalyser = null;
+  let voiceAnalyserBuf = null;
+  let sfxDucked = false;
+
   const ton = {
     get on() { return !STUMM && wanted(); },
     get wanted() { return wanted(); },
@@ -47,16 +60,169 @@
         cfg.ton = val;
         root.SML.saveConfig(cfg);
       }
-      if (!this.on && ac) try { ac.suspend(); } catch { /* egal */ }
+      applyTonState(this.on);
       for (const fn of tonHandlers) fn(this.on);
     },
-    syncFromConfig(on) {
-      if (!this.on && ac) try { ac.suspend(); } catch { /* egal */ }
+    syncFromConfig() {
+      applyTonState(this.on);
       for (const fn of tonHandlers) fn(this.on);
     },
     onChange(fn) { tonHandlers.add(fn); },
   };
   const muted = () => !ton.on;
+
+  function audioState() {
+    if (STUMM || muted()) return 'muted';
+    if (!ac) return 'locked';
+    return ac.state === 'running' ? 'running' : 'suspended';
+  }
+
+  function notifyAudioState() {
+    const st = audioState();
+    if (st === lastReportedState) return;
+    lastReportedState = st;
+    for (const fn of audioStateHandlers) {
+      try { fn(st); } catch { /* egal */ }
+    }
+  }
+
+  function onAudioState(fn) {
+    if (typeof fn !== 'function') return () => {};
+    audioStateHandlers.add(fn);
+    try { fn(audioState()); } catch { /* egal */ }
+    return () => audioStateHandlers.delete(fn);
+  }
+
+  // iOS meldet nach einem Anruf oder App-Wechsel 'interrupted' statt 'suspended' – beides wecken.
+  function wecken(c = ac) {
+    if (!c || c.state === 'running' || c.state === 'closed') return;
+    try {
+      const p = c.resume();
+      if (p && typeof p.then === 'function') p.then(notifyAudioState, notifyAudioState);
+    } catch { /* egal */ }
+  }
+
+  function applyTonState(on) {
+    if (!on) {
+      if (masterGain) masterGain.gain.value = 0;
+      if (ac && ac.state !== 'closed') {
+        try { const p = ac.suspend(); if (p && p.catch) p.catch(() => {}); } catch { /* egal */ }
+      }
+    } else {
+      if (masterGain) masterGain.gain.value = 1.0;
+      if (ac) wecken(ac);
+    }
+    notifyAudioState();
+  }
+
+  function ensureContext() {
+    if (STUMM || muted()) return null;
+    if (!ac) {
+      const AC = root.AudioContext || root.webkitAudioContext;
+      if (!AC) return null;
+      try {
+        ac = new AC();
+        masterGain = ac.createGain();
+        masterGain.gain.value = 1.0;
+        masterGain.connect(ac.destination);
+
+        sfxBusGain = ac.createGain();
+        sfxBusGain.gain.value = sfxDucked ? SFX_DUCKED : SFX_NORMAL;
+        sfxBusGain.connect(masterGain);
+
+        voiceBusGain = ac.createGain();
+        voiceBusGain.gain.value = 1.0;
+        voiceBusGain.connect(masterGain);
+
+        voiceAnalyser = ac.createAnalyser();
+        voiceAnalyser.fftSize = 256;
+        voiceAnalyserBuf = new Uint8Array(voiceAnalyser.fftSize);
+        voiceBusGain.connect(voiceAnalyser);
+
+        ac.addEventListener('statechange', notifyAudioState);
+      } catch {
+        ac = masterGain = sfxBusGain = voiceBusGain = voiceAnalyser = voiceAnalyserBuf = null;
+        return null;
+      }
+    }
+    return ac;
+  }
+
+  function getAudioContext() {
+    if (STUMM || muted()) return null;
+    const c = ensureContext();
+    if (!c) return null;
+    if (c.state !== 'running' && c.state !== 'closed') wecken(c);
+    notifyAudioState();
+    return c;
+  }
+
+  function unlock() {
+    if (STUMM || muted()) {
+      notifyAudioState();
+      return null;
+    }
+    const c = ensureContext();
+    if (!c) {
+      notifyAudioState();
+      return null;
+    }
+    if (masterGain) masterGain.gain.value = 1.0;
+    if (c.state !== 'running' && c.state !== 'closed') wecken(c);
+    // Stiller 1-Sample-Impuls entsperrt WebKit/iOS Safari zuverlässig innerhalb der Nutzer-Geste
+    try {
+      if (c.state !== 'closed') {
+        const b = c.createBuffer(1, 1, c.sampleRate || 22050);
+        const s = c.createBufferSource();
+        s.buffer = b;
+        s.connect(masterGain);
+        s.start(0);
+      }
+    } catch { /* egal */ }
+    notifyAudioState();
+    return c;
+  }
+
+  function voiceBus() {
+    const c = getAudioContext();
+    return c ? voiceBusGain : null;
+  }
+
+  function duckSfx(on) {
+    sfxDucked = !!on;
+    if (!ac || !sfxBusGain || ac.state === 'closed') return;
+    const target = sfxDucked ? SFX_DUCKED : SFX_NORMAL;
+    try {
+      sfxBusGain.gain.setTargetAtTime(target, ac.currentTime, 0.12);
+    } catch {
+      sfxBusGain.gain.value = target;
+    }
+  }
+
+  // Pegel der Stimme (0..1) für natürliche Mundbewegung
+  function voiceLevel() {
+    if (!voiceAnalyser || !voiceAnalyserBuf || !ac || ac.state !== 'running') return 0;
+    voiceAnalyser.getByteTimeDomainData(voiceAnalyserBuf);
+    let m = 0;
+    for (let i = 0; i < voiceAnalyserBuf.length; i++) {
+      const d = Math.abs(voiceAnalyserBuf[i] - 128);
+      if (d > m) m = d;
+    }
+    return Math.min(1, m / 50);
+  }
+
+  // Seite verdeckt (App-Wechsel, Anruf, Tab): anhalten; bei Rückkehr wecken (inkl. iOS 'interrupted')
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (!ac) return;
+      if (document.visibilityState === 'hidden') {
+        try { const p = ac.suspend(); if (p && p.catch) p.catch(() => {}); } catch { /* egal */ }
+      } else if (!muted()) {
+        wecken(ac);
+      }
+      notifyAudioState();
+    });
+  }
 
   // Adresse innerhalb des Spiels: ?stumm=1, ?tempo und ?seed wandern mit.
   function url(pathname, params = {}) {
@@ -79,20 +245,10 @@
     return e;
   };
 
-  // ---------- Synthetischer Salon-Klang (nur wenn !muted()) ----------
-  const wecken = c => {
-    try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch { /* egal */ }
-  };
-  function ctx() {
-    if (muted()) return null;
-    if (!ac) {
-      try { ac = new (root.AudioContext || root.webkitAudioContext)(); } catch { return null; }
-    }
-    if (ac.state !== 'running' && ac.state !== 'closed') wecken(ac);
-    return ac;
-  }
+  // ---------- Synthetischer Salon-Klang über sfxBus (nur wenn !muted()) ----------
   function tone(freq, t0, dur, { type = 'sine', gain = 0.12, slide = 0 } = {}) {
-    const a = ctx(); if (!a) return;
+    const a = getAudioContext();
+    if (!a || !sfxBusGain) return;
     const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0;
     o.type = type;
     o.frequency.setValueAtTime(freq, t);
@@ -100,23 +256,25 @@
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(a.destination);
+    o.connect(g).connect(sfxBusGain);
     o.start(t);
     o.stop(t + dur + 0.05);
   }
+
   function noise(t0, dur, gain = 0.09, hp = 1200) {
-    const a = ctx(); if (!a) return;
+    const a = getAudioContext();
+    if (!a || !sfxBusGain) return;
     const b = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate);
     const d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
     const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
     f.type = 'highpass'; f.frequency.value = hp; g.gain.value = gain;
-    s.buffer = b; s.connect(f).connect(g).connect(a.destination);
+    s.buffer = b; s.connect(f).connect(g).connect(sfxBusGain);
     s.start(a.currentTime + t0);
   }
 
   const SFX = {
-    unlock() { ctx(); },
+    unlock() { unlock(); },
     tick() { tone(1280, 0, 0.035, { type: 'triangle', gain: 0.035 }); },
     lock() { tone(440, 0, 0.08, { type: 'triangle', gain: 0.11 }); tone(660, 0.06, 0.12, { type: 'triangle', gain: 0.09 }); },
     joker() { [392, 523, 659].forEach((f, i) => tone(f, i * 0.055, 0.32, { type: 'triangle', gain: 0.1 })); },
@@ -231,7 +389,8 @@
   }
 
   root.SMLFX = {
-    STUMM, TEMPO, ton, muted, url, log, wait, wecken, SFX, vibrate, confetti, flash,
-    reducedMotion, mountOpenerMedia,
+    STUMM, TEMPO, ton, muted, url, log, wait, wecken,
+    unlock, getAudioContext, voiceBus, voiceLevel, duckSfx, audioState, onAudioState,
+    SFX, vibrate, confetti, flash, reducedMotion, mountOpenerMedia,
   };
-})(window);
+})(typeof window !== 'undefined' ? window : globalThis);

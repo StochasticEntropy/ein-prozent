@@ -23,14 +23,31 @@
       <a class="back-link" href="../" data-keep>‹ Alle Spiele</a>
       <button type="button" class="ton" data-ton aria-label="Ton"></button>
     </div>
-    <header class="t-hero">
-      <div class="t-portraits" aria-hidden="true">
-        <figure class="t-port"><img src="media/vera-neutral.webp" alt="" width="320" height="320" decoding="async"><figcaption>Vera Brandt</figcaption></figure>
-        <figure class="t-port"><img src="media/holger-neutral.webp" alt="" width="320" height="320" decoding="async"><figcaption>Holger Kranz</figcaption></figure>
+    <header class="t-hero gala-hero">
+      <div class="t-stage" aria-hidden="true">
+        <div class="t-stage-glow"></div>
+        <div class="t-portraits">
+          <figure class="t-port" data-who="v">
+            <span class="t-beam"></span>
+            <div class="t-frame">
+              <img src="media/vera-neutral.webp" alt="" width="360" height="450" decoding="async" fetchpriority="low">
+            </div>
+            <figcaption>Vera Brandt</figcaption>
+          </figure>
+          <figure class="t-port" data-who="h">
+            <span class="t-beam"></span>
+            <div class="t-frame">
+              <img src="media/holger-neutral.webp" alt="" width="360" height="450" decoding="async" fetchpriority="low">
+            </div>
+            <figcaption>Holger Kranz</figcaption>
+          </figure>
+        </div>
       </div>
-      <h1 class="logo big">SCHLUSS <span>MIT LUSTIG</span></h1>
-      <p class="claim">100 Teilnehmer · 90&nbsp;% bis 1&nbsp;% · bis 100.000&nbsp;€ Jackpot</p>
-      <p class="t-stats" id="solo-stats-line" hidden></p>
+      <div class="t-marquee">
+        <h1 class="logo big">SCHLUSS <span>MIT LUSTIG</span></h1>
+        <p class="claim">100 Teilnehmer · 90&nbsp;% bis 1&nbsp;% · bis 100.000&nbsp;€ Jackpot</p>
+        <p class="t-stats" id="solo-stats-line" hidden></p>
+      </div>
     </header>
 
     <div class="t-grid">
@@ -58,7 +75,7 @@
     </div>
 
     <footer class="t-foot">
-      <small>KI-gestützte Grafik &amp; Stimmen (Google Nano Banana · Flow · Gemini TTS)</small>
+      <small>KI-gestützte Grafik &amp; Stimmen (Google Nano Banana · Gemini TTS)</small>
     </footer>
   </div>
 </section>
@@ -107,6 +124,7 @@
     <span id="raumcode" class="raumcode" hidden></span>
     <button type="button" id="pause" class="alt pause" hidden>Pause</button>
     <div id="chips" class="chips"></div>
+    <button type="button" id="audio-unlock" class="audio-unlock" hidden>🔊 Ton freigeben</button>
     <button type="button" class="ton" data-ton aria-label="Ton"></button>
   </header>
 
@@ -138,13 +156,14 @@
 <script src="../js/calib.js"></script>
 <script src="../js/difficulty.js"></script>
 <script src="../js/questions.js"></script>
-<script src="../js/bank.js"></script>
+<script src="../js/bank.js" fetchpriority="high"></script>
 <script src="../js/explain.js"></script>
-<script src="js/pool.js"></script>
+<script src="js/pool.js" fetchpriority="high"></script>
 <script src="js/lines.js"></script>
 <script src="js/voice-dur.js"></script>
 <script src="js/core.js"></script>
 <script src="js/fx.js"></script>
+<script src="js/speech.js"></script>
 <script src="js/duo.js"></script>
 <script src="js/ui.js"></script>
 <script type="module" src="js/studio.js"></script>

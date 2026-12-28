@@ -102,6 +102,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     totalChoice: null,
     weiter: new Set(),
     explainReq: false,
+    tafelShown: false,
     vor: false,
     pause: false,
     fern: false,
@@ -185,7 +186,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
         lastElimCount: S.lastElimCount,
       },
       q: !q ? null : (ph === 'stufe' || ph === 'pass-curtain')
-        ? { cat: q.cat, tier: q.tier }
+        ? { cat: q.cat, tier: q.tier, type: q.type }
         : { id: q.id, type: q.type, cat: q.cat, tier: q.tier, q: q.q, svg: q.svg || '', opts: q.opts || null },
       T: S.T,
       uhr: S.uhr && {
@@ -251,7 +252,8 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
           isFinal,
           tableResults: sum.tableResults || [],
           studioStats: sum.studioStats || null,
-          autoExplain: !!sum.autoExplain,
+          autoExplain: !!sum.autoExplain && !S.tafelShown,
+          tafelShown: !!S.tafelShown,
           finalStats: isFinal ? {
             isRescue: sum.isRescue,
             potAtStake: sum.potAtStake,
@@ -412,6 +414,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
   function abbruch() {
     if (dead) return;
     dead = true;
+    if (window.SMLSpeech) window.SMLSpeech.cancel('abbruch');
     Duo.cut();
     if (S.tafelCtl && S.tafelCtl.close) S.tafelCtl.close('skip');
     poke();
@@ -419,9 +422,9 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
 
   // ---------- Dramaturgie-Plan (Kategorien, Holger-Tipps & Routine-Reaktionen balanciert – SML25) ----------
   function makePlan(nTiers) {
-    const maxKat = nTiers > 12 ? 4 : 2;
-    const maxTipp = nTiers > 12 ? 3 : 2;
-    const maxReact = nTiers > 12 ? (isSolo ? 10 : 8) : 6;
+    const maxKat = nTiers > 12 ? 5 : 3;
+    const maxTipp = nTiers > 12 ? 4 : 2;
+    const maxReact = nTiers > 12 ? (isSolo ? 15 : 14) : 8;
     const indices = Array.from({ length: Math.max(0, nTiers - 2) }, (_, i) => i + 1); // ohne Frage 1 und ohne Finale
     const kat = [];
     for (const i of SML.shuffle(indices, rng2)) {
@@ -439,9 +442,13 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
 
   function ansageFuer(idx, q, isFinal) {
     if (isFinal) return null; // Finale hat eigene Ansage
-    const o = { max: SML.TAKT.ansageMax, ruhe: 3, strictRuhe: true };
+    // Real-Dauern von jokerFrei/kat-Zeit/kat-Logik/stufeMitte liegen bis 5,29 s – Uhr startet weiterhin nach <= 3,0 s.
+    const o = { max: 6.0, ruhe: 3, strictRuhe: true };
     if (SML.jokerNewlyUnlocked(effectiveCfg, idx)) return pickLine('jokerFrei', o);
-    if (q.tier === 50) return pickLine('stufeMitte', o);
+    // Wenn 50 % bereits ein Joker-Freischaltpunkt ist (z. B. Lang/2 Joker, Kurz/1 Joker),
+    // weicht stufeMitte auf 45 % (Frage 10/19) bzw. 40 % (Frage 6/10) aus, damit stufeMitte nie verdeckt wird!
+    const mitteTier = spec.unlockTiers.includes(50) ? (effectiveCfg.laenge === 'kurz' ? 40 : 45) : 50;
+    if (q.tier === mitteTier) return pickLine('stufeMitte', o);
     if ((effectiveCfg.laenge === 'lang' && q.tier === 15) || (effectiveCfg.laenge === 'kurz' && q.tier === 20)) {
       return pickLine('stufeSchwer', o);
     }
@@ -458,6 +465,8 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     const nHum = humRes.length;
     const nRight = humRes.filter(r => r.right).length;
     const nJoker = humRes.filter(r => r.joker).length;
+    // Holger-Kommentare strikt faktentreu: holgerRichtig nur wenn Holger richtig war, holgerFalsch nur wenn falsch!
+    const hGrp = hRes && !hRes.joker ? (hRes.right ? 'holgerRichtig' : 'holgerFalsch') : null;
 
     if (isFinal) {
       const humWon = humRes.some(r => r.choice === 'play' && r.right);
@@ -466,30 +475,41 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
       if (humWon) { Duo.mood('v', 'surprised'); Duo.mood('h', 'surprised'); return pickLine('finaleGewonnen', oKey); }
       if (humLostPlay) { Duo.mood('v', 'dry'); return pickLine('finaleVerloren', oKey); }
       if (humSafe) { Duo.mood('v', 'dry'); return pickLine('finaleTeilen', oKey); }
-      return pickLine(nRight > 0 ? ['soloRichtigSchwer', 'quoteSchwerGeknackt'] : ['soloFalschSchwer', 'alleFalsch'], oRoutine);
+      return pickLine(
+        nRight > 0
+          ? ['soloRichtigSchwer', 'quoteSchwerGeknackt', hGrp].filter(Boolean)
+          : ['soloFalschSchwer', !(hRes && hRes.right) ? 'alleFalsch' : null, hGrp].filter(Boolean),
+        oRoutine,
+      );
     }
 
     const holgerOut = !!(hRes && hRes.eliminated);
     const humanOut = humRes.some(r => r.eliminated);
     if (holgerOut) { Duo.mood('v', 'dry'); Duo.mood('h', 'surprised'); return pickLine('holgerRaus', oKey); }
     if (humanOut) { Duo.mood('v', 'dry'); Duo.mood('h', 'dry'); return pickLine('spielerRaus', oKey); }
-    if (nJoker > 0) { Duo.mood('v', 'dry'); return pickLine('jokerGezogen', oKey); }
+    if (nJoker > 0 || (hRes && hRes.joker)) { Duo.mood('v', 'dry'); return pickLine('jokerGezogen', oKey); }
 
     if (isSolo) {
       const me = humRes[0];
       if (!me) return null;
       const leicht = q.tier >= 60, schwer = q.tier <= 35;
+      const noneRight = !(hRes && hRes.right);
       if (!me.right) {
         Duo.mood('v', 'dry');
-        if (leicht) return pickLine(['soloFalschLeicht', 'quoteLeichtVergeigt', 'alleFalsch'], oRoutine);
-        if (schwer) return pickLine(['soloFalschSchwer', 'alleFalsch'], oRoutine);
-        return pickLine(['soloFalschLeicht', 'soloFalschSchwer', 'alleFalsch'], oRoutine);
+        if (leicht) return pickLine(['soloFalschLeicht', 'quoteLeichtVergeigt', noneRight ? 'alleFalsch' : null, hGrp].filter(Boolean), oRoutine);
+        if (schwer) return pickLine(['soloFalschSchwer', noneRight ? 'alleFalsch' : null, hGrp].filter(Boolean), oRoutine);
+        return pickLine(['soloFalschLeicht', 'soloFalschSchwer', noneRight ? 'alleFalsch' : null, hGrp].filter(Boolean), oRoutine);
       }
       if (!plan || !plan.react.includes(idx)) return null;
-      const hGrp = hRes && !hRes.right ? 'holgerFalsch' : 'holgerRichtig';
-      if (schwer) { Duo.mood('v', 'surprised'); return pickLine(['soloRichtigSchwer', 'quoteSchwerGeknackt', hGrp], oRoutine); }
-      if (leicht) return pickLine(['soloRichtigLeicht', 'alleRichtig', hGrp], oRoutine);
-      return pickLine([hGrp, 'alleRichtig'], oRoutine);
+      const allOk = !hRes || hRes.right;
+      if (schwer) {
+        Duo.mood('v', 'surprised');
+        return pickLine(['soloRichtigSchwer', 'quoteSchwerGeknackt', hGrp, allOk ? 'alleRichtig' : null].filter(Boolean), oRoutine);
+      }
+      if (leicht) {
+        return pickLine(['soloRichtigLeicht', hGrp, allOk ? 'alleRichtig' : null].filter(Boolean), oRoutine);
+      }
+      return pickLine([hGrp, allOk ? 'alleRichtig' : null, q.tier >= 50 ? 'soloRichtigLeicht' : 'soloRichtigSchwer'].filter(Boolean), oRoutine);
     }
 
     // Gruppe (Studio / Weiterreichen)
@@ -499,10 +519,13 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     if (nHum >= 3 && nRight > 0 && nRight * 2 < nHum) return pickLine('mehrheitFalsch', oRoutine);
     if (nHum >= 2 && nRight * 2 === nHum) return pickLine('tischGeteilt', oRoutine);
     if (!plan || !plan.react.includes(idx)) return null;
-    const hGrp = hRes && hRes.right ? 'holgerRichtig' : 'holgerFalsch';
-    if (q.tier <= 25 && nRight > 0) { Duo.mood('v', 'surprised'); return pickLine(['quoteSchwerGeknackt', 'alleRichtig', hGrp], oRoutine); }
-    if (nRight === nHum && nHum > 0) return pickLine(['alleRichtig', hGrp], oRoutine);
-    return pickLine([hGrp, 'alleRichtig'], oRoutine);
+    const allOk = nRight === nHum && nHum > 0 && (!hRes || hRes.right);
+    if (q.tier <= 25 && nRight > 0) {
+      Duo.mood('v', 'surprised');
+      return pickLine(['quoteSchwerGeknackt', allOk ? 'alleRichtig' : null, hGrp].filter(Boolean), oRoutine);
+    }
+    if (allOk) return pickLine(['alleRichtig', hGrp].filter(Boolean), oRoutine);
+    return pickLine([hGrp, nRight > 0 && q.tier <= 35 ? 'quoteSchwerGeknackt' : null].filter(Boolean), oRoutine);
   }
 
   // ---------- Auftakt ----------
@@ -518,8 +541,8 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     SFX.tusch();
     const t0 = now();
     if (sz) {
-      play(sz, 'auftakt');
-      await until(t0 + sec(max) - VORLAUF, () => S.vor || !Duo.talking());
+      const pl = play(sz, 'auftakt');
+      await until(t0 + sec(Math.max(max, pl.dur + 0.4)) - VORLAUF, () => S.vor || !Duo.talking());
     } else {
       await until(t0 + sec(1.6), () => S.vor);
     }
@@ -598,7 +621,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
           const myQ = q;
           setTimeout(() => {
             if (dead || S.q !== myQ || S.phase !== 'uhr' || alleDrin()) return;
-            const ps = pickLine('pfiff', { max: 3.0, ruhe: 3, strictRuhe: true });
+            const ps = pickLine('pfiff', { max: 4.5, ruhe: 3, strictRuhe: true });
             if (ps) { S.pfiffCount++; play(ps, 'pfiff'); }
           }, sec(2.5));
         }
@@ -636,7 +659,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     Object.assign(S, {
       tierIdx: idx,
       q,
-      T: SML.thinkTime(effectiveCfg, isFinal),
+      T: SML.thinkTime(effectiveCfg, isFinal, q.type),
       uhr: null,
       ans: {},
       holgerAct: { ...hDec, finalChoice: hFinalChoice },
@@ -645,6 +668,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
       passTurn: null,
       weiter: new Set(),
       explainReq: false,
+      tafelShown: false,
       vor: false,
       deltaPot: 0,
       lastElimCount: 0,
@@ -666,8 +690,8 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     await until(t0 + sec(SML.TAKT.karte));
 
     // 2. Antwortphase: Weiterreichen (einzeln mit Vorhang) ODER Solo / Studio
+    // Kein Duo.cut() bei Uhrstart oder Vorhang – Vera/Holger sprechen ihre Ansage sauber zu Ende.
     if (isPass) {
-      Duo.cut();
       const hList = humans();
       for (let pi = 0; pi < hList.length; pi++) {
         const hp = hList[pi];
@@ -693,7 +717,6 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
       if (szAnsage) {
         await until(t0 + sec(SML.TAKT.ansageMax) - VORLAUF, () => !Duo.talking() || alleDrin());
       }
-      Duo.cut();
       await runTimerLoop(q, isFinal, alleDrin, now());
     }
     Duo.cut();
@@ -743,14 +766,19 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     await until(R + sec(SML.TAKT.akzent));
 
     // 5. „Wer hat was?“
+    const werStart = now();
     set('wer');
+    let tipPl = null;
     if (!isFinal && plan.tipp.includes(idx) && hDec.action !== 'joker') {
       const tipGrp = q.type === 'choice' && hDec.val != null ? 'tip' + UI.LET[hDec.val] : 'tipOffen';
-      const szTipp = pickLine(tipGrp, { max: 2.8, ruhe: 3, strictRuhe: true });
-      if (szTipp) play(szTipp, 'tipp');
+      const szTipp = pickLine(tipGrp, { max: 4.5, ruhe: 3, strictRuhe: true });
+      if (szTipp) tipPl = play(szTipp, 'tipp');
     }
     SFX.drumroll(Math.max(0.8, (SML.TAKT.werBis - SML.TAKT.akzent - 0.8)) / FX.TEMPO);
     await until(R + sec(SML.TAKT.werBis - 0.8));
+    if (tipPl && Duo.talking()) {
+      await until(werStart + sec(tipPl.dur + 0.5), () => !Duo.talking());
+    }
     Duo.cut();
 
     // 6. Lösung + Kurz-Erklärung q.ex sofort + Studio-Zähler + Duo-Szene
@@ -773,7 +801,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     }
 
     const szReact = pickReaction(idx, q, sum, isFinal);
-    if (szReact) play(szReact, 'reaktion');
+    const reactPl = szReact ? play(szReact, 'reaktion') : null;
 
     const alleWeiter = () => {
       if (S.vor) return true;
@@ -781,44 +809,110 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
       return c.length > 0 && c.every(p => S.weiter.has(p.id));
     };
 
-    // Erklär-Bühne gemäß Einstellung cfg.erklaer ('patzer' | 'immer' | 'tipp')
+    const autoAdvance = effectiveCfg.weiter === 'auto';
     const autoEx = !!sum.autoExplain;
-    if (autoEx) {
-      // Kurz die Lösung & Kurz-Erklärung zeigen; tippt jemand sofort „Weiter“, wird übersprungen;
-      // tippt jemand „Ausführlich“, öffnet sie sofort; sonst startet sie nach dem Lese-Beat automatisch.
-      const autoWait = isStudio ? 3.2 : 2.2;
-      await until(tL + sec(autoWait), () => alleWeiter() || S.explainReq);
-      if (!alleWeiter()) {
-        await tafel(q, alleWeiter);
+
+    // Kurz-Erklärung vorlesen – erst nach Abschluss der Moderatoren-Reaktion (niemals übersprechend!)
+    let exSpeechStarted = false;
+    const startExSpeech = () => {
+      if (exSpeechStarted) return;
+      if (dead || S.phase !== 'loesung' || S.q !== q || alleWeiter() || S.explainReq) return;
+      if (!q.ex || !window.SMLSpeech || !window.SMLSpeech.isAllowed()) return;
+      exSpeechStarted = true;
+      const sp = window.SMLSpeech.speak(q.ex, { who: 'v', key: 'reveal' });
+      if (sp.started) sp.promise.then(poke);
+    };
+
+    const waitKlickLoop = async () => {
+      while (!alleWeiter()) {
+        await until(Infinity, () => alleWeiter() || S.explainReq);
+        if (S.explainReq && !alleWeiter()) {
+          S.explainReq = false;
+          if (window.SMLSpeech) window.SMLSpeech.cancel('tafel');
+          await tafel(q, alleWeiter);
+          if (!alleWeiter()) {
+            S.explainReq = false;
+            set('loesung');
+          }
+        }
       }
+    };
+
+    // Erklär-Bühne gemäß Einstellung cfg.erklaer ('patzer' | 'immer' | 'tipp') & cfg.weiter ('klick' | 'auto')
+    if (autoEx) {
+      // Warte mindestens bis !Duo.talking() (+ kurzen Atemzug ~0,6 s, insgesamt mind. 1,6 s bzw. 2,2 s im Studio),
+      // ODER sofort bei aktivem Nutzerklick (alleWeiter() || S.explainReq) – niemals mitten im Satz abbrechen!
+      const minWait = isStudio ? 2.2 : 1.6;
+      if (reactPl && Duo.talking()) {
+        await until(tL + sec(Math.max(minWait, reactPl.dur + 1.0)), () => !Duo.talking() || alleWeiter() || S.explainReq);
+      }
+      if (!alleWeiter() && !S.explainReq) {
+        const breathEnd = Math.max(tL + sec(minWait), now() + sec(0.6));
+        await until(breathEnd, () => alleWeiter() || S.explainReq);
+      }
+      if (!alleWeiter()) {
+        S.explainReq = false;
+        await tafel(q, alleWeiter);
+        if (!alleWeiter() && !autoAdvance) {
+          // Nach Schließen / „Fertig ✓“ bei weiter === 'klick': sauber auf loesung bleiben!
+          S.explainReq = false;
+          set('loesung');
+          await waitKlickLoop();
+        }
+      }
+    } else if (!autoAdvance) {
+      // weiter === 'klick' ohne Auto-Tafel: erst Moderatoren-Reaktion, dann q.ex vorlesen, KEIN Auto-Timer!
+      if (reactPl) reactPl.done.then(startExSpeech);
+      else startExSpeech();
+      await waitKlickLoop();
     } else {
-      // Kein Auto-Start (patzer + alle richtig, oder tipp): Weiter springt direkt zur nächsten Frage,
-      // „Ausführlich“ öffnet die Erklär-Bühne auf Wunsch.
-      const leseFrist = isStudio ? tL + sec(10.0) : Infinity;
-      await until(leseFrist, () => alleWeiter() || S.explainReq);
+      // weiter === 'auto' ohne Auto-Tafel: warten bis !Duo.talking() UND !SMLSpeech.speaking(), dann 3,0 s Lesepause
+      if (reactPl) reactPl.done.then(startExSpeech);
+      else startExSpeech();
+      if (reactPl && Duo.talking()) {
+        await until(tL + sec(reactPl.dur + 1.5), () => !Duo.talking() || alleWeiter() || S.explainReq);
+      }
+      if (!alleWeiter() && !S.explainReq) startExSpeech();
+      if (window.SMLSpeech && window.SMLSpeech.speaking() && !alleWeiter() && !S.explainReq) {
+        await until(Infinity, () => !window.SMLSpeech.speaking() || alleWeiter() || S.explainReq);
+      }
+      if (!alleWeiter() && !S.explainReq) {
+        await until(now() + sec(3.0), () => alleWeiter() || S.explainReq);
+      }
       if (S.explainReq && !alleWeiter()) {
+        S.explainReq = false;
+        if (window.SMLSpeech) window.SMLSpeech.cancel('tafel');
         await tafel(q, alleWeiter);
       }
     }
+    if (window.SMLSpeech) window.SMLSpeech.cancel('phase');
     Duo.cut();
     return sum;
   }
 
   async function tafel(q, alleWeiter) {
+    S.tafelShown = true;
     S.weiter.clear();
     S.vor = false;
+    if (window.SMLSpeech) window.SMLSpeech.cancel('tafel');
     set('tafel');
-    const auf = pickLine('tafelAuf', { max: 2.5, ruhe: 3, strictRuhe: true });
-    if (auf) play(auf, 'tafel');
+    const auf = pickLine('tafelAuf', { max: 5.5, ruhe: 3, strictRuhe: true });
+    const aufPl = auf ? play(auf, 'tafel') : null;
     const t0 = now(), ctl = {};
     let zu = false;
     S.tafelCtl = ctl;
-    Promise.resolve(view.tafel(q, ctl, last, { autoRun: isStudio })).then(() => { zu = true; poke(); });
+    const autoRun = effectiveCfg.weiter === 'auto';
+    Promise.resolve(view.tafel(q, ctl, last, { autoRun, waitForIntro: aufPl ? aufPl.done : null })).then(() => { zu = true; poke(); });
     try {
-      await until(isStudio ? t0 + sec(SML.TAKT.tafel.max) : Infinity, () => zu || alleWeiter());
+      const limit = autoRun
+        ? t0 + sec(window.SMLSpeech && window.SMLSpeech.isAllowed() ? 180 : SML.TAKT.tafel.max)
+        : Infinity;
+      await until(limit, () => zu || alleWeiter());
     } finally {
       S.tafelCtl = null;
       ctl.vorbei = true;
+      if (window.SMLSpeech) window.SMLSpeech.cancel('tafel-close');
+      Duo.cut();
       if (!zu && ctl.close) ctl.close('done');
     }
     log('tafelzu', { nr: S.tierIdx + 1, dauer: Math.round(now() - t0) });
@@ -878,9 +972,16 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
       set('ausstieg-ergebnis');
       if (humCashed.length) SFX.cashout();
       const szRes = pickLine(humCashed.length ? 'ausstiegGenommen' : 'ausstiegAbgelehnt', { ruhe: 3, strictRuhe: false });
-      if (szRes) play(szRes, 'ausstieg');
+      const resPl = szRes ? play(szRes, 'ausstieg') : null;
       const alleW = () => S.vor || (connectedHumans().length > 0 && connectedHumans().every(p => S.weiter.has(p.id)));
-      await until(isStudio ? now() + sec(5.5) : Infinity, alleW);
+      if (effectiveCfg.weiter === 'auto') {
+        if (resPl && Duo.talking()) {
+          await until(now() + sec(resPl.dur + 1.0), () => !Duo.talking() || alleW());
+        }
+        if (!alleW()) await until(now() + sec(2.5), alleW);
+      } else {
+        await until(Infinity, alleW);
+      }
       Duo.cut();
     }
     return co;
@@ -899,7 +1000,12 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     set('rettung');
     SFX.tusch();
     const alleW = () => S.vor || (connectedHumans().length > 0 && connectedHumans().every(p => S.weiter.has(p.id)));
-    await until(isStudio ? now() + sec(6.5) : Infinity, alleW);
+    if (effectiveCfg.weiter === 'auto') {
+      if (Duo.talking()) await until(now() + sec(6.0), () => !Duo.talking() || alleW());
+      if (!alleW()) await until(now() + sec(2.5), alleW);
+    } else {
+      await until(Infinity, alleW);
+    }
   }
 
   // ---------- 1-%-Finale: Geheime Wahl ----------
@@ -922,8 +1028,8 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     if (isRescue || humFinalists.length === 0) {
       // Keine geheime Wahl nötig (Rettungs-Finale oder kein aktiver Mensch im Finale)
       if (szAn) {
-        play(szAn, 'finale');
-        await until(now() + sec(4.5), () => !Duo.talking());
+        const pl = play(szAn, 'finale');
+        await until(now() + sec(Math.max(4.5, pl.dur + 0.5)), () => !Duo.talking());
         Duo.cut();
       }
       return;
@@ -1153,6 +1259,7 @@ const Stage = {
   st: null,
   uhrLauf: 0,
   chipEls: new Map(),
+  offRevealSpeech: null,
 
   anschliessen({ me = null, send = null, quit = null, pause = null } = {}) {
     this.me = me;
@@ -1165,6 +1272,7 @@ const Stage = {
   duo(gross) { document.body.dataset.duo = gross ? 'gross' : 'klein'; },
 
   leer() {
+    if (this.offRevealSpeech) { this.offRevealSpeech(); this.offRevealSpeech = null; }
     if (this.h) { this.h.destroy(); this.h = null; }
     $('#card').innerHTML = '';
     $('#answer').innerHTML = '';
@@ -1351,6 +1459,9 @@ const Stage = {
     this.leer();
     this.duo(false);
     const w = $('#stufe-card');
+    const bonusNote = st.q && st.q.type === 'text' && st.T > 0
+      ? '<div class="sc-bonus">+5\u00A0s Tastatur</div>'
+      : '';
     const jNote = st.jokerUnlockedHere
       ? `<div class="sc-joker">★ Neuer Joker frei (${UI.esc(eur(st.jokerSpec.cost))})</div>`
       : '';
@@ -1360,7 +1471,7 @@ const Stage = {
     w.innerHTML = `<div class="sc-nr">${st.isFinal ? 'Letzte Frage' : `Frage ${st.nr} von ${st.total}`}</div>
       <div class="sc-tier">${st.tier}\u00A0%</div>
       <div class="sc-cat">${UI.esc(st.q ? st.q.cat : '')}</div>
-      ${jNote}${finNote}`;
+      ${bonusNote}${jNote}${finNote}`;
     w.hidden = false;
     w.classList.remove('in'); void w.offsetWidth; w.classList.add('in');
   },
@@ -1411,7 +1522,12 @@ const Stage = {
       : `Frage ${st.nr}/${st.total}`;
 
     const c = $('#card');
-    c.innerHTML = UI.card(st.q, { label, tier: st.tier, isFinal: st.isFinal });
+    c.innerHTML = UI.card(st.q, {
+      label,
+      tier: st.tier,
+      isFinal: st.isFinal,
+      extraBonus: st.q && st.q.type === 'text' && st.T > 0 ? '+5\u00A0s Tastatur' : '',
+    });
     c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
 
     const box = $('#answer');
@@ -1497,44 +1613,73 @@ const Stage = {
       ? `<div class="rv-studio">Studio: ${erg.studioStats.eliminated} raus · noch <b>${st.studio.alive}/100</b> im Rennen · Jackpot <b>${UI.esc(eur(st.studio.jackpot))}</b></div>`
       : '';
 
-    const autoHint = erg.autoExplain
-      ? '<div class="rv-auto-hint">Ausführliche Erklärung startet gleich – mit „Weiter“ überspringen.</div>'
+    const autoHint = erg.autoExplain && !erg.tafelShown
+      ? '<div class="rv-auto-hint">Ausführliche Erklärung startet gleich – mit „Nächste Frage“ überspringen.</div>'
       : '';
 
-    const showBtns = !!this.me;
+    const speechSup = !!(st.ex && window.SMLSpeech && window.SMLSpeech.supported());
+    const speakBtnHtml = speechSup
+      ? '<button type="button" class="rv-speak" aria-pressed="false" aria-label="Erklärung vorlesen">Vorlesen</button>'
+      : '';
+    const nextLabel = st.isFinal ? 'Zur Auswertung' : 'Nächste Frage';
+    const sendId = this.me === 'pass' || !this.me ? null : this.me;
+
     r.innerHTML = `<div class="rv-body">
         ${verdictHtml}
         <div class="rv-sol">Lösung: <b>${UI.esc(st.sol.text)}</b></div>
-        <div class="rv-ex">${UI.esc(st.ex)}</div>
+        <div class="rv-ex-row">
+          <div class="rv-ex">${UI.esc(st.ex)}</div>
+          ${speakBtnHtml}
+        </div>
         ${studioLine}
         ${autoHint}
       </div>
-      <div class="rv-btns"${showBtns ? '' : ' hidden'}>
+      <div class="rv-btns">
         <button type="button" class="alt hae">Ausführlich</button>
-        <button type="button" class="go next">Weiter</button>
+        <button type="button" class="go next">${nextLabel}</button>
       </div>`;
+
+    if (this.offRevealSpeech) { this.offRevealSpeech(); this.offRevealSpeech = null; }
+    const speakBtn = r.querySelector('.rv-speak');
+    if (speakBtn && window.SMLSpeech) {
+      const syncSpeakBtn = (speaking, key) => {
+        const active = !!(speaking && key === 'reveal');
+        speakBtn.classList.toggle('speaking', active);
+        speakBtn.setAttribute('aria-pressed', String(active));
+        speakBtn.textContent = active ? 'Stopp' : 'Vorlesen';
+        speakBtn.setAttribute('aria-label', active ? 'Vorlesen stoppen' : 'Erklärung vorlesen');
+      };
+      this.offRevealSpeech = window.SMLSpeech.onStateChange(syncSpeakBtn);
+      speakBtn.onclick = () => {
+        if (window.SMLSpeech.speaking() && window.SMLSpeech.activeKey() === 'reveal') {
+          window.SMLSpeech.cancel('user');
+        } else {
+          Duo.cut();
+          window.SMLSpeech.speak(st.ex, { who: 'v', force: true, key: 'reveal' });
+        }
+      };
+    }
 
     const haeBtn = r.querySelector('.hae');
     const nextBtn = r.querySelector('.next');
-    if (haeBtn) haeBtn.onclick = () => { haeBtn.disabled = true; this.send(this.me === 'pass' ? null : this.me, { t: 'explain' }); };
-    if (nextBtn) nextBtn.onclick = () => { nextBtn.disabled = true; this.send(this.me === 'pass' ? null : this.me, { t: 'weiter' }); };
+    if (haeBtn) haeBtn.onclick = () => { haeBtn.disabled = true; this.send(sendId, { t: 'explain' }); };
+    if (nextBtn) nextBtn.onclick = () => { nextBtn.disabled = true; this.send(sendId, { t: 'weiter' }); };
 
     r.hidden = false;
     r.classList.remove('in'); void r.offsetWidth; r.classList.add('in');
     this.fit();
-    requestAnimationFrame(() => {
-      const d = $('.desk');
-      if (d && d.scrollHeight > d.clientHeight) r.scrollIntoView({ block: 'nearest' });
-    });
+    const d = $('.desk');
+    if (d) d.scrollTop = 0;
     log('geloest', { nr: st.nr });
   },
 
   p_tafel() {
+    if (this.offRevealSpeech) { this.offRevealSpeech(); this.offRevealSpeech = null; }
     const b = $('#reveal .rv-btns');
     if (b) b.hidden = true;
   },
 
-  async tafel(q, ctl, st, { autoRun = false } = {}) {
+  async tafel(q, ctl, st, { autoRun = false, waitForIntro = null } = {}) {
     await Promise.race([loadExplain(), new Promise(r => setTimeout(r, 400))]);
     if (ctl.vorbei) return 'done';
     const base = (window.QUIZ_EXPLAIN && window.QUIZ_EXPLAIN[q.id]) || Explain.fallback(q);
@@ -1554,6 +1699,60 @@ const Stage = {
       auto = { step: steps.map(sec), end: sec(T.schluss) };
     }
 
+    const Speech = window.SMLSpeech;
+    const composeStepText = info => {
+      if (!info) return '';
+      if (info.isFinal) {
+        const parts = [];
+        if (info.solution) parts.push(`Lösung: ${info.solution}.`);
+        if (info.merk) parts.push(info.merk);
+        return parts.join(' ');
+      }
+      const normKey = s => SML.plain(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const parts = [];
+      const tNorm = normKey(info.text);
+      if (info.text) parts.push(info.text);
+      const bigNorm = normKey(info.big);
+      if (info.big && (!tNorm || !tNorm.includes(bigNorm))) parts.push(info.big);
+      const bNorm = normKey(info.board);
+      if (info.board && bNorm && (!tNorm || !tNorm.includes(bNorm))) parts.push(info.board);
+      return parts.join('. ');
+    };
+
+    const onSpeak = Speech ? info => {
+      const txt = composeStepText(info);
+      if (!txt) return null;
+      const who = info.who === 'b' ? 'h' : 'v';
+      if (info.manual) {
+        if (!Speech.canSpeakManual()) return null;
+        Duo.cut();
+        const sp = Speech.speak(txt, { who, force: true, key: 'explain' });
+        return sp.started ? sp : null;
+      }
+      if (!Speech.isAllowed()) return null;
+      if (info.index === 0 && waitForIntro && Duo.talking()) {
+        let cancelled = false;
+        let inner = null;
+        const promise = (async () => {
+          await waitForIntro;
+          if (cancelled || ctl.vorbei || !document.body.classList.contains('explaining')) return 'cancel';
+          inner = Speech.speak(txt, { who, key: 'explain' });
+          return inner.promise;
+        })();
+        return {
+          promise,
+          cancel: () => {
+            cancelled = true;
+            if (inner) inner.cancel();
+            else Speech.cancel('ex-step');
+          },
+        };
+      }
+      if (info.index > 0 && Duo.talking()) Duo.cut();
+      const sp = Speech.speak(txt, { who, key: 'explain' });
+      return sp.started ? sp : null;
+    } : null;
+
     return Explain.show({
       q,
       ok: mine ? (mine.joker ? null : mine.right) : null,
@@ -1563,6 +1762,12 @@ const Stage = {
       spec: { ...base, hook: EX_HOOK[base.style] || 'Lösungsweg' },
       auto,
       ctl,
+      showQuestion: true,
+      tier: st ? st.tier : q.tier,
+      isFinal: !!(st && st.isFinal),
+      canSpeak: !!(Speech && Speech.supported()),
+      onSpeak,
+      onClose: () => { if (Speech) Speech.cancel('ex-close'); },
     });
   },
 
@@ -1615,10 +1820,10 @@ const Stage = {
         ? `<ul class="rang">${list.map(x => `<li><i>✓</i><span>${UI.esc(x.name)}</span><b>${UI.esc(eur(x.amount))}</b><small>wechselt in die Ehrenrunde</small></li>`).join('')}</ul>`
         : '<p class="rest">Niemand am Tisch ist ausgestiegen.</p>'}
       <p class="abend">Im Studio insgesamt ${totalOut} Ausstiege · noch ${st.studio.alive}/100 im Rennen · Jackpot ${UI.esc(eur(st.studio.jackpot))}</p>
-      ${this.me ? '<button type="button" class="go next">Weiter</button>' : ''}
+      <button type="button" class="go next">Nächste Frage</button>
     </div>`;
     const n = b.querySelector('.next');
-    if (n) n.onclick = () => this.send(this.me === 'pass' ? null : this.me, { t: 'weiter' });
+    if (n) n.onclick = () => this.send(this.me === 'pass' || !this.me ? null : this.me, { t: 'weiter' });
     b.hidden = false;
   },
 
@@ -1652,10 +1857,10 @@ const Stage = {
       <h2>Rettungs-Finale um den halben Jackpot</h2>
       <p class="big-money">${UI.esc(eur(f.potAtStake || st.studio.finalJackpot || 0))}</p>
       <p class="rest">Die letzte ausgeschiedene Gruppe (${f.totalFinalists || 0} Teilnehmer) wird gerettet und springt direkt in die 1-%-Frage – ohne 10.000-€-Ausstieg.</p>
-      ${this.me ? '<button type="button" class="go next">Zum 1-%-Finale</button>' : ''}
+      <button type="button" class="go next">Zum 1-%-Finale</button>
     </div>`;
     const n = b.querySelector('.next');
-    if (n) n.onclick = () => this.send(this.me === 'pass' ? null : this.me, { t: 'weiter' });
+    if (n) n.onclick = () => this.send(this.me === 'pass' || !this.me ? null : this.me, { t: 'weiter' });
     b.hidden = false;
   },
 
@@ -1760,12 +1965,15 @@ if (FX.STUMM) {
   // Stumm-Parameter ändert nicht den gespeicherten Schalter, hält aber alles stumm
 }
 Duo.setSubtitles(currentCfg.untertitel);
+if (window.SMLSpeech) window.SMLSpeech.setEnabled(currentCfg.vorlesen);
 
 function applyConfig(nextCfg, changedKey) {
   currentCfg = SML.saveConfig(nextCfg);
   if (changedKey === 'ton') FX.ton.syncFromConfig(currentCfg.ton);
   if (changedKey === 'untertitel') Duo.setSubtitles(currentCfg.untertitel);
+  if (changedKey === 'vorlesen' && window.SMLSpeech) window.SMLSpeech.setEnabled(currentCfg.vorlesen);
   tonKnoepfe();
+  updateAudioUnlock();
   renderTitleSettings();
   renderPassSettings();
   log('config', { key: changedKey, cfg: currentCfg });
@@ -1916,7 +2124,16 @@ function abbrechen() {
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Titel & Boot
+function updateAudioUnlock() {
+  const btn = $('#audio-unlock');
+  if (!btn) return;
+  const inStudio = document.body.dataset.mode === 'studio' && document.body.dataset.screen === 'show';
+  const need = inStudio && !FX.STUMM && FX.ton.on && FX.audioState() !== 'running';
+  btn.hidden = !need;
+}
+
 function titel() {
+  if (window.SMLSpeech) window.SMLSpeech.cancel('titel');
   Duo.cut();
   Stage.leer();
   $('#frage-ab').hidden = true;
@@ -1924,6 +2141,7 @@ function titel() {
   document.body.dataset.mode = '';
   currentCfg = SML.loadConfig();
   Duo.setSubtitles(currentCfg.untertitel);
+  if (window.SMLSpeech) window.SMLSpeech.setEnabled(currentCfg.vorlesen);
   renderTitleSettings();
   const st = loadSoloStats();
   const note = $('#solo-stats-line');
@@ -1936,6 +2154,7 @@ function titel() {
     }
   }
   screen('title');
+  updateAudioUnlock();
 }
 
 function tonKnoepfe() {
@@ -1967,12 +2186,27 @@ function boot() {
   if (FX.STUMM) document.body.classList.add('stumm');
   document.querySelectorAll('a[data-keep]').forEach(a => { a.href = FX.url(a.getAttribute('href')); });
 
-  const first = () => { Duo.unlock(); SFX.unlock(); };
+  const first = () => {
+    if (document.body.dataset.mode === 'pult' || document.body.dataset.screen === 'pad') return;
+    FX.unlock();
+    Duo.unlock();
+    updateAudioUnlock();
+  };
   document.addEventListener('pointerdown', first);
+  const unlockBtn = $('#audio-unlock');
+  if (unlockBtn) {
+    unlockBtn.onclick = () => {
+      FX.unlock();
+      Duo.unlock();
+      updateAudioUnlock();
+    };
+  }
+  FX.onAudioState(updateAudioUnlock);
   tonKnoepfe();
   FX.ton.onChange(() => {
     currentCfg = SML.loadConfig();
     tonKnoepfe();
+    updateAudioUnlock();
     renderTitleSettings();
   });
   document.querySelectorAll('[data-ton]').forEach(b => {
@@ -2043,6 +2277,6 @@ function boot() {
 
 window.SMLShow = {
   createSendung, Stage, ABEND, screen, titel, toast, loadExplain, REGELN_TEXT,
-  wachHalten, applyConfig, getConfig: () => currentCfg,
+  wachHalten, applyConfig, updateAudioUnlock, getConfig: () => currentCfg,
 };
 boot();
