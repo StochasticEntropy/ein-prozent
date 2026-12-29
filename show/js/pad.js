@@ -355,7 +355,7 @@ function zeigen() {
       case 'stufe':
         setze(`k:${st.sendung}:${st.nr}`, () => { stufeAnsicht(); FX.vibrate(20); });
         break;
-      case 'frage': case 'uhr': case 'akzent': case 'wer': case 'loesung':
+      case 'vorlesen': case 'frage': case 'uhr': case 'akzent': case 'wer': case 'loesung':
         frageAnsicht();
         break;
       case 'tafel':
@@ -471,6 +471,7 @@ function lokaleFrage(qn) {
 const STUFE = { frage: 1, uhr: 1, akzent: 2, wer: 3, loesung: 4 };
 
 function frageAnsicht() {
+  const reading = st.phase === 'vorlesen';
   const key = `f:${st.sendung}:${st.nr}${st.ergebnis?.tafelShown ? ':rueckblick' : ''}`;
   if (ansicht !== key || !F || F.key !== `${st.sendung}:${st.nr}`) {
     ansicht = key;
@@ -487,7 +488,16 @@ function frageAnsicht() {
     });
     main().replaceChildren(el('div', { class: 'pd-desk' }, card, box, res));
     F = { key: `${st.sendung}:${st.nr}`, q, stufe: 0, h: null, box, res, angefasst: false };
+    if (reading) {
+      if (q.type === 'choice') {
+        UI.answer(box, q, { readOnly: true });
+        box.querySelectorAll('.opt').forEach(button => { button.disabled = true; });
+      }
+      res.append(el('p', { class: 'pd-klein', role: 'status', text: 'Frage wird vorgelesen' }));
+    }
   }
+  if (reading) { passen(); return; }
+  if (F.stufe === 0) F.res.replaceChildren();
   const ziel = STUFE[st.phase] || 1;
   while (F.stufe < ziel) stufe(++F.stufe, ziel);
   if (ziel === 1 && !F.login && (ich() || {}).drin) {

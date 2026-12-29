@@ -1,6 +1,6 @@
 // Gemeinsame Bausteine für „Schluss mit lustig“ (Solo, Weiterreichen, Bühne und Handy-Pult):
 // Prozent-Leiter (90 % → 1 %), Studio-100-Zähler, Fragekarte, zweistufige Eingabe mit Joker,
-// „Wer hat was?“, Lösung, zugänglicher Dialog und die 7 Show-Einstellungen.
+// „Wer hat was?“, Lösung, zugänglicher Dialog und die Show-Einstellungen.
 (function (root) {
   'use strict';
 
@@ -366,8 +366,8 @@
     const prevDetails = container.querySelector('details.more-settings');
     const openMore = opts.openMore != null ? !!opts.openMore : (prevDetails ? prevDetails.open : false);
 
-    const seg = (key, options, activeVal, disabled = false) =>
-      `<div class="seg" role="group">${options.map(([val, label]) => {
+    const seg = (key, options, activeVal, disabled = false, name = '') =>
+      `<div class="seg" role="group"${name ? ` aria-label="${esc(name)}"` : ''}>${options.map(([val, label]) => {
         const on = String(activeVal) === String(val);
         return `<button type="button" class="seg-btn${on ? ' on' : ''}" data-cfg-key="${key}" data-cfg-val="${esc(val)}" aria-pressed="${on}"${disabled || readOnly ? ' disabled' : ''}>${esc(label)}</button>`;
       }).join('')}</div>`;
@@ -383,7 +383,11 @@
       ? 'Kein Zeitdruck – auch im 1-%-Finale'
       : `Im 1-%-Finale automatisch ${c.bedenkzeit + 30}\u00A0s · +5\u00A0s bei Wort-Tastatur`;
 
-    const vorlesenOff = !c.ton;
+    const vorleseZeile = (key, label, hint) => `
+      <div class="cfg-row${c.ton ? '' : ' dim-row'}">
+        <div class="cfg-lbl"><b>${esc(label)}</b><small>${c.ton ? esc(hint) : 'Bei „Ton aus“ deaktiviert'}</small></div>
+        ${seg(key, [[true, 'An'], [false, 'Aus']], c.ton && c[key], !c.ton, label)}
+      </div>`;
 
     container.innerHTML = `<div class="cfg-box${readOnly ? ' ro' : ''}">
       <div class="cfg-primary">
@@ -423,10 +427,8 @@
             <div class="cfg-lbl"><b>Moderation</b><small>${c.moderation === 'kompakt' ? 'Nur Auftakt, Joker, Rausflug, Ausstieg, Finale' : 'Alle Kommentare von Vera & Julian'}</small></div>
             ${seg('moderation', [['voll', 'Voll'], ['kompakt', 'Kompakt']], c.moderation)}
           </div>
-          <div class="cfg-row${vorlesenOff ? ' dim-row' : ''}">
-            <div class="cfg-lbl"><b>Vorlesen</b><small>${vorlesenOff ? 'Bei „Ton aus“ deaktiviert' : 'Vera und Julian · verfügbare Aufnahmen'}</small></div>
-            ${seg('vorlesen', [[true, 'An'], [false, 'Aus']], vorlesenOff ? false : c.vorlesen, vorlesenOff)}
-          </div>
+          ${vorleseZeile('frageVorlesen', 'Fragen vorlesen', 'Vor der Bedenkzeit, wenn eine Aufnahme vorliegt')}
+          ${vorleseZeile('vorlesen', 'Erklärungen vorlesen', 'Vera und Julian · verfügbare Aufnahmen')}
           <div class="cfg-row cfg-split">
             <div class="cfg-mini">
               <b>Ton</b>
@@ -451,7 +453,7 @@
           const rawVal = btn.dataset.cfgVal;
           let val = rawVal;
           if (key === 'joker' || key === 'bedenkzeit') val = Number(rawVal);
-          else if (key === 'schlusspfiff' || key === 'ausstieg' || key === 'ton' || key === 'untertitel' || key === 'vorlesen') val = rawVal === 'true';
+          else if (typeof c[key] === 'boolean') val = rawVal === 'true';
           const next = { ...c, [key]: val };
           // Beim Umschalten der Länge springt der Standard-Joker sinnvoll mit (2 ↔ 1), sofern er noch auf dem alten Standard lag.
           if (key === 'laenge' && val !== c.laenge && c.joker === SML.defaultJokerFor(c.laenge)) {

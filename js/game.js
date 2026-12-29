@@ -141,7 +141,7 @@
       // Ungesehene zuerst – vor allen Vorlieben (Familie, Wortfragen, Kategorie). In der Tagesshow ist seen leer.
       const fresh = pool.filter(q => !seen.has(q.id));
       if (fresh.length) pool = fresh;
-      const otherFam = pool.filter(q => !usedFam.has(q.fam));
+      const otherFam = pool.filter(q => !usedFam.has(q.fam.split('/')[0]));
       if (otherFam.length) pool = otherFam;
       // Höchstens MAX_NUMBER Fragen mit Zahlenantwort pro Runde – die Sendung ist vor allem Sprache und Logik.
       { const words = pool.filter(q => q.type !== 'number');
@@ -154,7 +154,7 @@
         pool = rest.slice(0, 3);
       }
       const q = pool[Math.floor(rng() * pool.length)];
-      used.add(q.id); usedFam.add(q.fam); lastCats.push(q.cat); if (lastCats.length > 2) lastCats.shift();
+      used.add(q.id); usedFam.add(q.fam.split('/')[0]); lastCats.push(q.cat); if (lastCats.length > 2) lastCats.shift();
       if (q.type === 'number') numCount++;
       return q;
     });

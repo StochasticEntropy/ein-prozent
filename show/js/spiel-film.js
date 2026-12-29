@@ -97,7 +97,7 @@
     return screen(key, '/abend/' + key + '.mp4', lines, options);
   }
 
-  function screen(key, path, lines, { sound = false, cc = true, signal, onCaption, onSkip, choices, start = 0, end = Infinity } = {}) {
+  function screen(key, path, lines, { sound = false, allowSound = true, cc = true, signal, onCaption, onSkip, choices, start = 0, end = Infinity } = {}) {
     cut();
     if (signal?.aborted || !(start >= 0 && start < end)) return Promise.resolve(false);
 
@@ -107,7 +107,8 @@
     video.disablePictureInPicture = true;
     video.preload = 'auto';
     video.setAttribute('aria-label', 'Studiofilm');
-    const locked = new URLSearchParams(location.search).has('stumm') || window.SMLFX?.STUMM;
+    // Der globale Tonschalter darf eine gesperrte Filmspur nie wieder freigeben.
+    const locked = !allowSound || new URLSearchParams(location.search).has('stumm') || window.SMLFX?.STUMM;
     const modal = document.createElement('dialog');
     modal.className = 'spiel-film';
     modal.dataset.clip = key;

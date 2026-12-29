@@ -1,5 +1,5 @@
 // Spielkern von „Schluss mit lustig“ (docs/FORMAT-SHOW.md):
-// Konstanten, 7 Show-Einstellungen, Joker- & Zeitregeln, 100-Teilnehmer-Simulation mit Julian-KI,
+// Konstanten, Show-Einstellungen, Joker- & Zeitregeln, 100-Teilnehmer-Simulation mit Julian-KI,
 // Fragenziehung aus window.SML_POOL, Runden-/Ausstiegs-/Finale-Auswertung, 0-Überlebende-Rettung,
 // Tischwertung, persistente Dialog-Rotation (createLinePicker). Kein DOM, kein Audio – läuft in Browser & Node.
 (function (root) {
@@ -77,6 +77,7 @@
     erklaer: 'immer',
     moderation: 'voll',
     weiter: 'klick',
+    frageVorlesen: true,
     vorlesen: true,
     ton: true,
     untertitel: true,
@@ -266,7 +267,7 @@
     return out;
   }
 
-  // ---------- 7 Show-Einstellungen ----------
+  // ---------- Show-Einstellungen ----------
   function normalizeConfig(raw) {
     const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const laenge = VALID_LAENGE.includes(src.laenge) ? src.laenge : CONFIG_DEFAULTS.laenge;
@@ -279,10 +280,11 @@
     const erklaer = VALID_ERKLAER.includes(src.erklaer) ? src.erklaer : CONFIG_DEFAULTS.erklaer;
     const moderation = VALID_MODERATION.includes(src.moderation) ? src.moderation : CONFIG_DEFAULTS.moderation;
     const weiter = VALID_WEITER.includes(src.weiter) ? src.weiter : CONFIG_DEFAULTS.weiter;
+    const frageVorlesen = typeof src.frageVorlesen === 'boolean' ? src.frageVorlesen : CONFIG_DEFAULTS.frageVorlesen;
     const vorlesen = typeof src.vorlesen === 'boolean' ? src.vorlesen : CONFIG_DEFAULTS.vorlesen;
     const ton = typeof src.ton === 'boolean' ? src.ton : CONFIG_DEFAULTS.ton;
     const untertitel = typeof src.untertitel === 'boolean' ? src.untertitel : CONFIG_DEFAULTS.untertitel;
-    return { laenge, joker, bedenkzeit, schlusspfiff, ausstieg, erklaer, moderation, weiter, vorlesen, ton, untertitel };
+    return { laenge, joker, bedenkzeit, schlusspfiff, ausstieg, erklaer, moderation, weiter, frageVorlesen, vorlesen, ton, untertitel };
   }
 
   function loadConfig(st = store) {
@@ -995,6 +997,29 @@
     const freshByTier = allByTier.map(list => list.filter(q => !seen.has(q.id)));
     const oldByTier = allByTier.map(list => list.filter(q => seen.has(q.id)).sort((a, b) => age.get(a.id) - age.get(b.id)));
 
+    // Es zählen nur im Filmkatalog geprüfte Paare aus Bild und vollständigem Ton.
+    // Die normale Sendung lädt die langen Dialogdateien erst nach der Ziehung.
+    const ready = new Set((poolObj || root.SML_POOL)?.fertig || []);
+    const newArt = new Set((poolObj || root.SML_POOL)?.blickwechsel || []);
+    const gefragt = root.SML_QUESTIONS || {};
+    const vorlesen = opts.frageVorlesen ?? opts.cfg?.frageVorlesen ?? true;
+    const preferred = freshByTier.map(list => {
+      const shown = list.filter(q => ready.has(q.id));
+      if (!vorlesen) return shown;
+      const spoken = shown.filter(q => gefragt[q.id]);
+      return spoken.length ? spoken : shown;
+    });
+    const hasPreferred = preferred.some(list => list.length);
+    // Bei vier knapp besetzten Runden dürfen wir nicht auf zwei benachbarten
+    // Stufen alle Ausweichkategorien gleichzeitig verbrauchen. Jede weitere
+    // Runde braucht dort mindestens eine Karte außerhalb der jeweiligen Kategorie.
+    const runden = Math.min(4, ...preferred.map(list => list.length));
+    const engpass = preferred.map((list, i) => {
+      if (runden < 2 || !i) return [];
+      const beide = preferred[i - 1].concat(list);
+      return CATS.filter(c => beide.filter(q => q.cat !== c).length === runden);
+    });
+
     // Wie viele ungesehene Fragen einer Kategorie es pro Stufe noch gibt – steuert das gleichmäßige Leeren über 30–40 Shows.
     const catSupply = freshByTier.map(list => {
       const m = {};
@@ -1014,15 +1039,22 @@
     // Ab und zu begegnet uns eine bekannte Kulisse mit einer anderen Aufgabe.
     // Nur ein frisches Paar mit Abstand, niemals eine notwendige Erinnerung.
     const einstiege = [];
-    if (rng()<.38) {
-      for (let i=0; i<Math.floor(N/2); i++) for (const q of freshByTier[i]) {
+    // Nach den reinen Filmrunden gibt es nur noch wenige Gelegenheiten,
+    // zwei zusammengehörige Kulissen im selben Spiel zu zeigen.
+    const gemischt = !runden && preferred.some(list => list.length > 1);
+    if (rng() < (gemischt ? .85 : .38)) {
+      // Bei gemischtem Vorrat den Rückbezug aus der regulären Reserve
+      // zulassen. Ein vollständiger Filmabend hat immer Vorrang.
+      const angebot = runden ? preferred : freshByTier;
+      const mitPaar = angebot.map(list => list.filter(q => profil(q).paar));
+      for (let i=0; i<Math.floor(N/2); i++) for (const q of mitPaar[i]) {
         const x=profil(q);
-        if (!x.paar) continue;
-        const spaeter=freshByTier.slice(i+3).flat().filter(y=>profil(y).paar===x.paar && profil(y).weg!==x.weg);
+        const spaeter=mitPaar.slice(i+3).flat().filter(y=>profil(y).paar===x.paar && profil(y).weg!==x.weg);
         if (spaeter.length) einstiege.push([q,spaeter]);
       }
     }
     const paar = einstiege.length ? einstiege[Math.floor(rng()*einstiege.length)] : null;
+    const paarReserve = paar && gemischt;
     const sprachziel = (kurz ? 3 : 6) + (rng() < .27 ? 1 : 0);
     const bildziel = (kurz ? 2 : 4) + (rng() < .55 ? 1 : 0);
     const drehziel = kurz ? 2 : 3;
@@ -1032,10 +1064,14 @@
       if (q) recent.set(q.tier + '/' + profil(q).weg, true);
     }
     // Erst die drei Aufgaben vor dem Finale auf zwei VERSCHIEDENE Aha-Momente prüfen.
+    const kniff = x => x.wort && x.kniff > 0;
+    function mitWechsel(qs) {
+      const late = qs.slice(-4,-1);
+      return late.some(q => q.svg && late.some(y => y!==q && kniff(profil(y))));
+    }
     function qualitaet(qs) {
-      const m = qs.map(profil), late = qs.slice(-4,-1);
-      const kniff = x => x.wort && x.kniff > 0;
-      const wechsel = late.some(q => q.svg && late.some(y => y!==q && kniff(profil(y))));
+      const m = qs.map(profil);
+      const wechsel = mitWechsel(qs);
       const wort = m.filter(x=>x.wort).length, bilder = qs.filter(q=>q.svg).length;
       const fehle = (n, ziel) => Math.max(0,ziel-n);
       const verbunden = paar && qs.includes(paar[0]) && paar[1].some(q=>qs.includes(q));
@@ -1077,8 +1113,12 @@
     // Stufen mit 0 ungesehenen nehmen zwingend ihre ältesten gesehenen zurück.
     const baseRepeats = freshByTier.filter(f => f.length === 0).length;
 
-    function buildCandidates(allowExtraRepeats, oldPart) {
+    function buildCandidates(allowExtraRepeats, oldPart, nurFertig) {
       return allByTier.map((all, ti) => {
+        if (nurFertig && preferred[ti].length) {
+          if (!paarReserve) return preferred[ti];
+          return preferred[ti].concat([paar[0],...paar[1]].filter(q=>q.tier===tiers[ti] && !preferred[ti].includes(q)));
+        }
         const fresh = freshByTier[ti];
         const old = oldByTier[ti];
         const oldWin = old.slice(0, Math.max(4, Math.ceil(old.length * oldPart)));
@@ -1093,23 +1133,50 @@
           }
           return shuffle(oldWin, rng);
         }
-        const shFresh = shuffle(fresh, rng);
-        if (!allowExtraRepeats || old.length === 0) return shFresh;
-        return shFresh.concat(shuffle(oldWin, rng));
+        // Die zufällige Gewichtung erfolgt bei der Auswahl in solve.
+        if (!allowExtraRepeats || old.length === 0) return fresh;
+        return fresh.concat(oldWin);
       });
     }
 
-    function solve(cands, maxRepeats, catMin, catMax, budget, geplant) {
+    function solve(cands, maxRepeats, catMin, catMax, budget, geplant, schonen) {
       const plan = geplant ? planeEndspurt(cands) : null;
       const sprachrest = cands.slice(-4,-1).reduce((n,list)=>n+list.filter(q=>profil(q).wort && profil(q).kniff).length,0);
+      // Vor der Suche vom Finale rückwärts prüfen. Eine festgelegte Kategorie
+      // sperrt diese im Nachbarfeld, eine festgelegte Familie auf allen früheren
+      // Stufen. Bild und Sprachkniff zählen nur an ihren geplanten Plätzen.
+      cands = cands.slice();
+      const fest = new Set();
+      let nachbar = null;
+      for (let i=N-1; i>=0; --i) {
+        const pflicht = schonen ? engpass[i+1] : null;
+        const list = cands[i] = cands[i].filter(q =>
+          q.cat !== nachbar && (!fest.size || !fest.has(q.fam.split('/')[0])) &&
+          (plan?.wort !== i || (profil(q).wort && profil(q).kniff)) &&
+          (plan?.bild !== i || q.svg) &&
+          (!pflicht?.length || cands[i+1].some(y => q.cat!==y.cat && pflicht.every(c=>q.cat===c || y.cat===c))));
+        if (!list.length) return null;
+        nachbar = list.every(q => q.cat===list[0].cat) ? list[0].cat : null;
+        const familie = list[0].fam.split('/')[0];
+        if (list.every(q => q.fam.split('/')[0]===familie)) fest.add(familie);
+      }
       const picks = new Array(N);
       const usedIds = new Set();
       const usedFams = new Set();
       const catCounts = Object.fromEntries(CATS.map(c => [c, 0]));
       // Für frühes Pruning: wie viele der verbleibenden Stufen i..N-1 überhaupt eine Frage der Kategorie c anbieten
       const suffixHasCat = Array.from({ length: N + 1 }, () => Object.fromEntries(CATS.map(c => [c, 0])));
+      const erzwungen = new Array(N+1);
+      erzwungen[N] = Object.fromEntries(CATS.map(c => [c, 0]));
+      const letzteStufe = new Map();
       for (let i = N - 1; i >= 0; i--) {
         const present = new Set(cands[i].map(q => q.cat));
+        erzwungen[i] = { ...erzwungen[i+1] };
+        if (present.size===1 && ++erzwungen[i][cands[i][0].cat]>catMax) return null;
+        for (const q of cands[i]) {
+          const fam = q.fam.split('/')[0];
+          if (!letzteStufe.has(fam)) letzteStufe.set(fam, i);
+        }
         for (const c of CATS) suffixHasCat[i][c] = suffixHasCat[i + 1][c] + (present.has(c) ? 1 : 0);
       }
 
@@ -1141,6 +1208,7 @@
         const dreh = methods.filter(x=>x.wort && x.kniff).length;
         const bilder = prefix.filter(q=>q.svg).length;
         const neu = prefix.filter(q=>q.wechsel).length;
+        const frischeBilder = prefix.filter(q=>newArt.has(q.id)).length;
         const late = prefix.slice(N-4);
         const endspurt = i>=N-4 && i<N-1;
         const fehltBild = !late.some(q=>q.svg);
@@ -1150,10 +1218,9 @@
         for (let k = 0; k < list.length; k++) {
           const q = list[k];
           if (q.cat === prevCat) continue;
-          if (usedIds.has(q.id) || usedFams.has(q.fam)) continue;
-          if (catCounts[q.cat] >= catMax) continue;
-          if (plan?.wort===i && !(profil(q).wort && profil(q).kniff)) continue;
-          if (plan?.bild===i && !q.svg) continue;
+          if (usedIds.has(q.id) || usedFams.has(q.fam.split('/')[0])) continue;
+          if (catCounts[q.cat] + erzwungen[i+1][q.cat] >= catMax) continue;
+          if (schonen && engpass[i].some(c => prevCat!==c && q.cat!==c)) continue;
           const isRep = seen.has(q.id) ? 1 : 0;
           if (repUsed + isRep > maxRepeats) continue;
           // Bevorzuge ungesehene; bei Wiederholungen ältere zuerst, sonst leichte Balance-Gewichtung + Zufallsrauschen
@@ -1180,7 +1247,7 @@
             - (q.svg && bilder>=bildziel ? .8 : 0)
             + (q.wechsel ? (neu<(kurz?2:4) ? .65 : -1.6) : 0)
             + (paar && (q===paar[0] || (usedIds.has(paar[0].id) && paar[1].includes(q)
-              && methods.filter(m=>m.paar===x.paar).length===1)) ? 29 : 0);
+              && methods.filter(m=>m.paar===x.paar).length===1)) ? (paarReserve ? 95 : 29) : 0);
           // Im Endspurt nur so viel aus den seltenen Beständen nehmen, wie
           // zum Wechsel nötig ist. Ein Wortbild alleine belegt nicht beide Plätze.
           let spaet = 0;
@@ -1194,21 +1261,35 @@
             if (q.svg && fehltBild) spaet += 4;
           }
           const jitter = (rng() - 0.5) * 3.6;
-          const score = -isRep * 100 - agePenalty + needWeight + supplyWeight + jitter + wechsel + bonus + spaet;
+          const aktuell = newArt.has(q.id) && ready.has(q.id) && frischeBilder < (kurz?3:5);
+          const auswahl = (ready.has(q.id)?42:0) + (vorlesen && gefragt[q.id]?18:0) + (aktuell?5:0)
+            + (!dreh && wortdreh && i<(kurz?4:7) ? 2 : 0);
+          // Bei gemischtem Vorrat sind in späteren Serien oft nur noch wenige
+          // Sprachaufgaben übrig. Ab der Mitte fehlende Sprachplätze auffüllen,
+          // solange das Ziel (einschließlich der Endspurtreserve) offen ist.
+          const wortbedarf = x.wort && !wortvoll && i >= N/2 && gemischt ? 3 : 0;
+          const score = wortbedarf + auswahl -isRep * 100 - agePenalty + needWeight + supplyWeight + jitter + wechsel + bonus + spaet;
           scored.push({ q, isRep, score });
         }
         scored.sort((a, b) => b.score - a.score);
 
+        // Alternativen gleicher Kategorie ändern die Lösbarkeit nur, wenn
+        // ihre Familie später wieder vorkommt oder sie eine Wiederholung kosten.
+        const versucht = new Set();
         for (let k = 0; k < scored.length; k++) {
           const { q, isRep } = scored[k];
+          const fam = q.fam.split('/')[0];
+          const gruppe = q.cat + isRep;
+          if (versucht.has(gruppe)) continue;
+          if (letzteStufe.get(fam) === i) versucht.add(gruppe);
           picks[i] = q;
           usedIds.add(q.id);
-          usedFams.add(q.fam);
+          usedFams.add(fam);
           catCounts[q.cat]++;
           if (step(i + 1, repUsed + isRep)) return true;
           if (nodes>budget) return false;
           usedIds.delete(q.id);
-          usedFams.delete(q.fam);
+          usedFams.delete(fam);
           catCounts[q.cat]--;
         }
         return false;
@@ -1224,6 +1305,10 @@
       { catMin: 0, catMax: N, relaxed: ['katMin', 'katMax'] },
     ];
 
+    // Bei vollständigem Angebot mit Ansage zuerst alle zulässigen
+    // Kategorienverteilungen ausprobieren. Sonst die reguläre Mischung
+    // versuchen, bevor die Untergrenze einer Kategorie sinkt.
+    const komplett = vorlesen && preferred.every(list => list.some(q => gefragt[q.id]));
     // Erst mit minimal nötigen Wiederholungen versuchen (ungesehene zuerst!), dann ggf. schrittweise mehr zulassen
     const OLD_PARTS = [0.3, 0.6, 1.0];
     for (let extraRep = 0; extraRep <= N - baseRepeats; extraRep++) {
@@ -1231,18 +1316,48 @@
       const allowExtra = extraRep > 0;
       const parts = (baseRepeats > 0 || allowExtra) ? OLD_PARTS : [1.0];
       for (const oldPart of parts) {
-        for (const lvl of levels) {
+        const auswahl = hasPreferred && !allowExtra ? [true,false] : [false];
+        const suche = komplett
+          ? auswahl.flatMap(nurFertig => levels.map(lvl => ({lvl, nurFertig})))
+          : levels.flatMap(lvl => auswahl.map(nurFertig => ({lvl, nurFertig})));
+        for (const {lvl, nurFertig} of suche) {
+          const cands = buildCandidates(allowExtra, oldPart, nurFertig);
+          // Bei nur einem passenden Gegenstück beide Plätze versuchsweise
+          // vor dem Endspurt belegen. Andernfalls plant die Regie mitunter
+          // einen Sprachkniff auf dem Platz des zweiten Bildes.
+          const verbunden = paarReserve && paar[1].length === 1 && nurFertig
+            ? cands.map(list => list.includes(paar[0]) ? [paar[0]] : list.includes(paar[1][0]) ? paar[1] : list)
+            : null;
           const tries = lvl.relaxed.length === 0 ? 6 : 3;
           let best = null, cost = Infinity;
           for (let attempt = 0; attempt < tries; attempt++) {
-            const cands = buildCandidates(allowExtra, oldPart);
-            const round = solve(cands, maxRep, lvl.catMin, lvl.catMax, 6000, attempt<tries-1);
+            const angebot = verbunden && attempt < 2 ? verbunden : cands;
+            const round = solve(angebot, maxRep, lvl.catMin, lvl.catMax, 6000, attempt<tries-1, nurFertig && attempt<tries-1);
             if (round) {
-              const value = qualitaet(round);
+              const avoidable = nurFertig ? 0 : round.filter((q,i)=>preferred[i].length&&!preferred[i].includes(q)).length;
+              const value = qualitaet(round) + 100*avoidable;
               if (value < cost) { best = round; cost = value; }
             }
             // Erst innerhalb derselben Wiederholungs- und Kategoriegrenzen optimieren.
             if (cost===0 || (best && attempt===tries-1)) {
+              // Nach vier Runden und erst bei lückenhaften Ansagen dürfen die
+              // drei Stufen vor dem Finale auf weitere fertige Lösungsfilme
+              // zurückgreifen, falls mit Ansagen kein Bild-Wort-Wechsel gelang.
+              if (nurFertig && vorlesen && !komplett && seenArr.length >= 4*N && !mitWechsel(best)) {
+                const reserve = cands.slice();
+                for (let i=N-4; i<N-1; i++) {
+                  const extra = freshByTier[i].filter(q => ready.has(q.id) && !gefragt[q.id] &&
+                    !cands[i].includes(q) && (q.svg || kniff(profil(q))));
+                  if (extra.length) reserve[i] = cands[i].concat(extra);
+                }
+                for (let retry=0; retry<3; retry++) {
+                  const alternative = solve(reserve, maxRep, lvl.catMin, lvl.catMax, 6000, true, false);
+                  if (alternative && mitWechsel(alternative) && qualitaet(alternative) < cost) {
+                    best = alternative;
+                    break;
+                  }
+                }
+              }
               const qs = best;
               const counts = Object.fromEntries(CATS.map(c => [c, 0]));
               qs.forEach(q => { counts[q.cat] = (counts[q.cat] || 0) + 1; });

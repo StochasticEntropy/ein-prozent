@@ -41,18 +41,20 @@ export function production(cfg, premiere, mode='solo'){
   const abort = new AbortController();
   const enabled = !!player && params.get('film')!=='0' && (premiere || (hasServer && !fx.reducedMotion()));
   let callback=false;
-  const opts = ()=>({signal:abort.signal, sound:fx.ton.on&&!fx.STUMM,cc:cfg.untertitel||!fx.ton.on||fx.STUMM});
+  const opts = (allowSound=true)=>{
+    const sound=allowSound && fx.ton.on && !fx.STUMM;
+    return {signal:abort.signal, allowSound, sound, cc:cfg.untertitel||!sound};
+  };
   const pilotFor = q=>{
     const row=pilot.get(q.id);
     return row && q.a===row[1] ? row[0] : null;
   };
-  async function local(q,part,extra){
+  async function localSolution(q,extra){
     if(!enabled || !library.has(q.id) || !player.local)return false;
-    const record = await read(encodeURIComponent(q.id)+'/'+part+'.json');
-    if(!record || abort.signal.aborted)return false;
-    if(part==='frage' && !record.source && q.type==='choice' && !q.noShuffle)return false;
-    if(!cfg.vorlesen)extra={...extra,sound:false,cc:true};
-    return player.local(q.id,part,{...opts(),...extra,cues:record.cues,choices:part==='frage'&&!q.noShuffle?q.opts:null});
+    const record = await read(encodeURIComponent(q.id)+'/loesung.json');
+    if(!record || abort.signal.aborted || extra.signal.aborted || window.SML_DIALOGUE?.[q.id])return false;
+    // Bei fehlenden Dialogen nur Bild und Untertitel aus der alten Mediathek.
+    return player.local(q.id,'loesung',{...opts(false),...extra,cues:record.cues});
   }
   return {
     async draw(rng){
@@ -63,7 +65,7 @@ export function production(cfg, premiere, mode='solo'){
       const {SML}=window,laenge=cfg.laenge;
       // Die Regie wählt aus der ganzen aktuellen Bank. Bei fehlendem Film übernimmt
       // die interaktive Tafel genau diese Frage, auch bei veraltetem Studio-Index.
-      return SML.drawShow(rng,{laenge});
+      return SML.drawShow(rng,{laenge,frageVorlesen:cfg.frageVorlesen});
     },
     // Mischbare Antwortfelder gehören ausschließlich auf die Spielkarte.
     prepare(q,rng){return window.SML.prepare(q,rng);},
@@ -81,7 +83,8 @@ export function production(cfg, premiere, mode='solo'){
         if(n===1)callback=shown&&!skipped;
       }
       if(abort.signal.aborted)return false;
-      return (!window.SML_DIALOGUE?.[q.id] && cfg.vorlesen && await local(q,'frage')) || shown;
+      // Die Frage selbst kommt erst mit der Spielkarte, nie aus der alten Filmtonspur.
+      return shown;
     },
     available(q){
       return enabled && (pilotFor(q)!=null || (!window.SML_DIALOGUE?.[q.id] && library.has(q.id)));
@@ -106,7 +109,7 @@ export function production(cfg, premiere, mode='solo'){
       for(const type of ['play','pause'])document.addEventListener(type,update,true);
       try{
         const n=pilotFor(q);
-        const ok=n==null?await local(q,'loesung',extra):await player.play('out'+n,{...opts(),...extra});
+        const ok=n==null?await localSolution(q,extra):await player.play('out'+n,{...opts(cfg.vorlesen),...extra});
         if(n===1)callback=callback&&ok;
         return ok || ctl.vorbei || stop.signal.aborted;
       }finally{

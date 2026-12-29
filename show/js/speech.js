@@ -1,4 +1,4 @@
-// Nur geprüfte Lösungsaufnahmen aus Google AI Studio Speech über den gemeinsamen Bühnenbus.
+// Geprüfte Frage- und Lösungsaufnahmen über den gemeinsamen Bühnenbus.
 // Bei fehlendem Clip bleibt der Untertitel. prepareText bleibt für die Filmwerkzeuge erhalten.
 (function (root) {
   'use strict';
@@ -146,10 +146,27 @@
     return valid(clip) ? clip : null;
   }
 
+  function sameTake(row, clip) {
+    return row?.key === clip.key && row.who === clip.who &&
+      row.text === clip.text && row.duration === clip.duration;
+  }
   function hasClip(clip) {
     return valid(clip) && Object.values(root.SML_RECORDINGS || {}).some(lines =>
-      Array.isArray(lines) && lines.some(row => row?.key === clip.key &&
-        row.who === clip.who && row.text === clip.text && row.duration === clip.duration));
+      Array.isArray(lines) && lines.some(row => sameTake(row, clip)));
+  }
+
+  // Getrenntes Register. Für Fragen ist allein die Kennung der Spielkarte zulässig.
+  function questionClip(id) {
+    const clip = root.SML_QUESTIONS?.[id];
+    return valid(clip) && /^[a-f0-9]{24}$/.test(clip.key) ? clip : null;
+  }
+  function canReadQuestion(id) {
+    // Bei verdeckter Bühne wartet die Spielleitung vor dem Aufruf von readQuestion.
+    return soundOn() && !!questionClip(id);
+  }
+  function readQuestion(id) {
+    const clip = questionClip(id);
+    return playClip(clip?.text, { clip, key: 'frage' }, id);
   }
 
   function supported() {
@@ -209,12 +226,18 @@
     active?.finish(reason);
   }
 
-  function speak(text, { clip, who, force = false, key = null, onStart, onEnd } = {}) {
+  function speak(text, options) {
+    return playClip(text, options);
+  }
+
+  function playClip(text, { clip, who, force = false, key = null, onStart, onEnd } = {}, questionId = null) {
     const skip = reason => ({ started: false, promise: Promise.resolve(reason), cancel() {} });
     if (typeof text !== 'string' || !text.trim()) return skip('empty');
-    const allowed = () => soundOn() && (force || vorlesenOn) && !root.document?.hidden;
+    const question = questionId != null;
+    const allowed = () => soundOn() && (question || force || vorlesenOn) && !root.document?.hidden;
+    const registered = take => question ? sameTake(questionClip(questionId), take) : hasClip(take);
     if (!allowed()) return skip('muted');
-    if (!hasClip(clip)) return skip('no-clip');
+    if (!registered(clip)) return skip('no-clip');
     if (text.trim() !== clip.text.trim() || (who != null && who !== clip.who)) return skip('mismatch');
     if (root.SMLDuo?.talking?.()) return skip('duo');
 
@@ -225,7 +248,7 @@
     const controller = root.AbortController ? new root.AbortController() : null;
     let resolve, ctx, source, timer, ducked = false, ready;
     const promise = new Promise(r => { resolve = r; });
-    const job = active = { key, finish };
+    const job = active = { key, finish, question };
 
     function unlisten() {
       if (ready) ctx.removeEventListener?.('statechange', ready);
@@ -271,7 +294,7 @@
           return;
         }
         unlisten();
-        if (!hasClip(take)) return finish('no-clip');
+        if (!registered(take)) return finish('no-clip');
         if (root.SMLDuo?.talking?.()) return finish('duo');
         const bus = FX.voiceBus();
         if (!current()) return;
@@ -309,6 +332,8 @@
         const buffer = await load();
         if (!current()) return;
         if (!Number.isFinite(buffer?.duration) || buffer.duration <= 0) return finish('error');
+        // AAC-Decoder können den Vorlauf mitzählen. Größere Abweichung: falsche Datei.
+        if (question && Math.abs(buffer.duration - take.duration) > 0.5) return finish('mismatch');
         last = { key: take.key, buffer };
         play(buffer);
       } catch { finish('error'); }
@@ -321,7 +346,7 @@
 
   function setEnabled(on) {
     vorlesenOn = !!on;
-    if (!vorlesenOn) cancel('disabled');
+    if (!vorlesenOn && !active?.question) cancel('disabled');
   }
   function isEnabled() { return vorlesenOn; }
   function setPadMode(on) {
@@ -332,12 +357,16 @@
   function isPadMode() { return padMode; }
 
   FX?.ton?.onChange?.(on => { if (!on) cancel('ton'); refresh(); });
+  root.document?.addEventListener?.('visibilitychange', () => {
+    if (root.document.hidden && active?.question) cancel('hidden');
+  });
   root.addEventListener?.('pagehide', () => { cancel('pagehide'); last = null; });
   root.addEventListener?.('pageshow', refresh);
 
   root.SMLSpeech = {
     prepareText, selectVoice, voiceInfo, setVoice, onVoicesChange,
     supported, clipFor, hasClip, isAllowed, canSpeakManual, speak, cancel,
+    canReadQuestion, readQuestion,
     speaking: () => !!active,
     activeKey: () => (active ? active.key : null),
     setEnabled, isEnabled, setPadMode, isPadMode, onStateChange,

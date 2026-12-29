@@ -682,6 +682,31 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
     S.uhr = null;
   }
 
+  const mitFrageton = q => effectiveCfg.frageVorlesen && window.SMLSpeech?.canReadQuestion?.(q.id);
+  async function warteAufBuehne() {
+    document.addEventListener('visibilitychange', poke);
+    try { await until(Infinity, () => !document.hidden); }
+    finally { document.removeEventListener('visibilitychange', poke); }
+  }
+
+  // Nur die Bühne spricht. Erst die anschließende Phase „frage“ öffnet die Eingabe
+  // in canAnswer(), im Studio und an den Pulten – auch beim Spielen ohne Uhr.
+  async function zeigeFrage(q, first = true) {
+    if (first && mitFrageton(q)) {
+      if (document.hidden) await warteAufBuehne();
+      if (dead) throw ABBRUCH;
+      set('vorlesen');
+      if (dead) throw ABBRUCH;
+      const reason = await window.SMLSpeech.readQuestion(q.id).promise;
+      log('frage-ton', { nr: S.tierIdx + 1, reason });
+      // Beim Tabwechsel endet die Aufnahme. Keine Bedenkzeit im Hintergrund
+      // verbrauchen und den Satz bei der Rückkehr nicht von vorne beginnen.
+      if (document.hidden) await warteAufBuehne();
+    }
+    if (dead) throw ABBRUCH;
+    set('frage');
+  }
+
   // ---------- Eine Frage ----------
   async function frage(idx, q, isFinal) {
     // Nachzügler aus wartend aufnehmen (Ehrenrunde, 0 € Einsatz, kein Einfluss auf Jackpot)
@@ -747,7 +772,8 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
     if (szAnsage) play(szAnsage, 'ansage');
     else if (reaction) play(reaction, 'reaktion');
     await until(t0 + sec(isStudio && !shown ? SML.TAKT.studioKarte : SML.TAKT.karte));
-    if (reaction) await until(Infinity, () => !Duo.talking());
+    // Erst nach der Moderation die Vorhang-Taste zeigen. So wirkt sie sofort.
+    if (reaction || (szAnsage && mitFrageton(q))) await until(Infinity, () => !Duo.talking());
 
     // 2. Antwortphase: Weiterreichen (einzeln mit Vorhang) ODER Solo / Studio
     // Kein Duo.cut() bei Uhrstart oder Vorhang – Vera/Julian sprechen ihre Ansage sauber zu Ende.
@@ -761,7 +787,7 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
         await until(Infinity, () => S.curtainOk);
         S.curtainOk = false;
 
-        set('frage');
+        await zeigeFrage(q, pi === 0);
         log('lesbar', { nr: idx + 1, player: hp.id });
         const oneDone = () => !!(S.ans[hp.id] && S.ans[hp.id].locked);
         await runTimerLoop(q, isFinal, oneDone, now());
@@ -772,7 +798,7 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
         const c = connectedHumans().filter(p => S.ans[p.id]);
         return c.length > 0 && c.every(p => S.ans[p.id].locked);
       };
-      set('frage');
+      await zeigeFrage(q);
       log('lesbar', { nr: idx + 1 });
       if (szAnsage) {
         await until(t0 + sec(SML.TAKT.ansageMax) - VORLAUF, () => !Duo.talking() || alleDrin());
@@ -964,13 +990,12 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
   }
 
   async function tafel(q, alleWeiter, automatic = false) {
-    const direct = automatic || S.tafelShown;
-    const clip = !S.tafelShown && film.available(q) ? film : null;
+    const first = !S.tafelShown;
     S.tafelShown = true;
     S.weiter.clear();
     S.vor = false;
     if (window.SMLSpeech) window.SMLSpeech.cancel('tafel');
-    const auf = clip || direct ? null : pickLine('tafelAuf', { max: 5.5, ruhe: 3, strictRuhe: true });
+    const auf = automatic || !first || film.available(q) ? null : pickLine('tafelAuf', { max: 5.5, ruhe: 3, strictRuhe: true });
     const aufPl = auf ? play(auf, 'tafel') : null;
     const t0 = now(), ctl = {};
     let zu = false;
@@ -988,6 +1013,8 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
       try { await until(Infinity, () => !window.SMLSpeech?.speaking() || alleWeiter()); }
       finally { off?.(); }
       if (alleWeiter()) return;
+      // Erst jetzt entscheiden. Beim Nachladen kann der aktuelle Dialog dazugekommen sein.
+      const clip = first && film.available(q) ? film : null;
       set('tafel');
       Promise.resolve(view.tafel(q, ctl, last, {autoRun,clip})).catch(e => {
         console.error('Erklärbühne', e);
@@ -1366,6 +1393,7 @@ const Stage = {
     if (this.offRevealSpeech) { this.offRevealSpeech(); this.offRevealSpeech = null; }
     if (this.h) { this.h.destroy(); this.h = null; }
     $('#card').innerHTML = '';
+    delete $('#card').dataset.vorlesen;
     $('#answer').innerHTML = '';
     $('#answer').classList.remove('locked', 'revealed');
     $('#reveal').hidden = true;
@@ -1602,6 +1630,8 @@ const Stage = {
     this.renderCurtain(st, 'Geheime Wahl vor der 1-%-Frage', 'Wahl öffnen');
   },
 
+  p_vorlesen(st) { this.p_frage(st); },
+
   p_frage(st) {
     $('#stufe-card').hidden = true;
     $('#blatt').hidden = true;
@@ -1609,23 +1639,39 @@ const Stage = {
 
     const activeId = this.me === 'pass' ? (st.passTurn && st.passTurn.playerId) : this.me;
     const activePlayer = activeId ? st.players.find(p => p.id === activeId) : null;
+    const reading = st.phase === 'vorlesen';
     const label = activePlayer && this.me === 'pass'
       ? `${activePlayer.name}${activePlayer.ehre ? ' · Ehre' : ` · ${eur(activePlayer.money)}`}`
       : `Frage ${st.nr}/${st.total}`;
 
     const c = $('#card');
     const onPhone=st.mode==='studio' && !activePlayer && st.q.type==='choice';
-    c.innerHTML = UI.card(st.q, {
-      label:onPhone?'Am Handy wählen':label,
-      tier: st.tier,
-      isFinal: st.isFinal,
-      extraBonus: st.q && st.q.type === 'text' && st.T > 0 ? '+5\u00A0s Tastatur' : '',
-    });
-    c.classList.toggle('phone-choice',onPhone);
-    c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
+    const caption = reading ? 'Frage wird vorgelesen' : onPhone ? 'Am Handy wählen' : label;
+    // Beim Freigeben der Eingabe bleiben Bild und Text stehen, auch in der Lupe.
+    if (!reading && c.dataset.vorlesen === st.q.id && c.querySelector('.qnum')) {
+      c.querySelector('.qnum').textContent = caption;
+      delete c.dataset.vorlesen;
+    } else {
+      c.innerHTML = UI.card(st.q, {
+        label: caption,
+        tier: st.tier,
+        isFinal: st.isFinal,
+        extraBonus: st.q && st.q.type === 'text' && st.T > 0 ? '+5\u00A0s Tastatur' : '',
+      });
+      if (reading) c.dataset.vorlesen = st.q.id;
+      c.classList.toggle('phone-choice',onPhone);
+      c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
+    }
 
     const box = $('#answer');
-    if (activePlayer) {
+    if (reading) {
+      if (st.q.type === 'choice') {
+        UI.answer(box, st.q, { readOnly: true });
+        box.querySelectorAll('.opt').forEach(button => { button.disabled = true; });
+      } else {
+        box.innerHTML = activePlayer ? '' : '<p class="buehne-tipp">Frage wird vorgelesen</p>';
+      }
+    } else if (activePlayer) {
       if (this.h) { this.h.destroy(); this.h = null; }
       const h = this.h = UI.answer(box, st.q, {
         jokerAvail: activePlayer.jokerAvail,
