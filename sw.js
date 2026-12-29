@@ -6,9 +6,9 @@
 // - Cache-Name = VERSION + Inhalts-Stempel: Jede Änderung an einer gelisteten Datei ergibt einen neuen Cache, der
 //   alte wird beim Aktivieren gelöscht – offline gibt es nie alte und neue Dateien gemischt.
 // - Nur relative Pfade: Auf GitHub Pages liegt alles unter /ein-prozent/, lokal unter /.
-const VERSION = 'ein-prozent-v31';
+const VERSION = 'ein-prozent-v32';
 // <precache> – erzeugt von tools/build-sw.js, nicht von Hand ändern
-const BUILD = '4a4dd9c013';
+const BUILD = 'a2f266efbf';
 const PRECACHE = [
   'css/explain.css', 'css/fonts.css', 'css/style.css', 'fonts/bricolage-grotesque.woff2', 'fonts/caveat-500.woff2',
   'fonts/caveat-700.woff2', 'fonts/inter.woff2', 'icons/apple-touch-icon.png', 'icons/icon-192.png',

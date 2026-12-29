@@ -1041,11 +1041,12 @@
     const einstiege = [];
     // Nach den reinen Filmrunden gibt es nur noch wenige Gelegenheiten,
     // zwei zusammengehörige Kulissen im selben Spiel zu zeigen.
-    const gemischt = !runden && preferred.some(list => list.length > 1);
+    const kurzNachVier = kurz && seenArr.length >= 4*N && !preferred.every(list=>list.some(q=>gefragt[q.id]));
+    const gemischt = (!runden || kurzNachVier) && preferred.some(list => list.length > 1);
     if (rng() < (gemischt ? .85 : .38)) {
       // Bei gemischtem Vorrat den Rückbezug aus der regulären Reserve
       // zulassen. Ein vollständiger Filmabend hat immer Vorrang.
-      const angebot = runden ? preferred : freshByTier;
+      const angebot = runden && !gemischt ? preferred : freshByTier;
       const mitPaar = angebot.map(list => list.filter(q => profil(q).paar));
       for (let i=0; i<Math.floor(N/2); i++) for (const q of mitPaar[i]) {
         const x=profil(q);
@@ -1268,7 +1269,11 @@
           // Sprachaufgaben übrig. Ab der Mitte fehlende Sprachplätze auffüllen,
           // solange das Ziel (einschließlich der Endspurtreserve) offen ist.
           const wortbedarf = x.wort && !wortvoll && i >= N/2 && gemischt ? 3 : 0;
-          const score = wortbedarf + auswahl -isRep * 100 - agePenalty + needWeight + supplyWeight + jitter + wechsel + bonus + spaet;
+          // Bei knappem Tonvorrat zuerst die häufigere Kategorie nehmen.
+          // Damit bleibt für die vierte Partie eine Ausweichmöglichkeit.
+          const mehrfach = schonen && runden > 1 && preferred[i].length < 8
+            ? preferred[i].filter(y => y.cat === q.cat).length - 1 : 0;
+          const score = 9 * mehrfach + wortbedarf + auswahl -isRep * 100 - agePenalty + needWeight + supplyWeight + jitter + wechsel + bonus + spaet;
           scored.push({ q, isRep, score });
         }
         scored.sort((a, b) => b.score - a.score);
@@ -1343,10 +1348,12 @@
               // Nach vier Runden und erst bei lückenhaften Ansagen dürfen die
               // drei Stufen vor dem Finale auf weitere fertige Lösungsfilme
               // zurückgreifen, falls mit Ansagen kein Bild-Wort-Wechsel gelang.
+              // In langen Serien ab der elften Partie dürfen auch andere
+              // frische Karten den fehlenden Bild- oder Wortkniff ergänzen.
               if (nurFertig && vorlesen && !komplett && seenArr.length >= 4*N && !mitWechsel(best)) {
                 const reserve = cands.slice();
                 for (let i=N-4; i<N-1; i++) {
-                  const extra = freshByTier[i].filter(q => ready.has(q.id) && !gefragt[q.id] &&
+                  const extra = freshByTier[i].filter(q => (ready.has(q.id) && !gefragt[q.id] || seenArr.length >= 10*N) &&
                     !cands[i].includes(q) && (q.svg || kniff(profil(q))));
                   if (extra.length) reserve[i] = cands[i].concat(extra);
                 }
