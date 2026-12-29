@@ -143,6 +143,19 @@ export function createStudio(compact=false,_panorama,_actors,makeRelief) {
       row.append(btn);
     }
   }
+  function prepareTrack(){
+    if(!mechanism&&!loading){
+      loading=import('./gala-wood.js').then(m=>m.loadMechanism(T)).then(m=>{
+        mechanism=m;
+        if(!lost&&lesson?.id==='p-kugelbahn'&&!manual){
+          if(run<1 && !lesson.still)run=0;
+          previous=0;
+          updateModel();wake();
+        }
+      }).catch(()=>{loading=null;});
+    }
+    return loading;
+  }
   function updateModel(){
     clearModel();
     const l=lesson;
@@ -152,14 +165,7 @@ export function createStudio(compact=false,_panorama,_actors,makeRelief) {
     if(!manual){
       try{
         if(l.id==='p-kugelbahn'&&!compact){
-          if(!mechanism&&!loading){
-            loading=import('./gala-wood.js').then(m=>m.loadMechanism(T)).then(m=>{
-              mechanism=m;
-              if(!lost&&lesson?.id==='p-kugelbahn'&&!manual){
-                updateModel();wake();
-              }
-            }).catch(()=>{loading=null;});
-          }
+          prepareTrack();
           if(mechanism)model=mechanism.scene(l.step,l.final);
         }
         if(!model&&maker)model=maker(T,l.id,l.step,l.final);
@@ -169,7 +175,7 @@ export function createStudio(compact=false,_panorama,_actors,makeRelief) {
         }
         if(model){
           (compact?diagram:props.prop).add(model.root);
-          if(model.wood&&model.seconds)duration=model.seconds;
+          if(model.wood&&model.seconds)duration=Math.max(model.seconds,(l.ms||0)*.00088);
         }
       }catch(e){clearModel(); console.warn('3D-Modell nicht verfügbar',l.id,e);}
     }
@@ -248,7 +254,7 @@ export function createStudio(compact=false,_panorama,_actors,makeRelief) {
     Object.assign(lesson,info);
     if(compact){screen(lesson.image);if(!canvas.isConnected)lesson.image.prepend(canvas);}
     previous=0;run=info.still?1:0;
-    duration=info.id==='p-kugelbahn'?(info.step===3?4.8:3.5):Math.min(10,Math.max(1.4,info.ms*.00084));
+    duration=info.id==='p-kugelbahn'?(info.step===3?4.8:3.5):Math.min(18,Math.max(1.4,info.ms*.00087));
     updateModel();wake();
   }
 
@@ -280,8 +286,7 @@ export function createStudio(compact=false,_panorama,_actors,makeRelief) {
     const bottom=small?l.controls.offsetTop:l.caption.offsetTop;
     l.el.style.setProperty('--deck',(height-bottom+6)+'px');
     const end=bottom-(model?l.board.offsetHeight+12:4);
-    const live=document.body.dataset.mode==='studio' && l.el.classList.contains('mit-regie') && width>=800 && width>=height && height>=560;
-    const h=Math.max(1,end-top),w=width*(small?.68:live?.623:.98);
+    const h=Math.max(1,end-top),w=width*(small?.68:.97);
     l.box={u:small?.65:.5,v:(end+top)/height*.5,h,w};
     // Im Hochformat erhält die Abbildung den Platz zwischen Text und
     // Bedienung. Nur der Rahmen wächst, das SVG behält sein Seitenverhältnis.
@@ -341,7 +346,7 @@ export function createStudio(compact=false,_panorama,_actors,makeRelief) {
       props.prop.scale.setScalar(k);props.prop.position.set(0,y,0);
       props.prop.updateMatrixWorld(true);
       props.stage('table',1,model,!!net);
-      const full=span(model.wood?4.9*k:net?2.36*k:0,model.wood?2.8*k:net?2.5*k:2.72*k);
+      const full=span(model.wood?4.9*k:net?2.36*k:0,model.wood?2.84*k:net?2.5*k:2.72*k);
       const tilt=wide ? .105 : model.wood||net ? 0 : .026;
       shotAt(0,y,0,full,arc,tilt,b.u,b.v,wide?3.3:4.7);
       fit(camera,b,pad);
@@ -370,7 +375,7 @@ export function createStudio(compact=false,_panorama,_actors,makeRelief) {
     if(!dirty&&now<nextDraw){raf=requestAnimationFrame(draw);return;}
     const elapsed=previous?Math.max(0,(now-previous)/1000):0;
     previous=now;nextDraw=now+1000/36;
-    if(!stop)run=Math.min(1,run+elapsed/Math.max(.7,duration));
+    if(!stop)run=Math.min(1,run+Math.min(elapsed,.15)/Math.max(.7,duration));
     if(calm)run=1;
     canvas.dataset.progress=String(run);
     if(compact&&!model)return;
@@ -424,5 +429,14 @@ export function createStudio(compact=false,_panorama,_actors,makeRelief) {
   document.addEventListener('visibilitychange',()=>{previous=0;sync();});
   motion.addEventListener?.('change',sync);
   sync();
-  return {present,sync,wake:()=>{previous=0;wake();},turn:key=>lesson?.turn(key),ids:[...models.keys()]};
+  // Dieselbe Kamera exportiert die Modellfilme. Ein stehender Abspieltakt
+  // macht jeden Bildzeitpunkt unabhängig von der Rechenzeit des Geräts.
+  function capture(progress){
+    if(!paused()||!model||!Number.isFinite(progress)||lost)throw Error('Modell nicht aufnahmebereit');
+    cancelAnimationFrame(raf);
+    run=clamp(progress,0,1);dirty=true;previous=0;
+    draw(performance.now());
+    return canvas;
+  }
+  return {present,sync,prepareTrack,capture,wake:()=>{resize=true;previous=0;wake();},turn:key=>lesson?.turn(key),ids:[...models.keys()]};
 }

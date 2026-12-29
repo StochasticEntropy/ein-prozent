@@ -480,9 +480,9 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
   }
   let mini;
   function compactModel(id) {
-    return import('../show/js/gala-models.js').then(({models})=>{
+    return import('./gala-models.js').then(({models})=>{
       if(!models.has(id))return null;
-      return mini ||= import('../show/js/gala.js').then(m=>root.quizModel=m.createStudio(true));
+      return mini ||= import('./gala.js').then(m=>root.quizModel=m.createStudio(true));
     }).catch(()=>null);
   }
   // Ohne das große Erklärungspaket enthält die Kurzlösung alle drei Ziele.
@@ -545,10 +545,6 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
         };
         $('.ex-skip').before(toggle);
       }
-      // Am Telefon steht die sprechende Person beim Untertitel, die Tafel behält die ganze Breite.
-      const closeUp=document.createElement('span');
-      closeUp.className='ws-closeup'; closeUp.setAttribute('aria-hidden','true');
-      $('.ws-caption').prepend(closeUp);
     }
     const inerted = [...document.body.children].filter(c=>!c.inert && c.tagName !== 'SCRIPT');
     inerted.forEach(c=>{c.inert=true;});
@@ -557,13 +553,36 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
     let due=0, left=0, current, read, anims=[], replayCount=0, replayTimer, landing;
     const result = new Promise(resolve=>{finishPromise=resolve;});
     const speakBtn = $('.ex-speak'), pauseBtn=$('.ex-pause'), img=$('.ws-image');
+    if (gala && document.body.dataset.mode==='studio') {
+      // Die Regie bleibt auf dem Telefon verfügbar. Ein Tipp auf die Bühne
+      // hält an und holt sämtliche lokalen Bedienflächen zurück.
+      const showControls=document.createElement('button');
+      showControls.type='button';
+      showControls.className='ws-regie';
+      showControls.setAttribute('aria-label','Pause und Steuerung zeigen');
+      showControls.innerHTML='<i></i><i></i>';
+      showControls.onclick=()=>{pause(true);pauseBtn.focus({preventScroll:true});};
+      $('.ws-panel').append(showControls);
+      el.addEventListener('click',e=>{
+        if(e.detail && el.classList.contains('ws-film') && e.target.closest('.ws-set')){
+          e.preventDefault();e.stopPropagation();pause(true);
+        }
+      },true);
+      el.addEventListener('keydown',e=>{if(e.key==='Tab'&&el.classList.contains('ws-film'))pause(true);},true);
+    }
+    function filmFrame(){
+      el.classList.toggle('ws-film',!!$('.ws-regie') && !paused && i>=0 && i<n && !reduced);
+    }
     function syncSpeak() {
       if (i===n && auto?.end==null) pauseBtn.hidden=!voice && !paused;
       if (!speakBtn) return;
-      speakBtn.disabled = !(speech ? speech.canSpeakManual() : canSpeak);
+      const digital=gala && !!speech?.clipFor;
+      const clip=digital && speech.clipFor(q.id,i);
+      speakBtn.hidden=digital && !clip;
+      speakBtn.disabled = !(digital ? speech.canSpeakManual(clip) : speech ? speech.canSpeakManual() : canSpeak);
       speakBtn.textContent = voice ? 'Stopp' : 'Vorlesen';
       speakBtn.setAttribute('aria-pressed',String(!!voice));
-      speakBtn.title = speakBtn.disabled ? 'Ton und eine deutsche Gerätestimme werden benötigt' : '';
+      speakBtn.title = speakBtn.disabled ? 'Ton und eine Aufnahme werden benötigt' : '';
     }
     function stop() {
       ++epoch; clearTimeout(timer);
@@ -596,7 +615,7 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
       box.textContent='Holzmodell wird geladen …';
       box.oncancel=e=>{e.preventDefault();leaveWood();};
       el.append(box);box.showModal();
-      import('../show/js/wood.js').then(m=>{
+      import('./wood.js').then(m=>{
         if(box===wood)return m.playWood(box,leaveWood);
       }).catch(()=>{
         if(box!==wood)return;
@@ -616,7 +635,7 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
       done=true; leaveWood(); clearTimeout(replayTimer); stop(); cancelModel?.(); offVoice?.(); onClose?.(how);
       removeEventListener('keydown',key,true);
       document.removeEventListener('visibilitychange',hidden);
-      if (gala) root.SMLStage?.release(el);
+
       el.remove(); (gala?root.gala3D:root.quizModel)?.sync(); document.body.classList.remove('explaining');
       inerted.forEach(c=>{c.inert=false;});
       if (opener?.isConnected && opener.matches('button, a[href], summary')) opener.focus({preventScroll:true});
@@ -633,8 +652,7 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
       const seq=epoch;
       if (done) return;
       const start=performance.now(), spoken=current;
-      // Ein Auftrag kann noch auf die lokale Stimme warten. Erst onstart
-      // bewegt den Mund. Späte Rückmeldungen alter Sätze bleiben wirkungslos.
+      // Die Sprechspur kann später starten. Rückmeldungen alter Sätze ignorieren.
       const speaking=value=>{ if (seq===epoch && !done) el.dataset.speaking=value; };
       delete el.dataset.speaking;
       const sp=onSpeak?.({...current,manual,onStart:()=>speaking('1'),onEnd:()=>speaking('0')});
@@ -646,7 +664,14 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
         speaking('0');
         voice=null; syncSpeak();
         if (reason==='ended') read=spoken;
-        if (spoken!==current) { announce(); if (!paused) run(); return; }
+        if (spoken!==current) {
+          announce();
+          if(!paused){
+            if(spoken.wholeLine && spoken.wholeLine===current.wholeLine)arm(Math.max(1000,left));
+            else run();
+          }
+          return;
+        }
         arm(Math.max(left-(performance.now()-start),reason==='ended'?850:500));
       };
       Promise.resolve(sp.promise || sp).then(complete,()=>complete('error'));
@@ -680,7 +705,8 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
       const end=sentences.findIndex(line=>/\b[A-H]\b/.test(line));
       const intro=end>0 ? sentences.slice(0,end).join(' ') : 'Kugel '+i;
       const after=sentences.slice(Math.max(0,end)).join(' ');
-      const preview=current={...full,text:intro,board:'Kugel '+i};
+      const wholeLine=s.studioLine ? full.text : undefined;
+      const preview=current={...full,text:intro,wholeLine,board:'Kugel '+i};
       svg.setAttribute('aria-label',intro);
       function arrive() {
         if (done || current!==preview) return;
@@ -688,7 +714,14 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
         el.dataset.landed='1';
         svg.setAttribute('aria-label',description);
         area.replaceChildren(board(q,s));
-        current={...full,text:after};
+        current={...full,text:after,wholeLine};
+        if(wholeLine){
+          $('.ex-text').textContent=after;
+          left=Math.max(1800,after.length*55);
+          announce();
+          if(!paused && !voice)arm(left);
+          return;
+        }
         left=Math.max(2800,after.length*62);
         if (voice) return;
         announce();
@@ -709,17 +742,16 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
         isFinal:final,solution:final?solution:'',merk:final?text:''};
       $('.ex-qtext').innerHTML=q.q;
       if (!final) underline($('.ex-qtext'),s);
-      $('.ex-who').textContent=cast[side]?.name || (final?'Lösung':'');
+      $('.ex-who').textContent=final?'Lösung':cast[side]?.name||'';
       $('.ws-caption').classList.toggle('ws-other',side==='b');
-      actors(side,final);
-      if (gala) $('.ws-closeup').innerHTML=root.SMLDuo.faceHtml(side==='a'?'v':'h',final?'happy':'speaking');
+      if(!gala)actors(side,final);
       const frame=final && q.id!=='p-kugelbahn' ? n-1 : i;
       const proof=gala&&root.SMLStage?.picture(q,s,frame,steps,final);
       const drawing=proof?{type:'folge'}:art(q,spec,frame);
       img.hidden=drawing.type==='anschrift';
       img.dataset.kind=drawing.type;
       if(proof)img.replaceChildren(proof);else img.innerHTML=drawing.html || '';
-      if(gala)root.SMLStage?.demonstration(el,side,i,final,paused);
+
       if (drawing.type==='weichen') cancelModel=root.QuizMarble.render(img,i,reduced || paused);
       if (drawing.type==='bildhinweis') root.PictureCues.apply(img.querySelector('svg'),q,spec,frame,reduced || final || paused);
       delete img.dataset.style;
@@ -741,10 +773,11 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
       $('.ws-count').textContent=final?'Lösung':`${i+1} / ${n}`;
       $('.ex-next').textContent=final?'Fertig':'Weiter';
       $('.ex-back').disabled=i===0;
+      syncSpeak();
       pauseBtn.hidden=final && auto?.end==null && !voice;
       for (const [k,d] of [...el.querySelectorAll('.ex-dots i')].entries()) d.classList.toggle('on',k<=i);
       area.scrollTop=0; $('.ws-caption').scrollTop=0;
-      el.dataset.step=i; el.dataset.final=String(final);
+      el.dataset.step=i; el.dataset.final=String(final); filmFrame();
       if(gala)root.SMLStage?.outline(el,steps,i,solution,go=>{
         if(go===i && i<n){paused=false;state();freeze(false);}
         else pause(true);
@@ -762,7 +795,7 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
       else run();
       {
         const snapshot=current;
-        const info={el,id:q.id,who:side==='a'?'v':'h',step:Math.min(i,n-1),final,ms:left,still:paused||reduced,onModelFinish};
+        const info={el,id:q.id,step:Math.min(i,n-1),final,ms:left,still:paused||reduced,onModelFinish};
         const studio=gala?root.gala3D:root.quizModel;
         if(studio)studio.present(info);
         else if(!gala||root.prepareStudio)(gala?root.prepareStudio():compactModel(q.id)).then(stage=>{
@@ -782,7 +815,7 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
       cancelModel?.pause?.(value);
     }
     function state() {
-      el.classList.toggle('ws-paused',paused);
+      el.classList.toggle('ws-paused',paused);filmFrame();
       pauseBtn.textContent=paused?'Fortsetzen':'Pause';
       pauseBtn.setAttribute('aria-pressed',String(paused));
     }
@@ -3706,8 +3739,8 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
 })(typeof window !== 'undefined' ? window : globalThis);
 ;
 /* js/speech.js */
-// Sprachausgabe (Web Speech API, nur deutsche Gerätestimmen) für neue Dialoge, Kurz-Erklärungen und die Erklär-Bühne in „Schluss mit lustig“.
-// Streng stumm bei ?stumm=1, ton: false oder auf Studio-Pulten (padMode): ruft dort NIEMALS speechSynthesis.speak auf!
+// Nur geprüfte Lösungsaufnahmen aus Google AI Studio Speech über den gemeinsamen Bühnenbus.
+// Bei fehlendem Clip bleibt der Untertitel. prepareText bleibt für die Filmwerkzeuge erhalten.
 (function (root) {
   'use strict';
 
@@ -3840,231 +3873,191 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
       .replace(/([.!?])\.+(?=\s|$)/g, '$1').trim();
   }
 
-  const FEMALE_RE = /\b(anna|petra|helena|katja|amala|hedda|marlene|vicki|claire|steffi|sarah|female|weiblich)\b/i;
-  const MALE_RE = /\b(markus|yannick|martin|viktor|conrad|killian|stefan|hans|daniel|male|männlich)\b/i;
-  const NOVELTY_RE = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|jester|organ|wobble|whisper|zarvox|trinoids|bubbles|boing|bells|bad news|good news|albert|cellos|superstar)\b/i;
-
-  // Die Wahl gilt nur auf diesem Gerät. Sie wird nie Teil der Regie- oder Pultdaten.
-  const regions = ['de-DE', 'de-CH', 'de-AT'];
-  const voiceHandlers = new Set();
-  const storageKey = 'sml-voice';
-  let choice = 'auto';
-  let listSeen = false;
-  try {
-    const saved = root.localStorage.getItem(storageKey);
-    if (regions.includes(saved) || /^voice:de(?:-|:)/.test(saved)) choice = saved;
-  } catch { /* Ohne Speicher gilt die Wahl für diese Sitzung. */ }
-
-  function german(tag) {
-    const parts = String(tag || '').replace(/_/g, '-').split('-');
-    if (parts.shift().toLowerCase() !== 'de') return '';
-    const region = parts.find(p => /^[a-z]{2}$/i.test(p));
-    return region ? 'de-' + region.toUpperCase() : 'de';
+  // Die Freigabe und Inhaltsprüfung erfolgen bei der Produktion. Zur Laufzeit
+  // dürfen nur die im Register hinterlegten Zeilen und Dateischlüssel auf die Bühne.
+  function valid(clip) {
+    return !!clip && typeof clip.key === 'string' && /^[a-f0-9]{24}$/i.test(clip.key) &&
+      Number.isFinite(clip.duration) && clip.duration > 0 &&
+      (clip.who === 'v' || clip.who === 'h') && typeof clip.text === 'string' && !!clip.text.trim();
   }
 
-  function preferredLocales() {
-    const nav = root.navigator || {};
-    const tags = [...(nav.languages || []), nav.language];
-    const locales = tags.map(german).filter(lang => regions.includes(lang));
-    if (regions.includes(choice)) locales.unshift(choice);
-    return [...new Set(locales)];
+  function clipFor(id, index) {
+    const lines = root.SML_RECORDINGS?.[id];
+    const clip = Array.isArray(lines) && Number.isInteger(index) && index >= 0 && lines[index];
+    return valid(clip) ? clip : null;
   }
 
-  const voiceId = v => 'voice:' + german(v.lang) + ':' + (v.voiceURI || v.name);
-
-  function scoreVoice(v, preferred) {
-    const rank = preferred.indexOf(german(v.lang));
-    let score = rank < 0 ? 0 : (preferred.length - rank) * 20;
-    if (v.default) score += 5;
-    if (/premium|enhanced|natural|neural/i.test(v.name)) score += 10;
-    if (NOVELTY_RE.test(v.name)) score -= 80;
-    return score;
-  }
-
-  function selectVoice(voices, who = 'v') {
-    const male = who === 'h' || who === 'b';
-    const pitch = male ? 0.9 : 1.03;
-    const preferred = preferredLocales();
-    const list = (Array.isArray(voices) ? voices : []).filter(v => v && german(v.lang) && v.localService !== false)
-      .sort((a, b) => scoreVoice(b, preferred) - scoreVoice(a, preferred));
-    const exact = list.find(v => voiceId(v) === choice);
-    if (exact) return { voice: exact, pitch };
-    if (!list.length) return { voice: null, pitch };
-    const natural = list.filter(v => !NOVELTY_RE.test(v.name));
-    const usable = natural.length ? natural : list;
-    const first = usable[0];
-    const sameRegion = usable.filter(v => german(v.lang) === german(first.lang));
-    const vera = sameRegion.find(v => FEMALE_RE.test(v.name)) ||
-      sameRegion.find(v => !MALE_RE.test(v.name)) || first;
-    const cast = preferred.length ? sameRegion : usable;
-    const julian = cast.find(v => v !== vera && MALE_RE.test(v.name)) ||
-      sameRegion.find(v => v !== vera) || vera;
-    return { voice: male ? julian : vera, pitch: vera === julian ? pitch : 1 };
+  function hasClip(clip) {
+    return valid(clip) && Object.values(root.SML_RECORDINGS || {}).some(lines =>
+      Array.isArray(lines) && lines.some(row => row?.key === clip.key &&
+        row.who === clip.who && row.text === clip.text && row.duration === clip.duration));
   }
 
   function supported() {
-    return !!(root.speechSynthesis && typeof root.SpeechSynthesisUtterance === 'function');
+    return !!(FX?.getAudioContext && FX.voiceBus && (root.AudioContext || root.webkitAudioContext) &&
+      typeof root.fetch === 'function');
   }
 
-  // Nie ohne explizit lokale deutsche Stimme an speak() übergeben. Auch eine geleerte Liste ist verbindlich.
-  function getVoices() {
-    if (!supported()) return [];
-    try {
-      const voices = Array.from(root.speechSynthesis.getVoices());
-      if (voices.length) listSeen = true;
-      return voices.filter(v => v && v.localService === true && german(v.lang));
-    } catch { return []; }
-  }
-
+  // Kompatibilität für ältere Bedienoberflächen. Aufnahmen haben eine feste Besetzung.
+  function selectVoice() { return { voice: null, pitch: 1 }; }
   function voiceInfo() {
-    const list = getVoices();
-    const voices = list.map(v => ({ id: voiceId(v), name: v.name, lang: german(v.lang) }));
-    const { voice } = selectVoice(list);
-    const locale = preferredLocales()[0] || (voice && german(voice.lang)) || 'de-DE';
-    const fallback = choice.startsWith('voice:') ? !voices.some(v => v.id === choice)
-      : !!voice && german(voice.lang) !== locale;
-    return { choice, voices, locale, voice, fallback, supported: supported() };
+    return { choice: 'auto', voices: [], locale: 'de-DE', voice: null, fallback: false, supported: supported() };
   }
-
-  function setVoice(id) {
-    if (id !== 'auto' && !regions.includes(id) && !getVoices().some(v => voiceId(v) === id)) return false;
-    choice = id;
-    try { root.localStorage.setItem(storageKey, choice); } catch { /* Sitzungswahl */ }
-    refreshVoices();
-    return true;
-  }
-
+  function setVoice(id) { return id === 'auto'; }
+  const voiceHandlers = new Set();
   function onVoicesChange(fn) {
     voiceHandlers.add(fn);
     return () => voiceHandlers.delete(fn);
   }
 
-  function refreshVoices() {
-    const voices = getVoices();
-    if (active && active.waiting && voices.length) active.start(voices);
+  function soundOn() {
+    return !padMode && supported() && !FX.STUMM && !!FX.ton?.on && !FX.muted?.();
+  }
+  function canSpeakManual(clip) {
+    return soundOn() && (!arguments.length || hasClip(clip));
+  }
+  function isAllowed(...args) { return vorlesenOn && canSpeakManual(...args); }
+
+  function notifyState() {
+    for (const fn of stateHandlers) {
+      try { fn(!!active, active ? active.key : null); } catch { /* Anzeige optional */ }
+    }
+  }
+  function refresh() {
     for (const fn of voiceHandlers) {
-      try { fn(); } catch { /* Die Show läuft auch ohne Einstellungsanzeige weiter. */ }
+      try { fn(); } catch { /* Anzeige optional */ }
     }
     notifyState();
   }
-
-  if (supported()) {
-    if (root.speechSynthesis.addEventListener) root.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
-    if (root.addEventListener) {
-      root.addEventListener('languagechange', refreshVoices);
-      root.addEventListener('pageshow', refreshVoices);
-      root.addEventListener('pagehide', () => cancel('pagehide'));
-    }
-    getVoices(); // Startet auch die asynchrone Ermittlung, bevor die erste Erklärung beginnt.
-  }
-
-  function soundOn() {
-    return !padMode && !(FX && (FX.STUMM || (FX.ton && !FX.ton.on))) && supported();
-  }
-
-  function isAllowed() {
-    return vorlesenOn && soundOn() && (getVoices().length > 0 || !listSeen);
-  }
-
-  function canSpeakManual() {
-    return soundOn() && getVoices().length > 0;
-  }
-
-  function notifyState() {
-    const sp = !!active;
-    const key = active ? active.key : null;
-    for (const fn of stateHandlers) {
-      try { fn(sp, key); } catch { /* egal */ }
-    }
-  }
-
   function onStateChange(fn) {
     if (typeof fn !== 'function') return () => {};
     stateHandlers.add(fn);
-    try { fn(!!active, active ? active.key : null); } catch { /* egal */ }
+    try { fn(!!active, active ? active.key : null); } catch { /* Anzeige optional */ }
     return () => stateHandlers.delete(fn);
   }
 
-  function maybeUnduck() {
-    if (FX && FX.duckSfx && !(root.SMLDuo && typeof root.SMLDuo.talking === 'function' && root.SMLDuo.talking())) {
-      FX.duckSfx(false);
-    }
+  // WebKit kennt auch die ältere Rückrufvariante. Ein Promise löst nur einmal auf.
+  function decode(ctx, bytes) {
+    return new Promise((resolve, reject) => {
+      const result = ctx.decodeAudioData(bytes, resolve, reject);
+      result?.then(resolve, reject);
+    });
   }
 
+  // Nur den zuletzt benötigten Satz für Pause/Fortsetzen und Wiederholen behalten.
+  let last = null;
   function cancel(reason = 'cancel') {
-    if (active) active.finish(reason, true);
+    active?.finish(reason);
   }
 
-  function speak(text, { who = 'v', force = false, key = null, onStart, onEnd } = {}) {
-    const clean = prepareText(text);
+  function speak(text, { clip, who, force = false, key = null, onStart, onEnd } = {}) {
     const skip = reason => ({ started: false, promise: Promise.resolve(reason), cancel() {} });
-    if (!clean) return skip('empty');
-    if (!soundOn() || (!force && !vorlesenOn)) return skip('muted');
-    const voices = getVoices();
-    if (!voices.length && listSeen) return skip('no-voice');
+    if (typeof text !== 'string' || !text.trim()) return skip('empty');
+    const allowed = () => soundOn() && (force || vorlesenOn) && !root.document?.hidden;
+    if (!allowed()) return skip('muted');
+    if (!hasClip(clip)) return skip('no-clip');
+    if (text.trim() !== clip.text.trim() || (who != null && who !== clip.who)) return skip('mismatch');
+    if (root.SMLDuo?.talking?.()) return skip('duo');
 
     cancel('replace');
-    let resolve;
+    // Ein onEnd-Handler kann bereits einen neuen Satz angestoßen haben.
+    if (active || !allowed()) return skip('replace');
+    const take = { ...clip };
+    const controller = root.AbortController ? new root.AbortController() : null;
+    let resolve, ctx, source, timer, ducked = false, ready;
     const promise = new Promise(r => { resolve = r; });
-    const job = { key, waiting: true, timer: null, finish, start };
-    active = job;
+    const job = active = { key, finish };
 
-    function finish(reason, stop = false) {
+    function unlisten() {
+      if (ready) ctx.removeEventListener?.('statechange', ready);
+      ready = null;
+    }
+    function finish(reason) {
       if (active !== job) return;
-      active = null; // cancel() kann synchron noch onerror auslösen.
-      clearTimeout(job.timer);
-      if (stop && !job.waiting) {
-        try { root.speechSynthesis.cancel(); } catch { /* bereits beendet */ }
+      active = null;
+      clearTimeout(timer);
+      unlisten();
+      controller?.abort();
+      if (source) {
+        source.onended = null;
+        if (reason !== 'ended') {
+          try { source.stop(); } catch { /* schon beendet */ }
+        }
+        try { source.disconnect(); } catch { /* bereits getrennt */ }
+        source = null;
       }
+      if (ducked && !root.SMLDuo?.talking?.()) FX.duckSfx(false);
       resolve(reason);
-      if (onEnd) try { onEnd(reason); } catch { /* optional */ }
-      maybeUnduck();
+      try { onEnd?.(reason); } catch { /* Anzeige optional */ }
       notifyState();
     }
 
-    function start(available) {
-      if (active !== job || !job.waiting) return;
-      clearTimeout(job.timer);
-      if (!soundOn() || (!force && !vorlesenOn)) return finish('muted');
-      const { voice, pitch } = selectVoice(available, who);
-      if (!voice) return finish('no-voice');
+    function current() {
+      if (active !== job) return false;
+      if (!allowed()) { finish('muted'); return false; }
+      return true;
+    }
+
+    function play(buffer) {
+      if (!current() || source) return;
       try {
-        const u = new root.SpeechSynthesisUtterance(clean);
-        u.voice = voice;
-        if (!u.voice || u.voice.localService !== true || !german(u.voice.lang)) return finish('no-voice');
-        u.lang = german(voice.lang);
-        u.pitch = pitch;
-        let started = false;
-        u.onstart = () => {
-          if (active !== job || started) return;
-          started = true;
-          clearTimeout(job.timer);
-          job.timer = setTimeout(() => finish('timeout', true), clean.length * 130 + 4000);
-          if (onStart) try { onStart(); } catch { /* optional */ }
-        };
-        u.onend = () => finish('ended');
-        u.onerror = () => finish('error');
-        job.waiting = false;
-        job.timer = setTimeout(() => {
-          // Manche Geräte melden den Beginn nicht, obwohl die Stimme spricht.
-          if (root.speechSynthesis.speaking) u.onstart();
-          else finish('timeout', true);
-        }, 3500);
-        if (FX && FX.duckSfx) FX.duckSfx(true);
-        root.speechSynthesis.speak(u);
+        if (ctx.state === 'closed') return finish('error');
+        if (ctx.state !== 'running') {
+          // Das Ladelimit gilt auch für eine noch gesperrte Bühne.
+          if (!ready) {
+            ready = () => play(buffer);
+            ctx.addEventListener('statechange', ready);
+            FX.wecken?.(ctx);
+          }
+          return;
+        }
+        unlisten();
+        if (!hasClip(take)) return finish('no-clip');
+        if (root.SMLDuo?.talking?.()) return finish('duo');
+        const bus = FX.voiceBus();
+        if (!current()) return;
+        if (!bus) return finish('error');
+        source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(bus);
+        source.onended = () => finish('ended');
+        clearTimeout(timer);
+        timer = setTimeout(() => finish('timeout'), Math.ceil(buffer.duration * 1000) + 2000);
+        FX.duckSfx(true);
+        ducked = true;
+        source.start(0);
+        if (active === job) {
+          try { onStart?.(); } catch { /* Anzeige optional */ }
+        }
       } catch { finish('error'); }
     }
 
-    if (voices.length) start(voices);
-    else {
-      // WebKit kann beim ersten Aufruf noch eine leere Liste melden. Nur einmal kurz warten.
-      job.timer = setTimeout(() => {
-        listSeen = true;
-        start(getVoices());
-      }, 1000);
+    async function load() {
+      if (last?.key === take.key) return last.buffer;
+      const response = await root.fetch('loesungen/' + take.key + '.m4a', { signal: controller?.signal });
+      if (!current() || !response.ok) return null;
+      const bytes = await response.arrayBuffer();
+      if (!current()) return null;
+      return decode(ctx, bytes);
     }
+
+    async function start() {
+      try {
+        ctx = FX.getAudioContext();
+        if (!current()) return;
+        if (!ctx || ctx.state === 'closed') return finish('error');
+        timer = setTimeout(() => finish('timeout'), 4000);
+        const buffer = await load();
+        if (!current()) return;
+        if (!Number.isFinite(buffer?.duration) || buffer.duration <= 0) return finish('error');
+        last = { key: take.key, buffer };
+        play(buffer);
+      } catch { finish('error'); }
+    }
+
+    start();
     notifyState();
-    return { started: active === job, promise, cancel: () => finish('cancel', true) };
+    return { started: active === job, promise, cancel: () => finish('cancel') };
   }
 
   function setEnabled(on) {
@@ -4072,35 +4065,23 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
     if (!vorlesenOn) cancel('disabled');
   }
   function isEnabled() { return vorlesenOn; }
-
   function setPadMode(on) {
     padMode = !!on;
-    if (padMode) cancel('pad');
+    if (padMode) { cancel('pad'); last = null; }
+    refresh();
   }
   function isPadMode() { return padMode; }
 
-  if (FX && FX.ton && typeof FX.ton.onChange === 'function') {
-    FX.ton.onChange(on => { if (!on) cancel('ton'); notifyState(); });
-  }
+  FX?.ton?.onChange?.(on => { if (!on) cancel('ton'); refresh(); });
+  root.addEventListener?.('pagehide', () => { cancel('pagehide'); last = null; });
+  root.addEventListener?.('pageshow', refresh);
 
   root.SMLSpeech = {
-    prepareText,
-    selectVoice,
-    voiceInfo,
-    setVoice,
-    onVoicesChange,
-    supported,
-    isAllowed,
-    canSpeakManual,
-    speak,
-    cancel,
+    prepareText, selectVoice, voiceInfo, setVoice, onVoicesChange,
+    supported, clipFor, hasClip, isAllowed, canSpeakManual, speak, cancel,
     speaking: () => !!active,
     activeKey: () => (active ? active.key : null),
-    setEnabled,
-    isEnabled,
-    setPadMode,
-    isPadMode,
-    onStateChange,
+    setEnabled, isEnabled, setPadMode, isPadMode, onStateChange,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 ;
@@ -4456,19 +4437,8 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
 
       const speech = root.SMLSpeech;
       if (FX.STUMM || FX.muted() || speech?.isPadMode()) return timed();
-      if (!hasTake(sc, li)) {
-        // Derselbe Schalter, dieselbe lokale Stimme und dieselbe Abbruchlogik
-        // wie beim Erklären. Ein fehlender Sprecher führt nur zum Untertitel.
-        if (!speech?.isAllowed()) return timed();
-        narration = speech.speak(text, { who, key: 'duo', onStart: () => { ev.ton = true; cue(); } });
-        narration.promise.then(reason => {
-          if (done || myToken !== token) return;
-          if (!cued) return timed();
-          if (reason === 'ended') stats.ended++;
-          fin();
-        });
-        return;
-      }
+      // Fehlende Aufnahmen bekommen ausschließlich ihre Untertitel.
+      if (!hasTake(sc, li)) return timed();
 
       ev.ton = true;
       (async () => {
@@ -4951,44 +4921,6 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
     return parts.join(' · ');
   }
 
-  // Region und Stimme gehören ausschließlich zum abspielenden Gerät.
-  // Das gemeinsame Regie-Protokoll kennt nur „Vorlesen an/aus“.
-  const Speech = root.SMLSpeech?.voiceInfo ? root.SMLSpeech : null;
-  const regionNames = { 'de-DE': 'Deutschland', 'de-CH': 'Schweiz', 'de-AT': 'Österreich' };
-
-  function updateVoiceSettings(scope) {
-    if (!Speech) return;
-    const selectors = scope.querySelectorAll('.cfg-voice-select');
-    if (!selectors.length) return;
-    const { choice, voices, locale, voice, fallback, supported } = Speech.voiceInfo();
-    const auto = 'Automatisch · ' + (regionNames[locale] || 'Deutsch');
-    const option = (id, name) => '<option value="' + esc(id) + '">' + esc(name) + '</option>';
-    let options = option('auto', choice === 'auto' ? auto : 'Automatisch');
-    options += Object.entries(regionNames).map(([id, name]) => option(id, 'Deutsch (' + name + ')')).join('');
-    if (choice.startsWith('voice:') && fallback) options += option(choice, 'Gewählte Stimme fehlt');
-    if (voices.length) {
-      options += '<optgroup label="Stimmen auf diesem Gerät">' +
-        voices.map(v => option(v.id, v.name + ' · ' + v.lang)).join('') + '</optgroup>';
-    }
-
-    let status;
-    if (!supported) status = 'Dieser Browser unterstützt kein Vorlesen.';
-    else if (!voice) status = 'Keine deutsche Stimme auf diesem Gerät verfügbar. Der Text bleibt sichtbar.';
-    else {
-      const language = voice.lang.replace('_', '-');
-      const name = voice.name + ' (' + language + ')';
-      status = fallback ? 'Ersatz auf diesem Gerät · ' + name : 'Auf diesem Gerät · ' + name;
-    }
-    for (const select of selectors) {
-      select.innerHTML = options;
-      select.value = choice;
-      select.disabled = !supported || select.dataset.locked === 'true';
-      select.closest('.cfg-voice').querySelector('[data-voice-status]').textContent = status;
-    }
-  }
-
-  if (Speech) Speech.onVoicesChange(() => updateVoiceSettings(root.document));
-
   // Erzeugt DOM-Panel für alle Show-Einstellungen.
   // opts: { studio: boolean, readOnly: boolean, openMore: boolean, onChange(newCfg, changedKey), onToggleMore(open) }
   function renderSettings(container, rawCfg, opts = {}) {
@@ -5057,14 +4989,9 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
             ${seg('moderation', [['voll', 'Voll'], ['kompakt', 'Kompakt']], c.moderation)}
           </div>
           <div class="cfg-row${vorlesenOff ? ' dim-row' : ''}">
-            <div class="cfg-lbl"><b>Vorlesen</b><small>${vorlesenOff ? 'Bei „Ton aus“ deaktiviert' : 'Fragefilme, Erklärstimme und neue Dialoge'}</small></div>
+            <div class="cfg-lbl"><b>Vorlesen</b><small>${vorlesenOff ? 'Bei „Ton aus“ deaktiviert' : 'Vera und Julian · verfügbare Aufnahmen'}</small></div>
             ${seg('vorlesen', [[true, 'An'], [false, 'Aus']], vorlesenOff ? false : c.vorlesen, vorlesenOff)}
           </div>
-          ${Speech && !Speech.isPadMode() ? `<label class="cfg-row cfg-voice">
-            <span class="cfg-lbl"><b>Stimme für Erklärungen</b></span>
-            <select class="cfg-voice-select" data-locked="${readOnly}" aria-label="Stimme für Erklärungen"></select>
-            <span class="cfg-lbl"><small data-voice-status role="status"></small></span>
-          </label>` : ''}
           <div class="cfg-row cfg-split">
             <div class="cfg-mini">
               <b>Ton</b>
@@ -5081,12 +5008,6 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
 
     const det = container.querySelector('details.more-settings');
     if (det && opts.onToggleMore) det.addEventListener('toggle', () => opts.onToggleMore(det.open));
-
-    const voice = container.querySelector('.cfg-voice-select');
-    if (voice) {
-      updateVoiceSettings(container);
-      if (!readOnly) voice.addEventListener('change', () => Speech.setVoice(voice.value));
-    }
 
     if (!readOnly && opts.onChange) {
       container.querySelectorAll('.seg-btn').forEach(btn => {
@@ -5141,20 +5062,23 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
       [4.95, ''], [5.88, 'Als zweiten Tipp.'], [7.45, ''],
     ],
     out0: [
-      [.42, 'Die Eins bleibt vorne.'], [2.26, 'Wir klappen die Seiten nach hinten.'],
-      [4.67, 'Ah!'], [5.41, 'Der Eins gegenüber liegt die Vier.'], [7.64, ''],
+      [0, "Ich fange am Ende mit der Drei an und gehe die Stufen entlang. Auf die Sechs folgen die Eins, die Fünf, die Zwei und die Vier."],
+      [8.5, "Von der Drei zur Fünf gehe ich drei Felder weiter. Bei dieser Treppe reicht das beim Falten genau bis zur Gegenseite."],
+      [15.4, "Ich lasse die Eins unten. Sechs nach hinten, Drei nach links, Fünf nach rechts und Zwei nach vorn. Welche Zahl kommt jetzt auf den Deckel?"],
+      [24.5, "Die Vier! Links und rechts liegen Drei und Fünf, vorn und hinten Zwei und Sechs. Dem Boden mit der Eins liegt die Vier gegenüber."],
     ],
     out1: [
-      [.62, 'Die erste rollt nach links.'], [3.12, 'Achtet mal auf die nächste Weiche.'],
-      [4.91, 'Die kippt um.'], [6.15, 'Und die Kugel landet in D.'], [7.75, ''],
-      [13.56, 'Wieder links.'], [15.44, 'Aber jetzt steht die Weiche andersrum.'],
-      [17.62, 'Also noch mal links.'], [18.84, 'Dann rechts.'], [19.8, 'Fach B.'], [21.25, ''],
+      [0, "Bei den goldenen Wippen zählt die Reihenfolge. Die Kugel rollt zum tieferen Ende. Erst wenn sie runter ist, kippt die Wippe um."],
+      [8.6, "Vera, lass die erste los. Oben links. Stopp an der linken Weiche in der Mitte! Sie lenkt nach rechts. Weiter! Sie kippt um. Noch mal rechts ins Fach D."],
+      [22.3, "Die zweite nimmt oben die rechte Bahn, dann links und rechts nach F. Die Weiche, an der du angehalten hast, bleibt unberührt."],
+      [31, "Die dritte geht oben links und trifft unsere Weiche wieder. Die erste hat sie nach links gekippt. Also links runter, dann rechts in B."],
     ],
     out2: [
-      [.45, 'An jedem T treffen sich drei Linien.'], [2.76, 'Eine rein, eine raus.'],
-      [4.4, 'Eine bleibt übrig.'], [5.43, 'Da fängt ein Zug an oder hört auf.'], [7.7, ''],
-      [8.47, 'Acht solche Stellen.'], [10.1, 'Zwei Enden pro Zug.'], [12.05, 'Also mindestens vier Züge.'],
-      [13.7, 'Und vier reichen.'], [15.06, 'Pass auf.'], [16.1, ''],
+      [0, "An einer Ecke stoßen zwei Striche zusammen, mitten am Rand drei und innen vier. So lassen sich alle sechzehn Punkte sortieren."],
+      [10, "Ich ziehe von links rein und biege nach unten ab. Schon sind an diesem Punkt zwei Striche verbraucht, einer rein und einer raus."],
+      [17.4, "Bei zwei oder vier Strichen kann ich immer Paare bilden. Nur an den acht Randpunkten mit drei Strichen bleibt je einer übrig."],
+      [26.8, "Dort muss ein Zug anfangen oder aufhören. Wir brauchen also acht Endpunkte, und jeder Zug bringt nur zwei mit."],
+      [33.7, "Vier Züge. Links am Rand, ein Punkt unter der Ecke. Hoch, rechts, dreimal runter, rechts. Dreimal wiederholen, jeweils eine Vierteldrehung nach rechts."],
     ],
   };
 
@@ -5228,6 +5152,10 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
     const modal = document.createElement('dialog');
     modal.className = 'spiel-film';
     modal.dataset.clip = key;
+    // In den neuen Lösungsfilmen ist das Gesprochene bereits eingeblendet.
+    // Die Textspur bleibt für Screenreader und die Telefonregie erhalten.
+    const printed = /^out[012]$/.test(key);
+    if (printed) modal.classList.add('sf-printed');
     modal.setAttribute('aria-label', 'Vera und Julian im Studio');
     modal.innerHTML = `
       <div class="sf-stage">
@@ -5356,7 +5284,8 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
 
     function settings(withSound, withCaptions) {
       sound = !locked && !!withSound;
-      cc = !!withCaptions;
+      cc = printed || !!withCaptions;
+      subtitles.hidden = printed;
       subtitles.setAttribute('aria-pressed', String(cc));
       soundButton.hidden = !sound;
       soundButton.textContent = blocked ? 'Mit Ton' : 'Ton';

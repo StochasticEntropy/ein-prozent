@@ -35,6 +35,11 @@ const REGELN_TEXT = [
 let exData = null;
 // Jedes Modul zeichnet unabhängig. Fehlende Zeichner dürfen die anderen
 // und den Text nicht sperren. Beim nächsten Aufruf erneut versuchen.
+function revealTake(id,display) {
+  // Für „Vorlesen“ muss die Aufnahme genau zum sichtbaren Wortlaut gehören.
+  const text=(display||'').replace(/<\/?[ib]>/gi,'').trim();
+  return window.SML_RECORDINGS?.[id]?.find(clip=>clip && clip.text===text && window.SMLSpeech?.hasClip(clip)) || null;
+}
 const drawings = new Map();
 async function loadExplain() {
   const sources = document.getElementById('demo-scripts').content.querySelectorAll('script[src]');
@@ -50,7 +55,7 @@ async function loadExplain() {
     return drawings.get(src);
   });
   const [ready] = await Promise.all([loadText(), ...requests]);
-  return ready;
+  return ready && !!window.SML_DIALOGUE;
 }
 function loadText() {
   if (window.QUIZ_EXPLAIN) return Promise.resolve(true);
@@ -688,6 +693,7 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
     Duo.resetMoods();
 
     const H = holgerPart();
+    if(q.id==='p-kugelbahn')window.prepareStudio().then(stage=>stage?.prepareTrack?.());
     const hDec = SML.holgerDecide({ phase: 'question', q, tierIdx: idx, holger: H, pot: showState.jackpot }, effectiveCfg, rng);
     const hFinalChoice = isFinal
       ? SML.holgerDecide({
@@ -868,9 +874,10 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
       if (exSpeechStarted || Duo.talking()) return;
       if (window.SMLSpeech?.speaking()) { exSpeechStarted=true; return; }
       if (dead || S.tafelCtl || S.phase !== 'loesung' || S.q !== q || alleWeiter() || S.explainReq) return;
-      if (!q.ex || !window.SMLSpeech || !window.SMLSpeech.isAllowed()) return;
+      const take=revealTake(q.id,q.ex);
+      if (!take || !window.SMLSpeech?.isAllowed(take)) return;
       exSpeechStarted = true;
-      const sp = window.SMLSpeech.speak(q.ex, { who: 'v', key: 'reveal' });
+      const sp = window.SMLSpeech.speak(take.text, {clip:take,who:take.who,key:'reveal'});
       if (sp.started) sp.promise.then(poke);
     };
 
@@ -1700,7 +1707,8 @@ const Stage = {
       ? '<div class="rv-auto-hint">Ausführliche Erklärung startet gleich – mit „Nächste Frage“ überspringen.</div>'
       : '';
 
-    const speechSup = !!(st.ex && window.SMLSpeech && window.SMLSpeech.supported());
+    const closing=revealTake(st.q?.id,st.ex);
+    const speechSup = !!(closing && window.SMLSpeech.supported());
     const speakBtnHtml = speechSup
       ? '<button type="button" class="rv-speak" aria-pressed="false" aria-label="Erklärung vorlesen">Vorlesen</button>'
       : '';
@@ -1743,7 +1751,7 @@ const Stage = {
           window.SMLSpeech.cancel('user');
         } else {
           Duo.cut();
-          window.SMLSpeech.speak(st.ex, { who: 'v', force: true, key: 'reveal' });
+          window.SMLSpeech.speak(closing.text, {clip:closing,who:closing.who,force:true,key:'reveal'});
         }
       };
     }
@@ -1771,19 +1779,15 @@ const Stage = {
     if (clip && await clip.explain(q,ctl)) return 'done';
     if (ctl.vorbei) return 'done';
     let base = (window.QUIZ_EXPLAIN && window.QUIZ_EXPLAIN[q.id]) || Explain.fallback(q);
-    // Auf der interaktiven Tafel den Deckel erst nach dem Falten benennen.
-    if (q.id === 'b-netz-treppe' && base.steps.length === 4) {
-      base = {...base, steps:base.steps.map((s,i)=>i!==2 ? s : {...s,
-        board:'Boden 1 · hinten 6 · links 3<br>rechts 5 · vorn 2',
-        text:'Die Eins bleibt unten. Klapp die vier Seiten hoch. Welche Fläche schließt den Würfel oben?'
-      })};
-    }
-    // Vier Züge vorführen. Der Weg beginnt links am ersten Punkt unter der Ecke.
-    if (q.id === 'b2a-gitter-zuege' && base.steps.length === 5) {
-      base = {...base, steps:base.steps.map((s,i)=>i!==4 ? s : {...s,
-        text:'Starte links direkt unter der oberen Ecke. Eins hoch, eins rechts, drei runter, eins rechts. Dreh den Weg dreimal um je 90 Grad im Uhrzeigersinn. So triffst du alle 24 Strecken genau einmal.',
-        minSeconds:10
-      })};
+    const lines=window.SML_DIALOGUE?.[q.id];
+    const clips=window.SML_RECORDINGS?.[q.id];
+    if(lines && lines.length===base.steps.length){
+      base={...base,steps:base.steps.map((s,i)=>({
+        ...s, text:lines[i].slice(2), who:lines[i][0]==='V'?'a':'b', studioLine:true,
+        board:q.id==='b-netz-treppe'&&i===2 ? 'Boden 1 · hinten 6 · links 3<br>rechts 5 · vorn 2' : s.board,
+        minSeconds:Math.max(s.minSeconds||0,clips?.[i]?.duration||0,
+          q.id==='b2a-gitter-zuege'&&i===4?12:0)
+      }))};
     }
     const vera = { name: 'Vera', face: m => Duo.faceHtml('v', m) };
     const holger = { name: 'Julian', face: m => Duo.faceHtml('h', m) };
@@ -1794,22 +1798,18 @@ const Stage = {
     const T = SML.TAKT.tafel;
     const auto = {
       step: base.steps.map(s => sec(Math.max(T.schrittMin, SML.plain(s.text || '').length / T.zeichenProS,
-        q.id === 'p-kugelbahn' ? 5 : (s.minSeconds ?? 0)))),
+        q.id === 'p-kugelbahn' ? 5 : 0, s.minSeconds ?? 0))),
       end: autoRun ? sec(Math.max(T.schluss, SML.plain(base.merk || q.ex || '').length / T.zeichenProS)) : null,
     };
     const Speech = window.SMLSpeech;
-    const composeStepText = info => info.isFinal
-      ? [info.solution && 'Lösung: ' + info.solution + '.', info.merk].filter(Boolean).join(' ')
-      : info.text || info.big || info.board || '';
-
     const onSpeak = Speech ? info => {
-      const txt = composeStepText(info);
-      if (!txt) return null;
-      const who = info.who === 'b' ? 'h' : 'v';
-      if (!(info.manual ? Speech.canSpeakManual() : Speech.isAllowed())) return null;
-      if (info.manual) Duo.cut();
-      const sp = Speech.speak(txt, {
-        who, key: 'explain', force: !!info.manual, onStart: info.onStart, onEnd: info.onEnd,
+      if(info.isFinal) return null;
+      const take = Speech.clipFor(q.id,info.index);
+      if(!take || !(info.manual?Speech.canSpeakManual(take):Speech.isAllowed(take)))return null;
+      if(info.manual)Duo.cut();
+      const sp = Speech.speak(info.wholeLine || info.text, {
+        clip:take, who:info.who==='b'?'h':'v', key:'explain', force:!!info.manual,
+        onStart:info.onStart,onEnd:info.onEnd
       });
       return sp.started ? sp : null;
     } : null;
@@ -1820,7 +1820,7 @@ const Stage = {
       title: `${st ? st.tier + ' % · ' : ''}Lösungsweg`,
       skippable: true,
       cast: { a: vera, b: holger, prof: vera },
-      spec: { ...base, hook: EX_HOOK[base.style] || 'Lösungsweg' },
+      spec: { ...base, hook: lines ? 'Vera und Julian' : EX_HOOK[base.style] || 'Lösungsweg' },
       auto,
       ctl,
       showQuestion: true, workshop: true,

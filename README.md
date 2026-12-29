@@ -17,5 +17,5 @@ alle vier Spiele auch offline (Mehrspieler und Studio brauchen Internet).
 
 Stimmen in Besserwisser: VoxCPM2 (Apache-2.0) und Mistral Voxtral (CC BY-NC 4.0) – deshalb nur nicht-kommerzielle
 Nutzung. Grafik, Opener-Video und Stimmen in Schluss mit lustig entstehen KI-gestützt über Google Nano Banana,
-Google Flow (Omni 1.2 Flash) und Google AI Studio Speech (Gemini 3.8 Flash TTS, Abo-Workflow) für denselben
+Google Flow (Omni 1.2 Flash) und Google AI Studio Speech (Gemini 3.8 Flash TTS) für denselben
 nicht-kommerziellen Zweck.

@@ -49,7 +49,7 @@ function makeActor(side) {
   return {box,cue,stop};
 }
 const vera=makeActor('vera'),julian=makeActor('julian');
-let stage,step,last,locked=0;
+let stage,last,locked=0;
 function mount(el) {
   if(stage===el)return;
   stage=el;
@@ -108,38 +108,21 @@ export function bindCast(duo){
     if(who==='h')julian.cue(last%2?'julian-erklaert':'julian-tipp');
   }).observe(duo,{attributes:true,attributeFilter:['data-speaker']});
 }
-export function demonstration(el,side,i,final,paused){
-  if(document.body.dataset.mode!=='studio')return;
-  const panel=el.querySelector('.ws-panel');
-  mount(panel);
-  const who=side==='a'?'v':'h';
-  signal(who);
-  if(step!==el){
-    step=el;
-    vera.cue('vera-blick',paused);
-    julian.cue('julian-blick',paused);
-  }
-  if(final){vera.cue('vera-freut',paused);julian.cue('julian-ende',paused);}
-  else if(who==='h')julian.cue(i%2?'julian-erklaert':'julian-tipp',paused);
-  else vera.cue(i%2?'vera-spricht':'vera-fragt',paused);
-}
-export function release(el){
-  if(el!==step)return;
-  step=null;
-  if(stage===el.querySelector('.ws-panel'))mount(document.querySelector('#show .set'));
-  signal('');
-}
 export function lobby(){
-  step=null;last=null;
+  last=null;
   mount(document.querySelector('#show .set'));
   signal('');
   vera.stop();julian.stop();
 }
 export function picture(q,s,i,steps,final,flat=false){
   if(!flat && window.gala3D?.ids.includes(q.id))return null;
+  // Die geprüften Zeichenpläne sind an den ursprünglichen Bildschritt
+  // gebunden. Der gesprochene Dialog hat eine eigene Versionsprüfung.
+  const source=s?.studioLine&&window.QUIZ_EXPLAIN?.[q.id]?.steps;
   for(const painter of [window.SMLVergleich,window.SMLMach,window.SMLWords,window.SMLLogisch,window.SMLZeit,window.SMLZahlen,window.SMLZeitplus,window.SMLZahlplus,window.SMLSprachplus,window.SMLLogikplus,window.SMLBildplus,window.SMLExtra,window.SMLErsatz]){
-    const svg=painter?.draw(q,s,i,steps);
+    const svg=painter?.draw(q,source?.[i]||s,i,source||steps);
     if(svg){
+      if(source && svg.getAttribute('aria-label')===source[i]?.text)svg.setAttribute('aria-label',s.text);
       if(final)svg.setAttribute('data-still','');
       return svg;
     }

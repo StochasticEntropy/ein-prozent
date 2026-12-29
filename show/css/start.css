@@ -2893,6 +2893,13 @@ dialog.spiel-film {
 @media (orientation:portrait) {
   .spiel-film .sf-stage:has(.sf-choices) { grid-template-rows:auto auto auto auto; }
 }
+
+.spiel-film.sf-printed .sf-stage { grid-template-rows:minmax(0,1fr) auto; width:100% }
+.spiel-film.sf-printed .sf-caption {
+  position:absolute; width:1px; min-height:0; height:1px; overflow:hidden;
+  padding:0; margin:-1px; clip-path:inset(50%); white-space:nowrap;
+}
+.spiel-film.sf-printed .sf-cc {display:none}
 /* css/buehne.css */
 /* Durchgehende Spielbühne. Keine Antworten im Bild der Mitspieler. */
 .darsteller{display:none;pointer-events:none}
@@ -2961,13 +2968,9 @@ body .ws.mit-regie.gala-live .ex-head .schritte button[aria-current=step]{backgr
   body[data-mode=studio] #show .wer{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
   body[data-mode=studio] #show .desk:has(#reveal:not([hidden])){column-gap:1.3vw}
   body[data-mode=studio] #show .set .desk:has(#reveal:not([hidden])) #card .qtext{font-size:clamp(17px,1.75vw,26px)}
-  body[data-mode=studio] .ws-panel>.darsteller{z-index:2;top:0;bottom:0}
-  body[data-mode=studio] .ws-panel>.darsteller canvas{height:84%;top:14%}
-  body[data-mode=studio] .ws-panel>.darsteller{background:#04191c}
-  body[data-mode=studio] .ws.mit-regie:not(.ws-zoom) .ws-set{clip-path:inset(0 16.5%)}
-  body[data-mode=studio] .ws.mit-regie .ws-caption{max-width:65%;text-align:center;font-size:clamp(17px,1.65vw,24px)}
-  body[data-mode=studio] .ws.mit-regie .ws-board{max-width:62vw}
-  body[data-mode=studio] .ws.mit-regie.ws-zoom .darsteller{display:none}
+  /* Während der Erklärung gehört das gesamte Bild dem Versuch. */
+  body[data-mode=studio] .ws.mit-regie .ws-caption{width:min(94%,1120px);text-align:center;font-size:clamp(17px,1.65vw,24px)}
+  body[data-mode=studio] .ws.mit-regie .ws-board{max-width:94vw}
   body[data-mode=studio] .ws.mit-regie .ws-controls{padding:8px;gap:6px;min-height:60px}
   body[data-mode=studio] .ws.mit-regie .ex-head{padding:6px 1.7vw}
   body[data-mode=studio] .ws.mit-regie .ws-board .ex-final b{color:#fcce72}
@@ -3039,3 +3042,47 @@ body[data-mode=studio] #show .set .desk:has(#reveal[hidden]) #card.phone-choice 
   display:inline;color:#b1fae8;font:600 clamp(14px,1.3vw,19px) var(--sans);white-space:nowrap;margin-left:auto
 }
 body[data-mode=studio] #show .set .desk #card.phone-choice:has(~ #reveal:not([hidden])) .qnum{display:none}
+
+/* Auch der gezeichnete Ersatz ohne WebGL setzt die Kamera nicht zurück ins Studio. */
+body .ws.ws-gala .ws-set .ws-actor,body .ws.ws-gala .ws-closeup{display:none}
+body .ws.ws-gala:not(.gala-live) .ws-set{grid-template-columns:0 minmax(0,1fr) 0}
+body .ws.ws-gala:not(.gala-live) .ws-slate{grid-column:2}
+body .ws.ws-gala .ws-panel{background:#03161a}
+body .ws.ws-gala.gala-live .ws-caption{background:linear-gradient(90deg,transparent,#021014ee 8% 92%,transparent);border:0;box-shadow:none;text-shadow:0 2px 6px #000;padding:.6em 6%;text-align:center}
+body .ws.ws-gala.gala-live .ws-controls{background:linear-gradient(transparent,#010c11eb)}
+body .ws.ws-gala.gala-live .ex-qbox{background:linear-gradient(#04191cfa,#04191cbf 75%,transparent);border:0}
+
+/* Filmkamera im Studio. Eine Taste bleibt für Pause und alle lokalen Werkzeuge. */
+.ws .ws-regie{display:none}
+@media(min-height:521px){
+  body .ws.ws-gala.ws-film.gala-live :is(.ex-head,.ws-controls){display:none}
+  body .ws.ws-gala.ws-film.gala-live .ws-regie{
+    display:flex;align-items:center;justify-content:center;gap:4px;padding:0;
+    position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:6;
+    width:44px;height:44px;border-radius:50%;border:1px solid #fff4;color:#fffb;background:#03191b8a
+  }
+  .ws-regie i{width:3px;height:14px;background:currentColor;border-radius:4px}
+  body .ws.ws-gala.ws-film.gala-live .ex-qbox{
+    padding: max(18px,env(safe-area-inset-top)) 64px 14px;
+    background:linear-gradient(#011011de,#02151488 64%,transparent)
+  }
+  body .ws.ws-gala.ws-film.gala-live .ws-caption{
+    width:100%;max-width:none;max-height:23dvh;
+    font-size:clamp(17px,1.8vw,28px);text-wrap:balance;
+    padding:12px 6% max(20px,env(safe-area-inset-bottom));line-height:1.26;
+    background:linear-gradient(transparent,#010a0bda 25%,#010a0bf2);border-radius:0
+  }
+  body .ws.ws-film .ws-caption .ex-who{margin-right:.45em;font-size:.81em}
+}
+@media(max-width:600px){
+  body .ws.ws-gala.ws-film.gala-live .ex-qbox{padding-inline:10px 60px}
+}
+
+/* Während des Ratens gehört das Bild der Frage. Auftritte bleiben bei den Zwischenmoderationen. */
+body[data-mode=studio]:is([data-phase=frage],[data-phase=uhr],[data-phase=akzent],[data-phase=tafel]) #show .set>.darsteller,
+body[data-mode=studio].explaining #show .set>.darsteller{display:none}
+@media(min-width:800px) and (min-height:560px) and (orientation:landscape) {
+  body[data-mode=studio]:is([data-phase=frage],[data-phase=uhr],[data-phase=akzent]) #show .set{--wing:clamp(60px,5.5vw,86px)}
+}
+/* Auch mit Modellwechsel und verfügbarer Sprachaufnahme bleibt Schließen erreichbar. */
+@media(max-width:420px){.ws.mit-regie .ex-head button{padding-inline:4px}}

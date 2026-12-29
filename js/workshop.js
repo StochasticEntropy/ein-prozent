@@ -143,10 +143,6 @@
         };
         $('.ex-skip').before(toggle);
       }
-      // Am Telefon steht die sprechende Person beim Untertitel, die Tafel behält die ganze Breite.
-      const closeUp=document.createElement('span');
-      closeUp.className='ws-closeup'; closeUp.setAttribute('aria-hidden','true');
-      $('.ws-caption').prepend(closeUp);
     }
     const inerted = [...document.body.children].filter(c=>!c.inert && c.tagName !== 'SCRIPT');
     inerted.forEach(c=>{c.inert=true;});
@@ -155,13 +151,36 @@
     let due=0, left=0, current, read, anims=[], replayCount=0, replayTimer, landing;
     const result = new Promise(resolve=>{finishPromise=resolve;});
     const speakBtn = $('.ex-speak'), pauseBtn=$('.ex-pause'), img=$('.ws-image');
+    if (gala && document.body.dataset.mode==='studio') {
+      // Die Regie bleibt auf dem Telefon verfügbar. Ein Tipp auf die Bühne
+      // hält an und holt sämtliche lokalen Bedienflächen zurück.
+      const showControls=document.createElement('button');
+      showControls.type='button';
+      showControls.className='ws-regie';
+      showControls.setAttribute('aria-label','Pause und Steuerung zeigen');
+      showControls.innerHTML='<i></i><i></i>';
+      showControls.onclick=()=>{pause(true);pauseBtn.focus({preventScroll:true});};
+      $('.ws-panel').append(showControls);
+      el.addEventListener('click',e=>{
+        if(e.detail && el.classList.contains('ws-film') && e.target.closest('.ws-set')){
+          e.preventDefault();e.stopPropagation();pause(true);
+        }
+      },true);
+      el.addEventListener('keydown',e=>{if(e.key==='Tab'&&el.classList.contains('ws-film'))pause(true);},true);
+    }
+    function filmFrame(){
+      el.classList.toggle('ws-film',!!$('.ws-regie') && !paused && i>=0 && i<n && !reduced);
+    }
     function syncSpeak() {
       if (i===n && auto?.end==null) pauseBtn.hidden=!voice && !paused;
       if (!speakBtn) return;
-      speakBtn.disabled = !(speech ? speech.canSpeakManual() : canSpeak);
+      const digital=gala && !!speech?.clipFor;
+      const clip=digital && speech.clipFor(q.id,i);
+      speakBtn.hidden=digital && !clip;
+      speakBtn.disabled = !(digital ? speech.canSpeakManual(clip) : speech ? speech.canSpeakManual() : canSpeak);
       speakBtn.textContent = voice ? 'Stopp' : 'Vorlesen';
       speakBtn.setAttribute('aria-pressed',String(!!voice));
-      speakBtn.title = speakBtn.disabled ? 'Ton und eine deutsche Gerätestimme werden benötigt' : '';
+      speakBtn.title = speakBtn.disabled ? 'Ton und eine Aufnahme werden benötigt' : '';
     }
     function stop() {
       ++epoch; clearTimeout(timer);
@@ -214,7 +233,7 @@
       done=true; leaveWood(); clearTimeout(replayTimer); stop(); cancelModel?.(); offVoice?.(); onClose?.(how);
       removeEventListener('keydown',key,true);
       document.removeEventListener('visibilitychange',hidden);
-      if (gala) root.SMLStage?.release(el);
+
       el.remove(); (gala?root.gala3D:root.quizModel)?.sync(); document.body.classList.remove('explaining');
       inerted.forEach(c=>{c.inert=false;});
       if (opener?.isConnected && opener.matches('button, a[href], summary')) opener.focus({preventScroll:true});
@@ -231,8 +250,7 @@
       const seq=epoch;
       if (done) return;
       const start=performance.now(), spoken=current;
-      // Ein Auftrag kann noch auf die lokale Stimme warten. Erst onstart
-      // bewegt den Mund. Späte Rückmeldungen alter Sätze bleiben wirkungslos.
+      // Die Sprechspur kann später starten. Rückmeldungen alter Sätze ignorieren.
       const speaking=value=>{ if (seq===epoch && !done) el.dataset.speaking=value; };
       delete el.dataset.speaking;
       const sp=onSpeak?.({...current,manual,onStart:()=>speaking('1'),onEnd:()=>speaking('0')});
@@ -244,7 +262,14 @@
         speaking('0');
         voice=null; syncSpeak();
         if (reason==='ended') read=spoken;
-        if (spoken!==current) { announce(); if (!paused) run(); return; }
+        if (spoken!==current) {
+          announce();
+          if(!paused){
+            if(spoken.wholeLine && spoken.wholeLine===current.wholeLine)arm(Math.max(1000,left));
+            else run();
+          }
+          return;
+        }
         arm(Math.max(left-(performance.now()-start),reason==='ended'?850:500));
       };
       Promise.resolve(sp.promise || sp).then(complete,()=>complete('error'));
@@ -278,7 +303,8 @@
       const end=sentences.findIndex(line=>/\b[A-H]\b/.test(line));
       const intro=end>0 ? sentences.slice(0,end).join(' ') : 'Kugel '+i;
       const after=sentences.slice(Math.max(0,end)).join(' ');
-      const preview=current={...full,text:intro,board:'Kugel '+i};
+      const wholeLine=s.studioLine ? full.text : undefined;
+      const preview=current={...full,text:intro,wholeLine,board:'Kugel '+i};
       svg.setAttribute('aria-label',intro);
       function arrive() {
         if (done || current!==preview) return;
@@ -286,7 +312,14 @@
         el.dataset.landed='1';
         svg.setAttribute('aria-label',description);
         area.replaceChildren(board(q,s));
-        current={...full,text:after};
+        current={...full,text:after,wholeLine};
+        if(wholeLine){
+          $('.ex-text').textContent=after;
+          left=Math.max(1800,after.length*55);
+          announce();
+          if(!paused && !voice)arm(left);
+          return;
+        }
         left=Math.max(2800,after.length*62);
         if (voice) return;
         announce();
@@ -307,17 +340,16 @@
         isFinal:final,solution:final?solution:'',merk:final?text:''};
       $('.ex-qtext').innerHTML=q.q;
       if (!final) underline($('.ex-qtext'),s);
-      $('.ex-who').textContent=cast[side]?.name || (final?'Lösung':'');
+      $('.ex-who').textContent=final?'Lösung':cast[side]?.name||'';
       $('.ws-caption').classList.toggle('ws-other',side==='b');
-      actors(side,final);
-      if (gala) $('.ws-closeup').innerHTML=root.SMLDuo.faceHtml(side==='a'?'v':'h',final?'happy':'speaking');
+      if(!gala)actors(side,final);
       const frame=final && q.id!=='p-kugelbahn' ? n-1 : i;
       const proof=gala&&root.SMLStage?.picture(q,s,frame,steps,final);
       const drawing=proof?{type:'folge'}:art(q,spec,frame);
       img.hidden=drawing.type==='anschrift';
       img.dataset.kind=drawing.type;
       if(proof)img.replaceChildren(proof);else img.innerHTML=drawing.html || '';
-      if(gala)root.SMLStage?.demonstration(el,side,i,final,paused);
+
       if (drawing.type==='weichen') cancelModel=root.QuizMarble.render(img,i,reduced || paused);
       if (drawing.type==='bildhinweis') root.PictureCues.apply(img.querySelector('svg'),q,spec,frame,reduced || final || paused);
       delete img.dataset.style;
@@ -339,10 +371,11 @@
       $('.ws-count').textContent=final?'Lösung':`${i+1} / ${n}`;
       $('.ex-next').textContent=final?'Fertig':'Weiter';
       $('.ex-back').disabled=i===0;
+      syncSpeak();
       pauseBtn.hidden=final && auto?.end==null && !voice;
       for (const [k,d] of [...el.querySelectorAll('.ex-dots i')].entries()) d.classList.toggle('on',k<=i);
       area.scrollTop=0; $('.ws-caption').scrollTop=0;
-      el.dataset.step=i; el.dataset.final=String(final);
+      el.dataset.step=i; el.dataset.final=String(final); filmFrame();
       if(gala)root.SMLStage?.outline(el,steps,i,solution,go=>{
         if(go===i && i<n){paused=false;state();freeze(false);}
         else pause(true);
@@ -360,7 +393,7 @@
       else run();
       {
         const snapshot=current;
-        const info={el,id:q.id,who:side==='a'?'v':'h',step:Math.min(i,n-1),final,ms:left,still:paused||reduced,onModelFinish};
+        const info={el,id:q.id,step:Math.min(i,n-1),final,ms:left,still:paused||reduced,onModelFinish};
         const studio=gala?root.gala3D:root.quizModel;
         if(studio)studio.present(info);
         else if(!gala||root.prepareStudio)(gala?root.prepareStudio():compactModel(q.id)).then(stage=>{
@@ -380,7 +413,7 @@
       cancelModel?.pause?.(value);
     }
     function state() {
-      el.classList.toggle('ws-paused',paused);
+      el.classList.toggle('ws-paused',paused);filmFrame();
       pauseBtn.textContent=paused?'Fortsetzen':'Pause';
       pauseBtn.setAttribute('aria-pressed',String(paused));
     }

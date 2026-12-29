@@ -356,44 +356,6 @@
     return parts.join(' · ');
   }
 
-  // Region und Stimme gehören ausschließlich zum abspielenden Gerät.
-  // Das gemeinsame Regie-Protokoll kennt nur „Vorlesen an/aus“.
-  const Speech = root.SMLSpeech?.voiceInfo ? root.SMLSpeech : null;
-  const regionNames = { 'de-DE': 'Deutschland', 'de-CH': 'Schweiz', 'de-AT': 'Österreich' };
-
-  function updateVoiceSettings(scope) {
-    if (!Speech) return;
-    const selectors = scope.querySelectorAll('.cfg-voice-select');
-    if (!selectors.length) return;
-    const { choice, voices, locale, voice, fallback, supported } = Speech.voiceInfo();
-    const auto = 'Automatisch · ' + (regionNames[locale] || 'Deutsch');
-    const option = (id, name) => '<option value="' + esc(id) + '">' + esc(name) + '</option>';
-    let options = option('auto', choice === 'auto' ? auto : 'Automatisch');
-    options += Object.entries(regionNames).map(([id, name]) => option(id, 'Deutsch (' + name + ')')).join('');
-    if (choice.startsWith('voice:') && fallback) options += option(choice, 'Gewählte Stimme fehlt');
-    if (voices.length) {
-      options += '<optgroup label="Stimmen auf diesem Gerät">' +
-        voices.map(v => option(v.id, v.name + ' · ' + v.lang)).join('') + '</optgroup>';
-    }
-
-    let status;
-    if (!supported) status = 'Dieser Browser unterstützt kein Vorlesen.';
-    else if (!voice) status = 'Keine deutsche Stimme auf diesem Gerät verfügbar. Der Text bleibt sichtbar.';
-    else {
-      const language = voice.lang.replace('_', '-');
-      const name = voice.name + ' (' + language + ')';
-      status = fallback ? 'Ersatz auf diesem Gerät · ' + name : 'Auf diesem Gerät · ' + name;
-    }
-    for (const select of selectors) {
-      select.innerHTML = options;
-      select.value = choice;
-      select.disabled = !supported || select.dataset.locked === 'true';
-      select.closest('.cfg-voice').querySelector('[data-voice-status]').textContent = status;
-    }
-  }
-
-  if (Speech) Speech.onVoicesChange(() => updateVoiceSettings(root.document));
-
   // Erzeugt DOM-Panel für alle Show-Einstellungen.
   // opts: { studio: boolean, readOnly: boolean, openMore: boolean, onChange(newCfg, changedKey), onToggleMore(open) }
   function renderSettings(container, rawCfg, opts = {}) {
@@ -462,14 +424,9 @@
             ${seg('moderation', [['voll', 'Voll'], ['kompakt', 'Kompakt']], c.moderation)}
           </div>
           <div class="cfg-row${vorlesenOff ? ' dim-row' : ''}">
-            <div class="cfg-lbl"><b>Vorlesen</b><small>${vorlesenOff ? 'Bei „Ton aus“ deaktiviert' : 'Fragefilme, Erklärstimme und neue Dialoge'}</small></div>
+            <div class="cfg-lbl"><b>Vorlesen</b><small>${vorlesenOff ? 'Bei „Ton aus“ deaktiviert' : 'Vera und Julian · verfügbare Aufnahmen'}</small></div>
             ${seg('vorlesen', [[true, 'An'], [false, 'Aus']], vorlesenOff ? false : c.vorlesen, vorlesenOff)}
           </div>
-          ${Speech && !Speech.isPadMode() ? `<label class="cfg-row cfg-voice">
-            <span class="cfg-lbl"><b>Stimme für Erklärungen</b></span>
-            <select class="cfg-voice-select" data-locked="${readOnly}" aria-label="Stimme für Erklärungen"></select>
-            <span class="cfg-lbl"><small data-voice-status role="status"></small></span>
-          </label>` : ''}
           <div class="cfg-row cfg-split">
             <div class="cfg-mini">
               <b>Ton</b>
@@ -486,12 +443,6 @@
 
     const det = container.querySelector('details.more-settings');
     if (det && opts.onToggleMore) det.addEventListener('toggle', () => opts.onToggleMore(det.open));
-
-    const voice = container.querySelector('.cfg-voice-select');
-    if (voice) {
-      updateVoiceSettings(container);
-      if (!readOnly) voice.addEventListener('change', () => Speech.setVoice(voice.value));
-    }
 
     if (!readOnly && opts.onChange) {
       container.querySelectorAll('.seg-btn').forEach(btn => {

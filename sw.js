@@ -6,9 +6,9 @@
 // - Cache-Name = VERSION + Inhalts-Stempel: Jede Änderung an einer gelisteten Datei ergibt einen neuen Cache, der
 //   alte wird beim Aktivieren gelöscht – offline gibt es nie alte und neue Dateien gemischt.
 // - Nur relative Pfade: Auf GitHub Pages liegt alles unter /ein-prozent/, lokal unter /.
-const VERSION = 'ein-prozent-v27';
+const VERSION = 'ein-prozent-v28';
 // <precache> – erzeugt von tools/build-sw.js, nicht von Hand ändern
-const BUILD = '9ba73fe9c1';
+const BUILD = 'f40c45b8b5';
 const PRECACHE = [
   'css/explain.css', 'css/fonts.css', 'css/style.css', 'fonts/bricolage-grotesque.woff2', 'fonts/caveat-500.woff2',
   'fonts/caveat-700.woff2', 'fonts/inter.woff2', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
@@ -24,15 +24,16 @@ const PRECACHE = [
   'show/js/cinema.js', 'show/js/core.js', 'show/js/demo-bildplus.js', 'show/js/demo-ersatz.js',
   'show/js/demo-extra.js', 'show/js/demo-logikplus.js', 'show/js/demo-logisch.js', 'show/js/demo-mach.js',
   'show/js/demo-sprachplus.js', 'show/js/demo-vergleich.js', 'show/js/demo-words.js', 'show/js/demo-zahlen.js',
-  'show/js/demo-zahlplus.js', 'show/js/demo-zeit.js', 'show/js/demo-zeitplus.js', 'show/js/duo.js',
-  'show/js/entrance.js', 'show/js/folge.js', 'show/js/fx.js', 'show/js/gala-belts.js', 'show/js/gala-blocks.js',
-  'show/js/gala-chalk.js', 'show/js/gala-clocks.js', 'show/js/gala-cuts.js', 'show/js/gala-dice.js',
-  'show/js/gala-grid.js', 'show/js/gala-lab.js', 'show/js/gala-models.js', 'show/js/gala-nets.js',
-  'show/js/gala-paper.js', 'show/js/gala-relief.js', 'show/js/gala-set.js', 'show/js/gala-track.js',
-  'show/js/gala-transmission.js', 'show/js/gala-wood.js', 'show/js/gala.js', 'show/js/lines.js', 'show/js/pad.js',
-  'show/js/pool.js', 'show/js/sendung.js', 'show/js/show.js', 'show/js/speech.js', 'show/js/spiel-film.js',
-  'show/js/stagecraft.js', 'show/js/studio-light.js', 'show/js/studio.js', 'show/js/ui.js', 'show/js/voice-dur.js',
-  'show/js/wood.js', 'show/media/door-sml-icon.webp', 'show/media/door-sml.webp', 'show/media/film/studio.webp',
+  'show/js/demo-zahlplus.js', 'show/js/demo-zeit.js', 'show/js/demo-zeitplus.js', 'show/js/dialoge.js',
+  'show/js/duo.js', 'show/js/entrance.js', 'show/js/folge.js', 'show/js/fx.js', 'show/js/gala-belts.js',
+  'show/js/gala-blocks.js', 'show/js/gala-chalk.js', 'show/js/gala-clocks.js', 'show/js/gala-cuts.js',
+  'show/js/gala-dice.js', 'show/js/gala-grid.js', 'show/js/gala-lab.js', 'show/js/gala-letters.js',
+  'show/js/gala-models.js', 'show/js/gala-nets.js', 'show/js/gala-paper.js', 'show/js/gala-relief.js',
+  'show/js/gala-set.js', 'show/js/gala-track.js', 'show/js/gala-transmission.js', 'show/js/gala-wood.js',
+  'show/js/gala.js', 'show/js/lines.js', 'show/js/pad.js', 'show/js/pool.js', 'show/js/sendung.js',
+  'show/js/show.js', 'show/js/speech.js', 'show/js/spiel-film.js', 'show/js/stagecraft.js',
+  'show/js/studio-light.js', 'show/js/studio.js', 'show/js/ui.js', 'show/js/voice-dur.js', 'show/js/wood.js',
+  'show/media/door-sml-icon.webp', 'show/media/door-sml.webp', 'show/media/film/studio.webp',
   'show/media/holger-dry.webp', 'show/media/holger-neutral.webp', 'show/media/holger-speaking.webp',
   'show/media/holger-surprised.webp', 'show/media/opener-poster.webp', 'show/media/regie/buehne.webp',
   'show/media/stage-plate.webp', 'show/media/vera-dry.webp', 'show/media/vera-neutral.webp',

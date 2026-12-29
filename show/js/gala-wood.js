@@ -7,7 +7,8 @@ const runs=[
   [0,0], [1.56,7.56], [8.54,12.51], [13.10,19.86]
 ];
 const colors=['#54eef9','#ffac54','#ff77ac'];
-const hold=.8, contact=16.30;
+// Die erste und dritte Kugel erreichen dieselbe Weiche in anderer Stellung.
+const stops={1:[4.45,2.1],3:[16.30,1.9]};
 
 export async function loadMechanism(T){
   const url=new URL('../models/kugelbahn.glb',import.meta.url);
@@ -99,11 +100,12 @@ export async function loadMechanism(T){
 
   function scene(step,final){
     const [start,end]=runs[final?3:step];
-    const seconds=final?0:end-start+(step===3?hold:0);
+    const [contact,hold]=stops[step]||[0,0];
+    const seconds=final?0:end-start+hold;
     function animate(run){
       const progress=T.MathUtils.clamp(run,0,1);
       let t=start+seconds*progress;
-      if(step===3)t-=T.MathUtils.clamp(t-contact,0,hold);
+      if(hold)t-=T.MathUtils.clamp(t-contact,0,hold);
       if(final)t=clip.duration;
       seek(t);
       focus.visible=line.visible=t>=3.8;

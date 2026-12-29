@@ -349,19 +349,8 @@
 
       const speech = root.SMLSpeech;
       if (FX.STUMM || FX.muted() || speech?.isPadMode()) return timed();
-      if (!hasTake(sc, li)) {
-        // Derselbe Schalter, dieselbe lokale Stimme und dieselbe Abbruchlogik
-        // wie beim Erklären. Ein fehlender Sprecher führt nur zum Untertitel.
-        if (!speech?.isAllowed()) return timed();
-        narration = speech.speak(text, { who, key: 'duo', onStart: () => { ev.ton = true; cue(); } });
-        narration.promise.then(reason => {
-          if (done || myToken !== token) return;
-          if (!cued) return timed();
-          if (reason === 'ended') stats.ended++;
-          fin();
-        });
-        return;
-      }
+      // Fehlende Aufnahmen bekommen ausschließlich ihre Untertitel.
+      if (!hasTake(sc, li)) return timed();
 
       ev.ton = true;
       (async () => {

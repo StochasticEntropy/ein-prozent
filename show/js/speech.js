@@ -1,5 +1,5 @@
-// Sprachausgabe (Web Speech API, nur deutsche Gerätestimmen) für neue Dialoge, Kurz-Erklärungen und die Erklär-Bühne in „Schluss mit lustig“.
-// Streng stumm bei ?stumm=1, ton: false oder auf Studio-Pulten (padMode): ruft dort NIEMALS speechSynthesis.speak auf!
+// Nur geprüfte Lösungsaufnahmen aus Google AI Studio Speech über den gemeinsamen Bühnenbus.
+// Bei fehlendem Clip bleibt der Untertitel. prepareText bleibt für die Filmwerkzeuge erhalten.
 (function (root) {
   'use strict';
 
@@ -132,231 +132,191 @@
       .replace(/([.!?])\.+(?=\s|$)/g, '$1').trim();
   }
 
-  const FEMALE_RE = /\b(anna|petra|helena|katja|amala|hedda|marlene|vicki|claire|steffi|sarah|female|weiblich)\b/i;
-  const MALE_RE = /\b(markus|yannick|martin|viktor|conrad|killian|stefan|hans|daniel|male|männlich)\b/i;
-  const NOVELTY_RE = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|jester|organ|wobble|whisper|zarvox|trinoids|bubbles|boing|bells|bad news|good news|albert|cellos|superstar)\b/i;
-
-  // Die Wahl gilt nur auf diesem Gerät. Sie wird nie Teil der Regie- oder Pultdaten.
-  const regions = ['de-DE', 'de-CH', 'de-AT'];
-  const voiceHandlers = new Set();
-  const storageKey = 'sml-voice';
-  let choice = 'auto';
-  let listSeen = false;
-  try {
-    const saved = root.localStorage.getItem(storageKey);
-    if (regions.includes(saved) || /^voice:de(?:-|:)/.test(saved)) choice = saved;
-  } catch { /* Ohne Speicher gilt die Wahl für diese Sitzung. */ }
-
-  function german(tag) {
-    const parts = String(tag || '').replace(/_/g, '-').split('-');
-    if (parts.shift().toLowerCase() !== 'de') return '';
-    const region = parts.find(p => /^[a-z]{2}$/i.test(p));
-    return region ? 'de-' + region.toUpperCase() : 'de';
+  // Die Freigabe und Inhaltsprüfung erfolgen bei der Produktion. Zur Laufzeit
+  // dürfen nur die im Register hinterlegten Zeilen und Dateischlüssel auf die Bühne.
+  function valid(clip) {
+    return !!clip && typeof clip.key === 'string' && /^[a-f0-9]{24}$/i.test(clip.key) &&
+      Number.isFinite(clip.duration) && clip.duration > 0 &&
+      (clip.who === 'v' || clip.who === 'h') && typeof clip.text === 'string' && !!clip.text.trim();
   }
 
-  function preferredLocales() {
-    const nav = root.navigator || {};
-    const tags = [...(nav.languages || []), nav.language];
-    const locales = tags.map(german).filter(lang => regions.includes(lang));
-    if (regions.includes(choice)) locales.unshift(choice);
-    return [...new Set(locales)];
+  function clipFor(id, index) {
+    const lines = root.SML_RECORDINGS?.[id];
+    const clip = Array.isArray(lines) && Number.isInteger(index) && index >= 0 && lines[index];
+    return valid(clip) ? clip : null;
   }
 
-  const voiceId = v => 'voice:' + german(v.lang) + ':' + (v.voiceURI || v.name);
-
-  function scoreVoice(v, preferred) {
-    const rank = preferred.indexOf(german(v.lang));
-    let score = rank < 0 ? 0 : (preferred.length - rank) * 20;
-    if (v.default) score += 5;
-    if (/premium|enhanced|natural|neural/i.test(v.name)) score += 10;
-    if (NOVELTY_RE.test(v.name)) score -= 80;
-    return score;
-  }
-
-  function selectVoice(voices, who = 'v') {
-    const male = who === 'h' || who === 'b';
-    const pitch = male ? 0.9 : 1.03;
-    const preferred = preferredLocales();
-    const list = (Array.isArray(voices) ? voices : []).filter(v => v && german(v.lang) && v.localService !== false)
-      .sort((a, b) => scoreVoice(b, preferred) - scoreVoice(a, preferred));
-    const exact = list.find(v => voiceId(v) === choice);
-    if (exact) return { voice: exact, pitch };
-    if (!list.length) return { voice: null, pitch };
-    const natural = list.filter(v => !NOVELTY_RE.test(v.name));
-    const usable = natural.length ? natural : list;
-    const first = usable[0];
-    const sameRegion = usable.filter(v => german(v.lang) === german(first.lang));
-    const vera = sameRegion.find(v => FEMALE_RE.test(v.name)) ||
-      sameRegion.find(v => !MALE_RE.test(v.name)) || first;
-    const cast = preferred.length ? sameRegion : usable;
-    const julian = cast.find(v => v !== vera && MALE_RE.test(v.name)) ||
-      sameRegion.find(v => v !== vera) || vera;
-    return { voice: male ? julian : vera, pitch: vera === julian ? pitch : 1 };
+  function hasClip(clip) {
+    return valid(clip) && Object.values(root.SML_RECORDINGS || {}).some(lines =>
+      Array.isArray(lines) && lines.some(row => row?.key === clip.key &&
+        row.who === clip.who && row.text === clip.text && row.duration === clip.duration));
   }
 
   function supported() {
-    return !!(root.speechSynthesis && typeof root.SpeechSynthesisUtterance === 'function');
+    return !!(FX?.getAudioContext && FX.voiceBus && (root.AudioContext || root.webkitAudioContext) &&
+      typeof root.fetch === 'function');
   }
 
-  // Nie ohne explizit lokale deutsche Stimme an speak() übergeben. Auch eine geleerte Liste ist verbindlich.
-  function getVoices() {
-    if (!supported()) return [];
-    try {
-      const voices = Array.from(root.speechSynthesis.getVoices());
-      if (voices.length) listSeen = true;
-      return voices.filter(v => v && v.localService === true && german(v.lang));
-    } catch { return []; }
-  }
-
+  // Kompatibilität für ältere Bedienoberflächen. Aufnahmen haben eine feste Besetzung.
+  function selectVoice() { return { voice: null, pitch: 1 }; }
   function voiceInfo() {
-    const list = getVoices();
-    const voices = list.map(v => ({ id: voiceId(v), name: v.name, lang: german(v.lang) }));
-    const { voice } = selectVoice(list);
-    const locale = preferredLocales()[0] || (voice && german(voice.lang)) || 'de-DE';
-    const fallback = choice.startsWith('voice:') ? !voices.some(v => v.id === choice)
-      : !!voice && german(voice.lang) !== locale;
-    return { choice, voices, locale, voice, fallback, supported: supported() };
+    return { choice: 'auto', voices: [], locale: 'de-DE', voice: null, fallback: false, supported: supported() };
   }
-
-  function setVoice(id) {
-    if (id !== 'auto' && !regions.includes(id) && !getVoices().some(v => voiceId(v) === id)) return false;
-    choice = id;
-    try { root.localStorage.setItem(storageKey, choice); } catch { /* Sitzungswahl */ }
-    refreshVoices();
-    return true;
-  }
-
+  function setVoice(id) { return id === 'auto'; }
+  const voiceHandlers = new Set();
   function onVoicesChange(fn) {
     voiceHandlers.add(fn);
     return () => voiceHandlers.delete(fn);
   }
 
-  function refreshVoices() {
-    const voices = getVoices();
-    if (active && active.waiting && voices.length) active.start(voices);
+  function soundOn() {
+    return !padMode && supported() && !FX.STUMM && !!FX.ton?.on && !FX.muted?.();
+  }
+  function canSpeakManual(clip) {
+    return soundOn() && (!arguments.length || hasClip(clip));
+  }
+  function isAllowed(...args) { return vorlesenOn && canSpeakManual(...args); }
+
+  function notifyState() {
+    for (const fn of stateHandlers) {
+      try { fn(!!active, active ? active.key : null); } catch { /* Anzeige optional */ }
+    }
+  }
+  function refresh() {
     for (const fn of voiceHandlers) {
-      try { fn(); } catch { /* Die Show läuft auch ohne Einstellungsanzeige weiter. */ }
+      try { fn(); } catch { /* Anzeige optional */ }
     }
     notifyState();
   }
-
-  if (supported()) {
-    if (root.speechSynthesis.addEventListener) root.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
-    if (root.addEventListener) {
-      root.addEventListener('languagechange', refreshVoices);
-      root.addEventListener('pageshow', refreshVoices);
-      root.addEventListener('pagehide', () => cancel('pagehide'));
-    }
-    getVoices(); // Startet auch die asynchrone Ermittlung, bevor die erste Erklärung beginnt.
-  }
-
-  function soundOn() {
-    return !padMode && !(FX && (FX.STUMM || (FX.ton && !FX.ton.on))) && supported();
-  }
-
-  function isAllowed() {
-    return vorlesenOn && soundOn() && (getVoices().length > 0 || !listSeen);
-  }
-
-  function canSpeakManual() {
-    return soundOn() && getVoices().length > 0;
-  }
-
-  function notifyState() {
-    const sp = !!active;
-    const key = active ? active.key : null;
-    for (const fn of stateHandlers) {
-      try { fn(sp, key); } catch { /* egal */ }
-    }
-  }
-
   function onStateChange(fn) {
     if (typeof fn !== 'function') return () => {};
     stateHandlers.add(fn);
-    try { fn(!!active, active ? active.key : null); } catch { /* egal */ }
+    try { fn(!!active, active ? active.key : null); } catch { /* Anzeige optional */ }
     return () => stateHandlers.delete(fn);
   }
 
-  function maybeUnduck() {
-    if (FX && FX.duckSfx && !(root.SMLDuo && typeof root.SMLDuo.talking === 'function' && root.SMLDuo.talking())) {
-      FX.duckSfx(false);
-    }
+  // WebKit kennt auch die ältere Rückrufvariante. Ein Promise löst nur einmal auf.
+  function decode(ctx, bytes) {
+    return new Promise((resolve, reject) => {
+      const result = ctx.decodeAudioData(bytes, resolve, reject);
+      result?.then(resolve, reject);
+    });
   }
 
+  // Nur den zuletzt benötigten Satz für Pause/Fortsetzen und Wiederholen behalten.
+  let last = null;
   function cancel(reason = 'cancel') {
-    if (active) active.finish(reason, true);
+    active?.finish(reason);
   }
 
-  function speak(text, { who = 'v', force = false, key = null, onStart, onEnd } = {}) {
-    const clean = prepareText(text);
+  function speak(text, { clip, who, force = false, key = null, onStart, onEnd } = {}) {
     const skip = reason => ({ started: false, promise: Promise.resolve(reason), cancel() {} });
-    if (!clean) return skip('empty');
-    if (!soundOn() || (!force && !vorlesenOn)) return skip('muted');
-    const voices = getVoices();
-    if (!voices.length && listSeen) return skip('no-voice');
+    if (typeof text !== 'string' || !text.trim()) return skip('empty');
+    const allowed = () => soundOn() && (force || vorlesenOn) && !root.document?.hidden;
+    if (!allowed()) return skip('muted');
+    if (!hasClip(clip)) return skip('no-clip');
+    if (text.trim() !== clip.text.trim() || (who != null && who !== clip.who)) return skip('mismatch');
+    if (root.SMLDuo?.talking?.()) return skip('duo');
 
     cancel('replace');
-    let resolve;
+    // Ein onEnd-Handler kann bereits einen neuen Satz angestoßen haben.
+    if (active || !allowed()) return skip('replace');
+    const take = { ...clip };
+    const controller = root.AbortController ? new root.AbortController() : null;
+    let resolve, ctx, source, timer, ducked = false, ready;
     const promise = new Promise(r => { resolve = r; });
-    const job = { key, waiting: true, timer: null, finish, start };
-    active = job;
+    const job = active = { key, finish };
 
-    function finish(reason, stop = false) {
+    function unlisten() {
+      if (ready) ctx.removeEventListener?.('statechange', ready);
+      ready = null;
+    }
+    function finish(reason) {
       if (active !== job) return;
-      active = null; // cancel() kann synchron noch onerror auslösen.
-      clearTimeout(job.timer);
-      if (stop && !job.waiting) {
-        try { root.speechSynthesis.cancel(); } catch { /* bereits beendet */ }
+      active = null;
+      clearTimeout(timer);
+      unlisten();
+      controller?.abort();
+      if (source) {
+        source.onended = null;
+        if (reason !== 'ended') {
+          try { source.stop(); } catch { /* schon beendet */ }
+        }
+        try { source.disconnect(); } catch { /* bereits getrennt */ }
+        source = null;
       }
+      if (ducked && !root.SMLDuo?.talking?.()) FX.duckSfx(false);
       resolve(reason);
-      if (onEnd) try { onEnd(reason); } catch { /* optional */ }
-      maybeUnduck();
+      try { onEnd?.(reason); } catch { /* Anzeige optional */ }
       notifyState();
     }
 
-    function start(available) {
-      if (active !== job || !job.waiting) return;
-      clearTimeout(job.timer);
-      if (!soundOn() || (!force && !vorlesenOn)) return finish('muted');
-      const { voice, pitch } = selectVoice(available, who);
-      if (!voice) return finish('no-voice');
+    function current() {
+      if (active !== job) return false;
+      if (!allowed()) { finish('muted'); return false; }
+      return true;
+    }
+
+    function play(buffer) {
+      if (!current() || source) return;
       try {
-        const u = new root.SpeechSynthesisUtterance(clean);
-        u.voice = voice;
-        if (!u.voice || u.voice.localService !== true || !german(u.voice.lang)) return finish('no-voice');
-        u.lang = german(voice.lang);
-        u.pitch = pitch;
-        let started = false;
-        u.onstart = () => {
-          if (active !== job || started) return;
-          started = true;
-          clearTimeout(job.timer);
-          job.timer = setTimeout(() => finish('timeout', true), clean.length * 130 + 4000);
-          if (onStart) try { onStart(); } catch { /* optional */ }
-        };
-        u.onend = () => finish('ended');
-        u.onerror = () => finish('error');
-        job.waiting = false;
-        job.timer = setTimeout(() => {
-          // Manche Geräte melden den Beginn nicht, obwohl die Stimme spricht.
-          if (root.speechSynthesis.speaking) u.onstart();
-          else finish('timeout', true);
-        }, 3500);
-        if (FX && FX.duckSfx) FX.duckSfx(true);
-        root.speechSynthesis.speak(u);
+        if (ctx.state === 'closed') return finish('error');
+        if (ctx.state !== 'running') {
+          // Das Ladelimit gilt auch für eine noch gesperrte Bühne.
+          if (!ready) {
+            ready = () => play(buffer);
+            ctx.addEventListener('statechange', ready);
+            FX.wecken?.(ctx);
+          }
+          return;
+        }
+        unlisten();
+        if (!hasClip(take)) return finish('no-clip');
+        if (root.SMLDuo?.talking?.()) return finish('duo');
+        const bus = FX.voiceBus();
+        if (!current()) return;
+        if (!bus) return finish('error');
+        source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(bus);
+        source.onended = () => finish('ended');
+        clearTimeout(timer);
+        timer = setTimeout(() => finish('timeout'), Math.ceil(buffer.duration * 1000) + 2000);
+        FX.duckSfx(true);
+        ducked = true;
+        source.start(0);
+        if (active === job) {
+          try { onStart?.(); } catch { /* Anzeige optional */ }
+        }
       } catch { finish('error'); }
     }
 
-    if (voices.length) start(voices);
-    else {
-      // WebKit kann beim ersten Aufruf noch eine leere Liste melden. Nur einmal kurz warten.
-      job.timer = setTimeout(() => {
-        listSeen = true;
-        start(getVoices());
-      }, 1000);
+    async function load() {
+      if (last?.key === take.key) return last.buffer;
+      const response = await root.fetch('loesungen/' + take.key + '.m4a', { signal: controller?.signal });
+      if (!current() || !response.ok) return null;
+      const bytes = await response.arrayBuffer();
+      if (!current()) return null;
+      return decode(ctx, bytes);
     }
+
+    async function start() {
+      try {
+        ctx = FX.getAudioContext();
+        if (!current()) return;
+        if (!ctx || ctx.state === 'closed') return finish('error');
+        timer = setTimeout(() => finish('timeout'), 4000);
+        const buffer = await load();
+        if (!current()) return;
+        if (!Number.isFinite(buffer?.duration) || buffer.duration <= 0) return finish('error');
+        last = { key: take.key, buffer };
+        play(buffer);
+      } catch { finish('error'); }
+    }
+
+    start();
     notifyState();
-    return { started: active === job, promise, cancel: () => finish('cancel', true) };
+    return { started: active === job, promise, cancel: () => finish('cancel') };
   }
 
   function setEnabled(on) {
@@ -364,34 +324,22 @@
     if (!vorlesenOn) cancel('disabled');
   }
   function isEnabled() { return vorlesenOn; }
-
   function setPadMode(on) {
     padMode = !!on;
-    if (padMode) cancel('pad');
+    if (padMode) { cancel('pad'); last = null; }
+    refresh();
   }
   function isPadMode() { return padMode; }
 
-  if (FX && FX.ton && typeof FX.ton.onChange === 'function') {
-    FX.ton.onChange(on => { if (!on) cancel('ton'); notifyState(); });
-  }
+  FX?.ton?.onChange?.(on => { if (!on) cancel('ton'); refresh(); });
+  root.addEventListener?.('pagehide', () => { cancel('pagehide'); last = null; });
+  root.addEventListener?.('pageshow', refresh);
 
   root.SMLSpeech = {
-    prepareText,
-    selectVoice,
-    voiceInfo,
-    setVoice,
-    onVoicesChange,
-    supported,
-    isAllowed,
-    canSpeakManual,
-    speak,
-    cancel,
+    prepareText, selectVoice, voiceInfo, setVoice, onVoicesChange,
+    supported, clipFor, hasClip, isAllowed, canSpeakManual, speak, cancel,
     speaking: () => !!active,
     activeKey: () => (active ? active.key : null),
-    setEnabled,
-    isEnabled,
-    setPadMode,
-    isPadMode,
-    onStateChange,
+    setEnabled, isEnabled, setPadMode, isPadMode, onStateChange,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

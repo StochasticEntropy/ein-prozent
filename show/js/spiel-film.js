@@ -21,20 +21,23 @@
       [4.95, ''], [5.88, 'Als zweiten Tipp.'], [7.45, ''],
     ],
     out0: [
-      [.42, 'Die Eins bleibt vorne.'], [2.26, 'Wir klappen die Seiten nach hinten.'],
-      [4.67, 'Ah!'], [5.41, 'Der Eins gegenüber liegt die Vier.'], [7.64, ''],
+      [0, "Ich fange am Ende mit der Drei an und gehe die Stufen entlang. Auf die Sechs folgen die Eins, die Fünf, die Zwei und die Vier."],
+      [8.5, "Von der Drei zur Fünf gehe ich drei Felder weiter. Bei dieser Treppe reicht das beim Falten genau bis zur Gegenseite."],
+      [15.4, "Ich lasse die Eins unten. Sechs nach hinten, Drei nach links, Fünf nach rechts und Zwei nach vorn. Welche Zahl kommt jetzt auf den Deckel?"],
+      [24.5, "Die Vier! Links und rechts liegen Drei und Fünf, vorn und hinten Zwei und Sechs. Dem Boden mit der Eins liegt die Vier gegenüber."],
     ],
     out1: [
-      [.62, 'Die erste rollt nach links.'], [3.12, 'Achtet mal auf die nächste Weiche.'],
-      [4.91, 'Die kippt um.'], [6.15, 'Und die Kugel landet in D.'], [7.75, ''],
-      [13.56, 'Wieder links.'], [15.44, 'Aber jetzt steht die Weiche andersrum.'],
-      [17.62, 'Also noch mal links.'], [18.84, 'Dann rechts.'], [19.8, 'Fach B.'], [21.25, ''],
+      [0, "Bei den goldenen Wippen zählt die Reihenfolge. Die Kugel rollt zum tieferen Ende. Erst wenn sie runter ist, kippt die Wippe um."],
+      [8.6, "Vera, lass die erste los. Oben links. Stopp an der linken Weiche in der Mitte! Sie lenkt nach rechts. Weiter! Sie kippt um. Noch mal rechts ins Fach D."],
+      [22.3, "Die zweite nimmt oben die rechte Bahn, dann links und rechts nach F. Die Weiche, an der du angehalten hast, bleibt unberührt."],
+      [31, "Die dritte geht oben links und trifft unsere Weiche wieder. Die erste hat sie nach links gekippt. Also links runter, dann rechts in B."],
     ],
     out2: [
-      [.45, 'An jedem T treffen sich drei Linien.'], [2.76, 'Eine rein, eine raus.'],
-      [4.4, 'Eine bleibt übrig.'], [5.43, 'Da fängt ein Zug an oder hört auf.'], [7.7, ''],
-      [8.47, 'Acht solche Stellen.'], [10.1, 'Zwei Enden pro Zug.'], [12.05, 'Also mindestens vier Züge.'],
-      [13.7, 'Und vier reichen.'], [15.06, 'Pass auf.'], [16.1, ''],
+      [0, "An einer Ecke stoßen zwei Striche zusammen, mitten am Rand drei und innen vier. So lassen sich alle sechzehn Punkte sortieren."],
+      [10, "Ich ziehe von links rein und biege nach unten ab. Schon sind an diesem Punkt zwei Striche verbraucht, einer rein und einer raus."],
+      [17.4, "Bei zwei oder vier Strichen kann ich immer Paare bilden. Nur an den acht Randpunkten mit drei Strichen bleibt je einer übrig."],
+      [26.8, "Dort muss ein Zug anfangen oder aufhören. Wir brauchen also acht Endpunkte, und jeder Zug bringt nur zwei mit."],
+      [33.7, "Vier Züge. Links am Rand, ein Punkt unter der Ecke. Hoch, rechts, dreimal runter, rechts. Dreimal wiederholen, jeweils eine Vierteldrehung nach rechts."],
     ],
   };
 
@@ -108,6 +111,10 @@
     const modal = document.createElement('dialog');
     modal.className = 'spiel-film';
     modal.dataset.clip = key;
+    // In den neuen Lösungsfilmen ist das Gesprochene bereits eingeblendet.
+    // Die Textspur bleibt für Screenreader und die Telefonregie erhalten.
+    const printed = /^out[012]$/.test(key);
+    if (printed) modal.classList.add('sf-printed');
     modal.setAttribute('aria-label', 'Vera und Julian im Studio');
     modal.innerHTML = `
       <div class="sf-stage">
@@ -236,7 +243,8 @@
 
     function settings(withSound, withCaptions) {
       sound = !locked && !!withSound;
-      cc = !!withCaptions;
+      cc = printed || !!withCaptions;
+      subtitles.hidden = printed;
       subtitles.setAttribute('aria-pressed', String(cc));
       soundButton.hidden = !sound;
       soundButton.textContent = blocked ? 'Mit Ton' : 'Ton';

@@ -132,3 +132,10 @@ dialog.spiel-film {
 @media (orientation:portrait) {
   .spiel-film .sf-stage:has(.sf-choices) { grid-template-rows:auto auto auto auto; }
 }
+
+.spiel-film.sf-printed .sf-stage { grid-template-rows:minmax(0,1fr) auto; width:100% }
+.spiel-film.sf-printed .sf-caption {
+  position:absolute; width:1px; min-height:0; height:1px; overflow:hidden;
+  padding:0; margin:-1px; clip-path:inset(50%); white-space:nowrap;
+}
+.spiel-film.sf-printed .sf-cc {display:none}

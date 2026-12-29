@@ -81,10 +81,10 @@ export function production(cfg, premiere, mode='solo'){
         if(n===1)callback=shown&&!skipped;
       }
       if(abort.signal.aborted)return false;
-      return (cfg.vorlesen && await local(q,'frage')) || shown;
+      return (!window.SML_DIALOGUE?.[q.id] && cfg.vorlesen && await local(q,'frage')) || shown;
     },
     available(q){
-      return enabled && (pilotFor(q)!=null || library.has(q.id));
+      return enabled && (pilotFor(q)!=null || (!window.SML_DIALOGUE?.[q.id] && library.has(q.id)));
     },
     async explain(q,ctl){
       if(!this.available(q))return false;
