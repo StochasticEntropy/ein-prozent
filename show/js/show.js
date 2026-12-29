@@ -5,6 +5,8 @@
 //   - 'studio' : Tablet als Bühne + 1–8 Handys als Pulte (studio.js / pad.js)
 // Kein Spruch sperrt einen sichtbaren Knopf; alle Regeln & Berechnungen kommen aus show/js/core.js (window.SML).
 import './entrance.js';
+import * as Buehne from './buehne.js';
+window.SMLStage=Buehne;
 import {production} from './folge.js';
 const { SML, SMLUI: UI, SMLFX: FX, SMLDuo: Duo, Explain } = window;
 const { SFX } = FX;
@@ -31,7 +33,26 @@ const REGELN_TEXT = [
 
 // ---------- Lazy Loading für Erklärungen (1,3 MB erst nach dem Start – K8!) ----------
 let exData = null;
-function loadExplain() {
+// Jedes Modul zeichnet unabhängig. Fehlende Zeichner dürfen die anderen
+// und den Text nicht sperren. Beim nächsten Aufruf erneut versuchen.
+const drawings = new Map();
+async function loadExplain() {
+  const sources = document.getElementById('demo-scripts').content.querySelectorAll('script[src]');
+  const requests = Array.from(sources, item => {
+    const src = item.getAttribute('src');
+    if (!drawings.has(src)) drawings.set(src, new Promise(resolve => {
+      const script = document.createElement('script');
+      script.onload = () => resolve(true);
+      script.onerror = () => { drawings.delete(src); script.remove(); resolve(false); };
+      script.src = src;
+      document.head.appendChild(script);
+    }));
+    return drawings.get(src);
+  });
+  const [ready] = await Promise.all([loadText(), ...requests]);
+  return ready;
+}
+function loadText() {
   if (window.QUIZ_EXPLAIN) return Promise.resolve(true);
   return exData || (exData = new Promise(res => {
     const s = document.createElement('script');
@@ -1381,6 +1402,7 @@ const Stage = {
       el.style.setProperty('--p', Math.min(1, left / total).toFixed(4));
       span.textContent = s;
       el.classList.toggle('hurry', s <= 5 || !!u.rot);
+      if (s!==lastS && this.st?.mode==='studio') Buehne.clock(s);
       if (s !== lastS && (s <= 5 || u.rot) && s > 0) SFX.tick();
       lastS = s;
       if (left > 0) requestAnimationFrame(f);
@@ -1470,6 +1492,7 @@ const Stage = {
   render(st, was) {
     this.st = st;
     window.__smlState = st;
+    Buehne.live(st,was);
     this.chips(st);
     this.ladderAndStudio(st);
     if (was === 'uhr') return this.uhr(st.uhr, st.T);
@@ -1580,12 +1603,14 @@ const Stage = {
       : `Frage ${st.nr}/${st.total}`;
 
     const c = $('#card');
+    const onPhone=st.mode==='studio' && !activePlayer && st.q.type==='choice';
     c.innerHTML = UI.card(st.q, {
-      label,
+      label:onPhone?'Am Handy wählen':label,
       tier: st.tier,
       isFinal: st.isFinal,
       extraBonus: st.q && st.q.type === 'text' && st.T > 0 ? '+5\u00A0s Tastatur' : '',
     });
+    c.classList.toggle('phone-choice',onPhone);
     c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
 
     const box = $('#answer');
@@ -1753,6 +1778,13 @@ const Stage = {
         text:'Die Eins bleibt unten. Klapp die vier Seiten hoch. Welche Fläche schließt den Würfel oben?'
       })};
     }
+    // Vier Züge vorführen. Der Weg beginnt links am ersten Punkt unter der Ecke.
+    if (q.id === 'b2a-gitter-zuege' && base.steps.length === 5) {
+      base = {...base, steps:base.steps.map((s,i)=>i!==4 ? s : {...s,
+        text:'Starte links direkt unter der oberen Ecke. Eins hoch, eins rechts, drei runter, eins rechts. Dreh den Weg dreimal um je 90 Grad im Uhrzeigersinn. So triffst du alle 24 Strecken genau einmal.',
+        minSeconds:10
+      })};
+    }
     const vera = { name: 'Vera', face: m => Duo.faceHtml('v', m) };
     const holger = { name: 'Julian', face: m => Duo.faceHtml('h', m) };
     const erg = st && st.ergebnis && st.ergebnis.tableResults;
@@ -1762,7 +1794,7 @@ const Stage = {
     const T = SML.TAKT.tafel;
     const auto = {
       step: base.steps.map(s => sec(Math.max(T.schrittMin, SML.plain(s.text || '').length / T.zeichenProS,
-        q.id === 'p-kugelbahn' ? 5 : 0))),
+        q.id === 'p-kugelbahn' ? 5 : (s.minSeconds ?? 0)))),
       end: autoRun ? sec(Math.max(T.schluss, SML.plain(base.merk || q.ex || '').length / T.zeichenProS)) : null,
     };
     const Speech = window.SMLSpeech;
@@ -2217,6 +2249,7 @@ function showNote(msg) {
 
 function boot() {
   Duo.mount($('#duo'));
+  Buehne.bindCast($('#duo'));
   new ResizeObserver(([e])=>{
     if(e.contentRect.height && $('#card').childElementCount)Stage.fit();
   }).observe($('.desk'));

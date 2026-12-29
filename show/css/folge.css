@@ -135,10 +135,10 @@ body :focus-visible { outline: 3px solid var(--sea); outline-offset: 3px; }
 }
 .mode-btn span { font: 700 clamp(17px, 1.35vw, 21px)/1.18 var(--sans); }
 .mode-btn small { font: 500 14px/1.26 var(--sans); }
-#title .mode-btn:not(#premiere) { background: #102e31f7; border-color: var(--line); color: var(--ink); }
-#title .mode-btn:not(#premiere) small { color: var(--mute); }
-#title #premiere { background: var(--gold-fill); color: #1b201b; border-color: #ffe7b9; }
-#premiere small { color: #1b201b; }
+#title .mode-btn:not(#btn-studio) { background: #102e31f7; border-color: var(--line); color: var(--ink); }
+#title .mode-btn:not(#btn-studio) small { color: var(--mute); }
+#title #btn-studio { background: var(--gold-fill); color: #1b201b; border-color: #ffe7b9; }
+#btn-studio small { color: #1b201b; }
 #title .mode-btn:hover { border-color: var(--brass); }
 .join, .t-note { grid-column: 1 / -1; }
 .join input { background: #092326; border: 1px solid var(--line); border-radius: 24px; padding-inline: 20px; }

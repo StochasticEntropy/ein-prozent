@@ -151,7 +151,7 @@
       : '';
     const input = einzelWahl || (choice
       ? `<div class="opts n${q.opts.length}">${q.opts.map((o, i) =>
-        `<button type="button" class="opt" data-i="${i}"><span class="let">${LET[i]}</span><span class="otx">${esc(o)}</span><span class="tags"></span></button>`).join('')}</div>`
+        `<button type="button" class="opt" data-i="${i}"><span class="let">${LET[i]}</span><span class="otx"${o===LET[i]?' hidden':''}>${esc(o)}</span><span class="tags"></span></button>`).join('')}</div>`
       : readOnly
         ? `<p class="buehne-tipp">${num ? 'Die Zahl tippt jeder am eigenen Handy.' : auswahl ? 'Das Fach wählt jeder am eigenen Handy.' : 'Das Wort tippt jeder am eigenen Handy.'}</p>`
         : `<div class="entry ${num ? 'num' : 'txt'}"><span class="val"></span><span class="caret"></span>${num ? '<button type="button" class="key del" data-k="⌫" aria-label="Löschen">⌫</button>' : ''}</div>

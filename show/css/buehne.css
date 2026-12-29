@@ -1,0 +1,145 @@
+/* Durchgehende Spielbühne. Keine Antworten im Bild der Mitspieler. */
+.darsteller{display:none;pointer-events:none}
+#title #btn-studio small{color:#1b201b}
+.ws.mit-regie .schritte{display:flex;align-items:center;gap:4px;overflow-x:auto;min-width:0;scrollbar-width:none;flex:0 1 auto;padding:1px}
+body .ws.mit-regie.gala-live .ex-head .schritte button{flex:none;padding:0 10px;min-width:44px;border-radius:22px;background:#0e3639;color:#fff4ce;font:600 16px/1.1 var(--sans);min-height:44px;border:1px solid #fff3}
+body .ws.mit-regie.gala-live .ex-head .schritte button.erledigt{background:#1b504f;color:white}
+body .ws.mit-regie.gala-live .ex-head .schritte button[aria-current=step]{background:#ffcf80;color:#142223}
+.ws.mit-regie .ex-dots{display:none}
+.ws.mit-regie .ws-count{white-space:nowrap}
+.ws.mit-regie .ex-head{overflow-x:auto;scrollbar-width:thin}
+.ws.mit-regie .ex-head>:not(.schritte){flex-shrink:0}
+.ws.mit-regie .ws-caption{color:#fffde9;border:1px solid #edc78d57;background:#021316f8;line-height:1.32}
+.ws.mit-regie .ex-head,.ws.mit-regie .ws-controls{background:#04191c}
+.ws.mit-regie .ex-qbox{background:#082c2efc;border-bottom:1px solid #ffd78f48;padding:8px 3%;width:100%}
+.ws.mit-regie .ex-qtext{line-height:1.23}
+.ws.mit-regie .ex-head button,.ws.mit-regie .ws-controls button{background:#133539;border-color:#95b9a966}
+.ws.mit-regie .ws-controls .ex-next{background:var(--gold-fill);color:#082223}
+.ws.mit-regie .shots{background:#04191c}
+.ws.mit-regie .shots button[aria-pressed=true]{background:#95e4cf;color:#052122}
+.ws.mit-regie .ex-chalk mark{background:#ffce75;color:#041d22}
+.ws.mit-regie .ws-board{overflow-wrap:anywhere;line-height:1.25}
+.ws.mit-regie.ws-paused .ws-image svg *{animation-play-state:paused!important}
+.ws.mit-regie .ws-board .ws-before{opacity:.7}
+@media(max-width:899px){.ws.mit-regie .ws-count{display:none}.ws.mit-regie .ex-head{gap:4px}}
+@media(max-width:759px){.ws.mit-regie .ws-count{display:inline}.ws.mit-regie .schritte{display:none}}
+@media(min-width:800px) and (min-height:560px) and (orientation:landscape) {
+  body[data-mode=studio] :is(#show .set,.ws-panel){
+    --wing:16.5%;
+    isolation:isolate;
+    background:radial-gradient(ellipse at 50% 15%,#0d3939,#02252a 60%,#011114);
+  }
+  .darsteller{display:block;position:absolute;inset:0 auto 0 0;width:var(--wing);overflow:hidden;z-index:0;
+    border-right:2px solid #e6b361;box-shadow:6px 0 18px #0005;
+    background:#021a1a url(../media/regie/buehne.webp) left center/610% auto no-repeat}
+  .darsteller.julian{right:0;left:auto;border-right:none;border-left:2px solid #e6b361;box-shadow:-6px 0 18px #0005;background-position:right center}
+  .darsteller{--fokus:75%;background-size:auto 100%}
+  .darsteller.julian{--fokus:30%}
+  .darsteller:is([data-cue=vera-spricht],[data-cue=vera-start],[data-cue=vera-freut],[data-cue=julian-ende]){--fokus:54%}
+  .darsteller canvas{position:absolute;inset:0;width:100%;height:100%;max-height:47vw;object-position:var(--fokus) 10%;object-fit:cover;opacity:0;transition:opacity .15s,filter .22s}
+  .darsteller[data-cue] canvas{opacity:1}
+  .darsteller:after{content:'';position:absolute;inset:0;background:linear-gradient(#02171480,transparent 8% 65%,#04191c 93%)}
+  [data-am-wort=h]>.vera canvas,[data-am-wort=v]>.julian canvas{filter:brightness(.68) saturate(.76)}
+  [data-am-wort=v]>.vera,[data-am-wort=h]>.julian{border-color:#ffe594;box-shadow:0 0 23px #ffbd6047}
+  body[data-mode=studio] #show .set>:is(.desk,.stufe-card,.blatt){width:calc(100% - var(--wing)*2);justify-self:center;max-width:none;padding-inline:1.4vw;background:transparent}
+  body[data-mode=studio] #show .set>.desk{padding-top:6px;padding-bottom:8px;overscroll-behavior:contain}
+  body[data-mode=studio] #show .set #duo{padding:0 calc(var(--wing) + 1vw);align-self:stretch}
+  body[data-mode=studio] #show .set #duo .sub{padding:5px 14px;max-width:100%;text-align:center;line-height:1.28;font-size:clamp(16px,1.52vw,22px);background:#031c20}
+  body[data-mode=studio] #show #timer{right:12px;top:10px;background-color:#081b1f}
+  body[data-mode=studio] #show .desk:not(.eng) #card .qtext{font-size:clamp(20px,min(2.22vw,3.55vh),38px);line-height:1.22;letter-spacing:-.012em}
+  body[data-mode=studio] #show .desk:has(.qsvg):has(#reveal[hidden]){--abstand:1.8vw}
+  body[data-mode=studio] #show .desk:has(#reveal[hidden]) #card>.qsvg{inset:6px calc(50% + var(--abstand)/2) 12px 1.35vw}
+  body[data-mode=studio] #show .desk #answer .opt{padding:7px 10px;min-height:44px}
+  body[data-mode=studio] #show .set .lobby{background:transparent;border:0;padding:0;box-shadow:none;backdrop-filter:none;gap:1.6vw;align-items:center}
+  body[data-mode=studio] .lobby .lb-qr{max-width:218px}
+  body[data-mode=studio] .lobby .lb-url{font-size:14px;overflow-wrap:anywhere;word-break:normal}
+  body[data-mode=studio] .lobby .lb-start{width:100%;min-width:0}
+  body[data-mode=studio] .lobby .cfg-box{padding:9px}
+  body[data-mode=studio] .lobby .lb-rechts{gap:7px}
+  body[data-mode=studio][data-phase=lobby] .set>.darsteller canvas{display:none}
+  body[data-mode=studio][data-phase=lobby] .set>.darsteller{background-size:auto max(100%,54vw);background-color:#041817}
+  body[data-mode=studio] .opener-box{display:block}
+  body[data-mode=studio] .opener-box::after{display:none}
+  body[data-mode=studio] #show #reveal{padding:12px;background:#041e22cc}
+  body[data-mode=studio] #show #reveal .rv-ex{font-size:clamp(17px,1.55vw,21px)}
+  body[data-mode=studio] #show .wer{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+  body[data-mode=studio] #show .desk:has(#reveal:not([hidden])){column-gap:1.3vw}
+  body[data-mode=studio] #show .set .desk:has(#reveal:not([hidden])) #card .qtext{font-size:clamp(17px,1.75vw,26px)}
+  body[data-mode=studio] .ws-panel>.darsteller{z-index:2;top:0;bottom:0}
+  body[data-mode=studio] .ws-panel>.darsteller canvas{height:84%;top:14%}
+  body[data-mode=studio] .ws-panel>.darsteller{background:#04191c}
+  body[data-mode=studio] .ws.mit-regie:not(.ws-zoom) .ws-set{clip-path:inset(0 16.5%)}
+  body[data-mode=studio] .ws.mit-regie .ws-caption{max-width:65%;text-align:center;font-size:clamp(17px,1.65vw,24px)}
+  body[data-mode=studio] .ws.mit-regie .ws-board{max-width:62vw}
+  body[data-mode=studio] .ws.mit-regie.ws-zoom .darsteller{display:none}
+  body[data-mode=studio] .ws.mit-regie .ws-controls{padding:8px;gap:6px;min-height:60px}
+  body[data-mode=studio] .ws.mit-regie .ex-head{padding:6px 1.7vw}
+  body[data-mode=studio] .ws.mit-regie .ws-board .ex-final b{color:#fcce72}
+  body[data-mode=studio] .ws.mit-regie:not(.ws-zoom) .ws-image[data-kind=folge]{animation:buehne-hinweis .26s ease-out}
+}
+@keyframes buehne-hinweis{from{opacity:.45}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.darsteller canvas,.ws.mit-regie .ws-image{animation:none!important;transition:none}}
+
+/* Vom einzelnen Tipp zum Vergleich der Zustände. */
+dialog.denkweg{position:fixed;inset:0;margin:auto;padding:0 2vw 2vw;box-sizing:border-box;width:min(95vw,1420px);max-width:95vw;max-height:92dvh;background:linear-gradient(160deg,#103638,#041a20 65%);border:1px solid #d5ad76;color:#fff4da;box-shadow:0 20px 70px #000b;border-radius:20px;overscroll-behavior:contain}
+dialog.denkweg::backdrop{background:#000d12c9;backdrop-filter:blur(8px)}
+.denkweg header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;padding:14px 0;background:#103638;z-index:1;border-bottom:1px solid #ffdc8e52;color:#ffd595;font-size:clamp(21px,2.1vw,30px)}
+.denkweg .weg-zu{background:#fece82;color:#05191b;font:700 17px var(--sans);min-height:44px;padding:0 20px;border-radius:40px}
+.denkweg .weg-frage{font:600 clamp(17px,1.65vw,23px)/1.32 var(--sans);margin:16px 0;text-wrap:pretty;text-align:center}
+.weg-bilder{display:grid;grid-template-columns:repeat(var(--bilder),minmax(0,1fr));gap:14px}
+.denkweg .weg-karte{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:14px;padding:12px 12px 18px;font:500 clamp(16px,1.45vw,22px)/1.3 var(--sans);text-align:left;background:#08262b;color:#f3fff9;border:1px solid #57878d;border-radius:16px;box-shadow:none;white-space:normal;overflow-wrap:anywhere;letter-spacing:normal}
+.denkweg .weg-karte:is(:hover,:focus-visible,[aria-current=step]){border-color:#ffd485;box-shadow:inset 0 0 0 1px #ffd485;background:#113439}
+.weg-karte .weg-zahl{font-weight:bold;display:grid;place-items:center;background:#ffcd7d;color:#102220;width:34px;height:34px;border-radius:100%}
+.weg-karte .weg-bild{display:block;width:100%;height:clamp(155px,17vw,260px);background:#071822;border-radius:10px;padding:4px;box-sizing:border-box}
+.weg-bild img{width:100%;height:100%;object-fit:contain;display:block}
+.weg-tafel{font-weight:700;color:#9cf4db;text-align:center}
+.weg-tafel mark{background:#ffcf80;color:#052122;padding:0 .12em;border-radius:.2em}
+.weg-text{color:#f9f4e3}
+@media(max-width:999px){.weg-bilder{grid-template-columns:repeat(min(2,var(--bilder)),minmax(0,1fr))}}
+@media(max-width:660px){.weg-bilder{grid-template-columns:1fr}}
+@media(max-width:960px){.ws.mit-regie .ws-slug{display:none}}
+@media(min-width:800px) and (min-height:560px) and (orientation:landscape) {
+  body[data-mode=studio] :is(#show .set,.ws-panel){background:radial-gradient(ellipse at 50% 40%,#0b383b,#041e21 68%,#000b10)}
+  .darsteller{--fokus:100%}
+  .darsteller.vera[data-cue=vera-wartet],.darsteller.vera[data-cue=vera-fragt]{--fokus:100%}
+  .darsteller.vera[data-cue=vera-blick]{--fokus:82%}
+  .darsteller.julian{--fokus:27%}
+  .darsteller.vera[data-cue=vera-start]{--fokus:72%}
+  .darsteller.vera[data-cue=vera-spricht]{--fokus:66%}
+  body[data-mode=studio]:not([data-phase=lobby]) .set>.darsteller{background:#04191c}
+  body[data-mode=studio] .darsteller canvas{mask-image:linear-gradient(180deg,#000 76%,transparent)}
+  body[data-mode=studio] .set>.darsteller canvas{top:0;max-height:43vw}
+  body[data-mode=studio] #show .set #timer{top:auto;bottom:2.4%;right:calc(var(--wing)/2 - 25px)}
+  body[data-mode=studio] .darsteller:after{background:linear-gradient(#04191c66,transparent 11% 72%,#04191c)}
+  body[data-mode=studio] #show .set .desk{background:linear-gradient(125deg,#ffd78212,transparent 28% 78%,#b4ffe909);border-bottom:4px double #dca85572;border-top:1px solid #dca85572}
+  body[data-mode=studio] #show .set .desk .qmeta .qnum{display:none}
+  body[data-mode=studio] #show .set .desk #card .qtext{text-wrap:pretty}
+  body[data-mode=studio] #show .set .desk .qmeta{gap:10px;justify-content:flex-start}
+  body[data-mode=studio] #show .set .desk:has(#reveal[hidden]) #card>.qsvg{filter:drop-shadow(0 10px 12px #01080660)}
+}
+/* Im Hochformat sitzen die Nahaufnahmen neben der Frage, die Bühne bleibt über die volle Breite nutzbar. */
+@media(min-width:740px) and (orientation:portrait) {
+  body[data-mode=studio] :is(#show .set,.ws-panel)>.darsteller{display:block;position:absolute;top:0;left:1vw;width:13vw;height:15vw;overflow:hidden;z-index:3;pointer-events:none;border-radius:0 0 16px 16px;box-shadow:0 7px 20px #0003}
+  body[data-mode=studio] :is(#show .set,.ws-panel)>.darsteller.julian{left:auto;right:1vw}
+  body[data-mode=studio] .darsteller canvas{width:100%;height:100%;object-fit:cover;object-position:center top}
+  body[data-mode=studio] :is(#show .set,.ws-panel)>.darsteller:not([data-cue]),
+  body[data-mode=studio][data-phase=lobby] #show .set>.darsteller{background:#04191c url(../media/regie/buehne.webp) left 23%/660% auto no-repeat}
+  body[data-mode=studio] :is(#show .set,.ws-panel)>.darsteller.julian:not([data-cue]),
+  body[data-mode=studio][data-phase=lobby] #show .set>.darsteller.julian{background-position:right 23%}
+  body[data-mode=studio][data-phase=lobby] #show .set>.darsteller canvas{display:none}
+  body[data-mode=studio] #show .set #duo{min-height:16vw;padding:0 15vw}
+  body[data-mode=studio] #show .set #timer{right:14.5vw}
+  body[data-mode=studio] .ws-panel>.darsteller{top:61px}
+  body[data-mode=studio] .ws.mit-regie .ex-qbox{min-height:16vw;padding:12px 15vw 0}
+  body[data-mode=studio] .ws.mit-regie.ws-zoom .darsteller{display:none}
+}
+
+@media(min-width:800px) and (min-height:560px) and (orientation:landscape){
+  body[data-mode=studio] :is(#show .set,.ws-panel)>.darsteller:not([data-cue]){background:#04191c url(../media/regie/buehne.webp) left center/auto 100% no-repeat}
+  body[data-mode=studio] :is(#show .set,.ws-panel)>.darsteller.julian:not([data-cue]){background-position:right center}
+}
+
+body[data-mode=studio] #show .set .desk:has(#reveal[hidden]) #card.phone-choice .qmeta .qnum{
+  display:inline;color:#b1fae8;font:600 clamp(14px,1.3vw,19px) var(--sans);white-space:nowrap;margin-left:auto
+}
+body[data-mode=studio] #show .set .desk #card.phone-choice:has(~ #reveal:not([hidden])) .qnum{display:none}

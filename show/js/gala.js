@@ -280,7 +280,8 @@ export function createStudio(compact=false,_panorama,_actors,makeRelief) {
     const bottom=small?l.controls.offsetTop:l.caption.offsetTop;
     l.el.style.setProperty('--deck',(height-bottom+6)+'px');
     const end=bottom-(model?l.board.offsetHeight+12:4);
-    const h=Math.max(1,end-top),w=width*(small?.68:.98);
+    const live=document.body.dataset.mode==='studio' && l.el.classList.contains('mit-regie') && width>=800 && width>=height && height>=560;
+    const h=Math.max(1,end-top),w=width*(small?.68:live?.623:.98);
     l.box={u:small?.65:.5,v:(end+top)/height*.5,h,w};
     // Im Hochformat erhält die Abbildung den Platz zwischen Text und
     // Bedienung. Nur der Rahmen wächst, das SVG behält sein Seitenverhältnis.

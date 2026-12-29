@@ -155,8 +155,10 @@ function pose(id,step,t,copy,times) {
     [...names].forEach((n,i)=>close(n,s,.035+i*.193,.18+i*.193));
   };
   if (id===TREPPE) {
-    focus=step===0 ? '361524'[Math.min(5,Math.floor(t*6))] : step===1 ? '35' : '14';
     walk('63524',2);
+    // Erst wenn der Deckel zuklappt, seine Zahl wie den Boden hervorheben.
+    focus=step===0 ? '361524'[Math.min(5,Math.floor(t*6))] :
+      step===1 ? '35' : fold['4']>0 ? '14' : '1';
     // Die beschriftete Ansicht der Treppe wird zur Innenseite. Die 1
     // liegt unten, die 6 hinten und die 5 rechts, wie in der Erklärung.
     tilt=-Q*stage(2,0,.6);

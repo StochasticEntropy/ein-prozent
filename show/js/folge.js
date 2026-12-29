@@ -39,7 +39,7 @@ export function premiereDraw(){
 
 export function production(cfg, premiere, mode='solo'){
   const abort = new AbortController();
-  const enabled = !!player && params.get('film')!=='0' && (premiere || !fx.reducedMotion());
+  const enabled = !!player && params.get('film')!=='0' && (premiere || (hasServer && !fx.reducedMotion()));
   let callback=false;
   const opts = ()=>({signal:abort.signal, sound:fx.ton.on&&!fx.STUMM,cc:cfg.untertitel||!fx.ton.on||fx.STUMM});
   const pilotFor = q=>{

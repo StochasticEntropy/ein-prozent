@@ -179,8 +179,10 @@
       const name=$('.ex-who').textContent, text=$('.ex-text').textContent;
       ctl.onFrame?.({i,n,fertig:final,paused,name,text:final?'Lösung: '+solution+' – '+text:text});
     }
+    const closePath=gala&&root.SMLStage?.overview(el,q,{...spec,steps},go=>move(go),pause);
     let wood=null;
     function leaveWood(){
+      if(closePath)closePath();
       if(!wood)return;
       wood.cleanup?.();wood.close();wood.remove();wood=null;
     }
@@ -212,6 +214,7 @@
       done=true; leaveWood(); clearTimeout(replayTimer); stop(); cancelModel?.(); offVoice?.(); onClose?.(how);
       removeEventListener('keydown',key,true);
       document.removeEventListener('visibilitychange',hidden);
+      if (gala) root.SMLStage?.release(el);
       el.remove(); (gala?root.gala3D:root.quizModel)?.sync(); document.body.classList.remove('explaining');
       inerted.forEach(c=>{c.inert=false;});
       if (opener?.isConnected && opener.matches('button, a[href], summary')) opener.focus({preventScroll:true});
@@ -309,10 +312,12 @@
       actors(side,final);
       if (gala) $('.ws-closeup').innerHTML=root.SMLDuo.faceHtml(side==='a'?'v':'h',final?'happy':'speaking');
       const frame=final && q.id!=='p-kugelbahn' ? n-1 : i;
-      const drawing=art(q,spec,frame);
+      const proof=gala&&root.SMLStage?.picture(q,s,frame,steps,final);
+      const drawing=proof?{type:'folge'}:art(q,spec,frame);
       img.hidden=drawing.type==='anschrift';
       img.dataset.kind=drawing.type;
-      img.innerHTML=drawing.html || '';
+      if(proof)img.replaceChildren(proof);else img.innerHTML=drawing.html || '';
+      if(gala)root.SMLStage?.demonstration(el,side,i,final,paused);
       if (drawing.type==='weichen') cancelModel=root.QuizMarble.render(img,i,reduced || paused);
       if (drawing.type==='bildhinweis') root.PictureCues.apply(img.querySelector('svg'),q,spec,frame,reduced || final || paused);
       delete img.dataset.style;
@@ -338,6 +343,11 @@
       for (const [k,d] of [...el.querySelectorAll('.ex-dots i')].entries()) d.classList.toggle('on',k<=i);
       area.scrollTop=0; $('.ws-caption').scrollTop=0;
       el.dataset.step=i; el.dataset.final=String(final);
+      if(gala)root.SMLStage?.outline(el,steps,i,solution,go=>{
+        if(go===i && i<n){paused=false;state();freeze(false);}
+        else pause(true);
+        move(go);
+      });
       if (!img.hidden || (gala&&root.gala3D?.ids.includes(q.id))) {
         img.hidden=false;
         img.setAttribute('role','button'); img.tabIndex=0;
@@ -420,7 +430,7 @@
     }
     function hidden() { if (document.hidden) pause(true); }
     function key(e) {
-      if (done||wood) return;
+      if (done||wood||el.querySelector('dialog.denkweg[open]')) return;
       if (el.classList.contains('ws-zoom') && e.key==='Tab') { e.preventDefault(); img.focus(); return; }
       if (e.key==='Tab') {
         for (const region of el.querySelectorAll('.ex-qbox,.ws-board,.ws-caption')) {
@@ -450,6 +460,9 @@
       speakBtn.onclick=()=>{ if (voice) { stop(); announce(); arm(left); } else run(true); };
       offVoice=speech?.onVoicesChange?.(syncSpeak);
     }
+    img.addEventListener('click',e=>{
+      if(e.target.closest?.('[data-mach]'))pause(true);
+    },true);
     img.onclick=zoom;
     $('.ex-skip').onclick=()=>close('skip');
     $('.ex-next').onclick=()=>move(i+1);

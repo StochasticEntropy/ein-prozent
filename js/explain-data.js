@@ -6,7 +6,7 @@ window.QUIZ_EXPLAIN = {"a-abc-tiere":{"id":"a-abc-tiere","style":"tafel","steps"
 (function () {
   'use strict';
   const active = new WeakMap();
-  const colors = ['#ffb9cf', '#91e4ff', '#85ffce'];
+  const colors = ['#54eef9', '#ffac54', '#ff77ac'];
   const letters = 'ABCDEFGH';
   const start = [-1, 1, -1, 1, 1, 1, -1];
   // Knoten 0, 1–2, 3–6 und Fächer 7–14, von links nach rechts.

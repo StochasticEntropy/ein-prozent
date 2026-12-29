@@ -81,14 +81,14 @@ export async function loadMechanism(T){
       g.moveTo(62,37);g.lineTo(-4,53);g.stroke();g.restore();
     }
     g.fillStyle='#fff9ea';
-    g.font=direction?'bold 100px Arial,sans-serif':'bold 162px Arial,sans-serif';
+    g.font=direction?'bold 60px Arial,sans-serif':'bold 162px Arial,sans-serif';
     g.fillText(text,direction?192:252,direction?207:112,333);
     material.map=new T.CanvasTexture(c);
     material.map.colorSpace=T.SRGBColorSpace;
     return card;
   }
-  const first=badge('1 rechts',0,-1.84,.536,'rechts',1);
-  const third=badge('3 links',2,-1.84,-.352,'links',-1);
+  const first=badge('1 rechts',0,-1.84,.536,'rollte rechts',1);
+  const third=badge('3 links',2,-1.84,-.352,'rollte links',-1);
   // Acht Fächer im Raster von 62 mm. Die tatsächliche Endlage der Kugel
   // bestimmt den Buchstaben, die Einblendung wartet auf die Landung.
   seek(clip.duration);

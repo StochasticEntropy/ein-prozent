@@ -2,7 +2,7 @@
 // entsprechen js/marble.js, das ohne WebGL weiterhin die Erklärung zeigt.
 export const ids = ['p-kugelbahn'];
 const start = [-1, 1, -1, 1, 1, 1, -1];
-const palette = [0xff91bd, 0x64dfff, 0x5effb7];
+const palette = [0x54eef9, 0xffac54, 0xff77ac];
 const point = (column, row) => ({x: (column - 160) * .01625, y: (109 - row) * .013, column, row});
 const feed = point(160, 18);
 const nodes = Array.from({length: 15}, (_, k) => {

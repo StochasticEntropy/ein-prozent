@@ -246,6 +246,7 @@ function lobby() {
   if (modus === 'sendung' || modus === 'zu') return;
   const { Stage } = B();
   document.body.dataset.phase = 'lobby';
+  window.SMLStage?.lobby();
   Stage.leer();
   Stage.duo(true);
   $('#ladder').hidden = true;
