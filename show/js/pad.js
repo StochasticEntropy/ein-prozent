@@ -471,7 +471,7 @@ function lokaleFrage(qn) {
 const STUFE = { frage: 1, uhr: 1, akzent: 2, wer: 3, loesung: 4 };
 
 function frageAnsicht() {
-  const key = `f:${st.sendung}:${st.nr}`;
+  const key = `f:${st.sendung}:${st.nr}${st.ergebnis?.tafelShown ? ':rueckblick' : ''}`;
   if (ansicht !== key || !F || F.key !== `${st.sendung}:${st.nr}`) {
     ansicht = key;
     const q = lokaleFrage(qNet);
@@ -620,19 +620,17 @@ function loginStand() {
   if (e.innerHTML !== neu.innerHTML) e.replaceChildren(...neu.childNodes);
 }
 
-function ergebnis() {
-  const erg = st.ergebnis || { tableResults: [] };
-  const mine = (erg.tableResults || []).find(x => x.id === C.id);
-  const q = F.q;
-  const sol = q.fremd ? (st.sol && st.sol.text) || '' : SML.solutionText({ ...q, a: st.sol.a });
-  const ex = (st.ex || q.ex || '').replace(/<\/?[ib]>/gi, '');
+function meinErgebnis() {
+  return st.ergebnis?.tableResults?.find(x => x.id === C.id);
+}
 
+function wertung(mine) {
   let bigCls = 'no', bigTxt = 'Nicht dabei', bigExtra = null;
   if (mine) {
     if (mine.joker) {
       bigCls = 'jk'; bigTxt = 'Joker gezogen';
       bigExtra = el('span', { class: 'delta', text: `−${eur(mine.jokerCost)}` });
-    } else if (erg.isFinal && mine.finalist) {
+    } else if (st.ergebnis.isFinal && mine.finalist) {
       if (mine.choice === 'safe') {
         bigCls = 'ok'; bigTxt = 'Sicher geteilt';
         bigExtra = el('span', { class: 'delta', text: `+${eur(mine.payout)}` });
@@ -650,14 +648,24 @@ function ergebnis() {
     }
   }
 
+  return [
+    el('div', { class: 'rv-big ' + bigCls }, bigTxt, bigExtra),
+    el('div', { class: 'rv-sol' }, 'Lösung: ', el('b', { text: st.sol.text })),
+  ];
+}
+
+const animationLabel = () => st.ergebnis?.tafelShown ? 'Noch mal ansehen' : 'Animation starten';
+
+function ergebnis() {
+  const mine = meinErgebnis();
+  const ex = (st.ex || F.q.ex || '').replace(/<\/?[ib]>/gi, '');
   F.res.replaceChildren(el('div', { class: 'reveal pd-res' },
     el('div', { class: 'rv-body' },
-      el('div', { class: 'rv-big ' + bigCls }, bigTxt, bigExtra),
-      el('div', { class: 'rv-sol' }, 'Lösung: ', el('b', { text: sol })),
+      wertung(mine),
       el('div', { class: 'rv-ex', text: ex }),
       el('div', { class: 'rv-studio', text: `Studio: noch ${st.studio.alive}/100 · Jackpot ${eur(st.studio.jackpot)}` })),
-    el('div', { class: 'rv-btns' },
-      el('button', { type: 'button', class: 'alt hae', text: 'Ausführlich', onclick: explainTippen }),
+    st.ergebnis?.autoExplain ? null : el('div', { class: 'rv-btns' },
+      el('button', { type: 'button', class: 'alt hae', text: animationLabel(), onclick: explainTippen }),
       el('button', { type: 'button', class: 'go next', text: 'Weiter', onclick: weiterTippen }),
       istRegie() ? el('button', { type: 'button', class: 'alt brass next-all', text: 'Nächste Frage (alle)', onclick: weiterAlleTippen }) : null)));
 
@@ -713,7 +721,7 @@ function knoepfeAuf() {
     const schon = !!(meinHier() && mein.explain) || (!!eEx && eEx.gilt());
     h.hidden = st.phase !== 'loesung';
     h.disabled = schon;
-    h.textContent = schon ? 'Ausführlich ✓' : 'Ausführlich';
+    h.textContent = animationLabel() + (schon ? ' ✓' : '');
   }
   if (btns) {
     let allBtn = btns.querySelector('.next-all');
@@ -745,7 +753,7 @@ function tafelSteuern(aktion) {
 
 function tafelAnsicht() {
   main().replaceChildren(el('div', { class: 'pd-tafel' },
-    el('h2', { text: 'Lösungsweg' }),
+    wertung(meinErgebnis()),
     el('div', { class: 'pd-schritt', role: 'status' }, el('b'), el('p')),
     el('span', { class: 'pd-klein' }),
     el('div', { class: 'rv-btns' },

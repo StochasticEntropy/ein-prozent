@@ -576,7 +576,7 @@ function buehne(st, was) {
   const hum = st.players.filter(p => !p.holger && p.connected);
   const d = $('#drin');
   if (['frage', 'uhr', 'akzent'].includes(ph)) d.textContent = `${hum.filter(p => p.drin).length}/${hum.length} drin`;
-  else if (['loesung', 'tafel', 'ausstieg-ergebnis', 'rettung'].includes(ph)) d.textContent = `Weiter ${hum.filter(p => p.weiter).length}/${hum.length}`;
+  else if ((ph === 'loesung' && !st.ergebnis?.autoExplain) || ['tafel', 'ausstieg-ergebnis', 'rettung'].includes(ph)) d.textContent = `Weiter ${hum.filter(p => p.weiter).length}/${hum.length}`;
   else d.textContent = '';
 
   pauseKnopf(st);

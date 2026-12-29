@@ -2901,8 +2901,6 @@ dialog.spiel-film {
 }
 .spiel-film.sf-printed .sf-cc {display:none}
 /* css/buehne.css */
-/* Durchgehende Spielbühne. Keine Antworten im Bild der Mitspieler. */
-.darsteller{display:none;pointer-events:none}
 #title #btn-studio small{color:#1b201b}
 .ws.mit-regie .schritte{display:flex;align-items:center;gap:4px;overflow-x:auto;min-width:0;scrollbar-width:none;flex:0 1 auto;padding:1px}
 body .ws.mit-regie.gala-live .ex-head .schritte button{flex:none;padding:0 10px;min-width:44px;border-radius:22px;background:#0e3639;color:#fff4ce;font:600 16px/1.1 var(--sans);min-height:44px;border:1px solid #fff3}
@@ -2927,47 +2925,11 @@ body .ws.mit-regie.gala-live .ex-head .schritte button[aria-current=step]{backgr
 @media(max-width:899px){.ws.mit-regie .ws-count{display:none}.ws.mit-regie .ex-head{gap:4px}}
 @media(max-width:759px){.ws.mit-regie .ws-count{display:inline}.ws.mit-regie .schritte{display:none}}
 @media(min-width:800px) and (min-height:560px) and (orientation:landscape) {
-  body[data-mode=studio] :is(#show .set,.ws-panel){
-    --wing:16.5%;
-    isolation:isolate;
-    background:radial-gradient(ellipse at 50% 15%,#0d3939,#02252a 60%,#011114);
-  }
-  .darsteller{display:block;position:absolute;inset:0 auto 0 0;width:var(--wing);overflow:hidden;z-index:0;
-    border-right:2px solid #e6b361;box-shadow:6px 0 18px #0005;
-    background:#021a1a url(../media/regie/buehne.webp) left center/610% auto no-repeat}
-  .darsteller.julian{right:0;left:auto;border-right:none;border-left:2px solid #e6b361;box-shadow:-6px 0 18px #0005;background-position:right center}
-  .darsteller{--fokus:75%;background-size:auto 100%}
-  .darsteller.julian{--fokus:30%}
-  .darsteller:is([data-cue=vera-spricht],[data-cue=vera-start],[data-cue=vera-freut],[data-cue=julian-ende]){--fokus:54%}
-  .darsteller canvas{position:absolute;inset:0;width:100%;height:100%;max-height:47vw;object-position:var(--fokus) 10%;object-fit:cover;opacity:0;transition:opacity .15s,filter .22s}
-  .darsteller[data-cue] canvas{opacity:1}
-  .darsteller:after{content:'';position:absolute;inset:0;background:linear-gradient(#02171480,transparent 8% 65%,#04191c 93%)}
-  [data-am-wort=h]>.vera canvas,[data-am-wort=v]>.julian canvas{filter:brightness(.68) saturate(.76)}
-  [data-am-wort=v]>.vera,[data-am-wort=h]>.julian{border-color:#ffe594;box-shadow:0 0 23px #ffbd6047}
-  body[data-mode=studio] #show .set>:is(.desk,.stufe-card,.blatt){width:calc(100% - var(--wing)*2);justify-self:center;max-width:none;padding-inline:1.4vw;background:transparent}
-  body[data-mode=studio] #show .set>.desk{padding-top:6px;padding-bottom:8px;overscroll-behavior:contain}
-  body[data-mode=studio] #show .set #duo{padding:0 calc(var(--wing) + 1vw);align-self:stretch}
-  body[data-mode=studio] #show .set #duo .sub{padding:5px 14px;max-width:100%;text-align:center;line-height:1.28;font-size:clamp(16px,1.52vw,22px);background:#031c20}
-  body[data-mode=studio] #show #timer{right:12px;top:10px;background-color:#081b1f}
-  body[data-mode=studio] #show .desk:not(.eng) #card .qtext{font-size:clamp(20px,min(2.22vw,3.55vh),38px);line-height:1.22;letter-spacing:-.012em}
-  body[data-mode=studio] #show .desk:has(.qsvg):has(#reveal[hidden]){--abstand:1.8vw}
-  body[data-mode=studio] #show .desk:has(#reveal[hidden]) #card>.qsvg{inset:6px calc(50% + var(--abstand)/2) 12px 1.35vw}
-  body[data-mode=studio] #show .desk #answer .opt{padding:7px 10px;min-height:44px}
-  body[data-mode=studio] #show .set .lobby{background:transparent;border:0;padding:0;box-shadow:none;backdrop-filter:none;gap:1.6vw;align-items:center}
   body[data-mode=studio] .lobby .lb-qr{max-width:218px}
   body[data-mode=studio] .lobby .lb-url{font-size:14px;overflow-wrap:anywhere;word-break:normal}
   body[data-mode=studio] .lobby .lb-start{width:100%;min-width:0}
   body[data-mode=studio] .lobby .cfg-box{padding:9px}
   body[data-mode=studio] .lobby .lb-rechts{gap:7px}
-  body[data-mode=studio][data-phase=lobby] .set>.darsteller canvas{display:none}
-  body[data-mode=studio][data-phase=lobby] .set>.darsteller{background-size:auto max(100%,54vw);background-color:#041817}
-  body[data-mode=studio] .opener-box{display:block}
-  body[data-mode=studio] .opener-box::after{display:none}
-  body[data-mode=studio] #show #reveal{padding:12px;background:#041e22cc}
-  body[data-mode=studio] #show #reveal .rv-ex{font-size:clamp(17px,1.55vw,21px)}
-  body[data-mode=studio] #show .wer{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
-  body[data-mode=studio] #show .desk:has(#reveal:not([hidden])){column-gap:1.3vw}
-  body[data-mode=studio] #show .set .desk:has(#reveal:not([hidden])) #card .qtext{font-size:clamp(17px,1.75vw,26px)}
   /* Während der Erklärung gehört das gesamte Bild dem Versuch. */
   body[data-mode=studio] .ws.mit-regie .ws-caption{width:min(94%,1120px);text-align:center;font-size:clamp(17px,1.65vw,24px)}
   body[data-mode=studio] .ws.mit-regie .ws-board{max-width:94vw}
@@ -2977,7 +2939,7 @@ body .ws.mit-regie.gala-live .ex-head .schritte button[aria-current=step]{backgr
   body[data-mode=studio] .ws.mit-regie:not(.ws-zoom) .ws-image[data-kind=folge]{animation:buehne-hinweis .26s ease-out}
 }
 @keyframes buehne-hinweis{from{opacity:.45}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.darsteller canvas,.ws.mit-regie .ws-image{animation:none!important;transition:none}}
+@media(prefers-reduced-motion:reduce){.ws.mit-regie .ws-image{animation:none!important;transition:none}}
 
 /* Vom einzelnen Tipp zum Vergleich der Zustände. */
 dialog.denkweg{position:fixed;inset:0;margin:auto;padding:0 2vw 2vw;box-sizing:border-box;width:min(95vw,1420px);max-width:95vw;max-height:92dvh;background:linear-gradient(160deg,#103638,#041a20 65%);border:1px solid #d5ad76;color:#fff4da;box-shadow:0 20px 70px #000b;border-radius:20px;overscroll-behavior:contain}
@@ -2997,52 +2959,6 @@ dialog.denkweg::backdrop{background:#000d12c9;backdrop-filter:blur(8px)}
 @media(max-width:999px){.weg-bilder{grid-template-columns:repeat(min(2,var(--bilder)),minmax(0,1fr))}}
 @media(max-width:660px){.weg-bilder{grid-template-columns:1fr}}
 @media(max-width:960px){.ws.mit-regie .ws-slug{display:none}}
-@media(min-width:800px) and (min-height:560px) and (orientation:landscape) {
-  body[data-mode=studio] :is(#show .set,.ws-panel){background:radial-gradient(ellipse at 50% 40%,#0b383b,#041e21 68%,#000b10)}
-  .darsteller{--fokus:100%}
-  .darsteller.vera[data-cue=vera-wartet],.darsteller.vera[data-cue=vera-fragt]{--fokus:100%}
-  .darsteller.vera[data-cue=vera-blick]{--fokus:82%}
-  .darsteller.julian{--fokus:27%}
-  .darsteller.vera[data-cue=vera-start]{--fokus:72%}
-  .darsteller.vera[data-cue=vera-spricht]{--fokus:66%}
-  body[data-mode=studio]:not([data-phase=lobby]) .set>.darsteller{background:#04191c}
-  body[data-mode=studio] .darsteller canvas{mask-image:linear-gradient(180deg,#000 76%,transparent)}
-  body[data-mode=studio] .set>.darsteller canvas{top:0;max-height:43vw}
-  body[data-mode=studio] #show .set #timer{top:auto;bottom:2.4%;right:calc(var(--wing)/2 - 25px)}
-  body[data-mode=studio] .darsteller:after{background:linear-gradient(#04191c66,transparent 11% 72%,#04191c)}
-  body[data-mode=studio] #show .set .desk{background:linear-gradient(125deg,#ffd78212,transparent 28% 78%,#b4ffe909);border-bottom:4px double #dca85572;border-top:1px solid #dca85572}
-  body[data-mode=studio] #show .set .desk .qmeta .qnum{display:none}
-  body[data-mode=studio] #show .set .desk #card .qtext{text-wrap:pretty}
-  body[data-mode=studio] #show .set .desk .qmeta{gap:10px;justify-content:flex-start}
-  body[data-mode=studio] #show .set .desk:has(#reveal[hidden]) #card>.qsvg{filter:drop-shadow(0 10px 12px #01080660)}
-}
-/* Im Hochformat sitzen die Nahaufnahmen neben der Frage, die Bühne bleibt über die volle Breite nutzbar. */
-@media(min-width:740px) and (orientation:portrait) {
-  body[data-mode=studio] :is(#show .set,.ws-panel)>.darsteller{display:block;position:absolute;top:0;left:1vw;width:13vw;height:15vw;overflow:hidden;z-index:3;pointer-events:none;border-radius:0 0 16px 16px;box-shadow:0 7px 20px #0003}
-  body[data-mode=studio] :is(#show .set,.ws-panel)>.darsteller.julian{left:auto;right:1vw}
-  body[data-mode=studio] .darsteller canvas{width:100%;height:100%;object-fit:cover;object-position:center top}
-  body[data-mode=studio] :is(#show .set,.ws-panel)>.darsteller:not([data-cue]),
-  body[data-mode=studio][data-phase=lobby] #show .set>.darsteller{background:#04191c url(../media/regie/buehne.webp) left 23%/660% auto no-repeat}
-  body[data-mode=studio] :is(#show .set,.ws-panel)>.darsteller.julian:not([data-cue]),
-  body[data-mode=studio][data-phase=lobby] #show .set>.darsteller.julian{background-position:right 23%}
-  body[data-mode=studio][data-phase=lobby] #show .set>.darsteller canvas{display:none}
-  body[data-mode=studio] #show .set #duo{min-height:16vw;padding:0 15vw}
-  body[data-mode=studio] #show .set #timer{right:14.5vw}
-  body[data-mode=studio] .ws-panel>.darsteller{top:61px}
-  body[data-mode=studio] .ws.mit-regie .ex-qbox{min-height:16vw;padding:12px 15vw 0}
-  body[data-mode=studio] .ws.mit-regie.ws-zoom .darsteller{display:none}
-}
-
-@media(min-width:800px) and (min-height:560px) and (orientation:landscape){
-  body[data-mode=studio] :is(#show .set,.ws-panel)>.darsteller:not([data-cue]){background:#04191c url(../media/regie/buehne.webp) left center/auto 100% no-repeat}
-  body[data-mode=studio] :is(#show .set,.ws-panel)>.darsteller.julian:not([data-cue]){background-position:right center}
-}
-
-body[data-mode=studio] #show .set .desk:has(#reveal[hidden]) #card.phone-choice .qmeta .qnum{
-  display:inline;color:#b1fae8;font:600 clamp(14px,1.3vw,19px) var(--sans);white-space:nowrap;margin-left:auto
-}
-body[data-mode=studio] #show .set .desk #card.phone-choice:has(~ #reveal:not([hidden])) .qnum{display:none}
-
 /* Auch der gezeichnete Ersatz ohne WebGL setzt die Kamera nicht zurück ins Studio. */
 body .ws.ws-gala .ws-set .ws-actor,body .ws.ws-gala .ws-closeup{display:none}
 body .ws.ws-gala:not(.gala-live) .ws-set{grid-template-columns:0 minmax(0,1fr) 0}
@@ -3078,11 +2994,268 @@ body .ws.ws-gala.gala-live .ex-qbox{background:linear-gradient(#04191cfa,#04191c
   body .ws.ws-gala.ws-film.gala-live .ex-qbox{padding-inline:10px 60px}
 }
 
-/* Während des Ratens gehört das Bild der Frage. Auftritte bleiben bei den Zwischenmoderationen. */
-body[data-mode=studio]:is([data-phase=frage],[data-phase=uhr],[data-phase=akzent],[data-phase=tafel]) #show .set>.darsteller,
-body[data-mode=studio].explaining #show .set>.darsteller{display:none}
-@media(min-width:800px) and (min-height:560px) and (orientation:landscape) {
-  body[data-mode=studio]:is([data-phase=frage],[data-phase=uhr],[data-phase=akzent]) #show .set{--wing:clamp(60px,5.5vw,86px)}
-}
 /* Auch mit Modellwechsel und verfügbarer Sprachaufnahme bleibt Schließen erreichbar. */
 @media(max-width:420px){.ws.mit-regie .ex-head button{padding-inline:4px}}
+
+/* Eine gemeinsame Einstellung für den Auftakt und die Übergänge. Das Bild
+   endet beim Schnitt zur Frage. Der Untertitel hat seine eigene Zeile. */
+body[data-mode=studio] #show{
+  --boden:#030e10;
+  --rampe:linear-gradient(90deg,transparent,#9d663b 17%,#ffe4a0 47%,#c88d48 75%,transparent);
+  background:var(--boden);
+}
+body[data-mode=studio] #show .set{
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 50% 49%,#02181bf5 4%,#001619e6 41%,#00161a66 79%,#000b0f66),
+    url(../media/stage-plate.webp) center 65% / cover no-repeat var(--boden);
+}
+body[data-mode=studio] #show #duo .sub{
+  inset:auto;position:relative;text-align:center;text-wrap:balance;max-height:min(100%,19dvh);
+  background:#010d10ed;border:0;border-radius:4px;padding:6px 26px;line-height:1.28;
+  font-size:clamp(15px,1.52vw,23px);
+}
+body[data-mode=studio] #show #timer{top:6px;right:max(12px,env(safe-area-inset-right));background-color:#071718}
+body[data-mode=studio] #show .bar{background:linear-gradient(#071719,#091819);border-bottom-color:#ffd69c20}
+body[data-mode=studio] #show :is(.rail,.leiste){
+  background:linear-gradient(#0b1c1e,#020d11);border:0;
+}
+body[data-mode=studio] #show .rail:after,body[data-mode=studio] #show .leiste:before{
+  content:"";position:absolute;inset:auto 0 0;height:1px;background:var(--rampe);pointer-events:none;
+}
+body[data-mode=studio] #show .leiste:before{inset:0 0 auto}
+body[data-mode=studio] #show .leiste{max-height:24dvh;overflow-y:auto}
+body[data-mode=studio] #show .leiste .drin:empty{display:none}
+body[data-mode=studio] #show .leiste .pc{min-width:0}
+body[data-mode=studio] #show .leiste .pc:not(.in,.off){border-color:#ffdc9b3b;background:#152727}
+body[data-mode=studio] #show #lauf{font:600 clamp(14px,1.5vw,23px)/1.16 var(--sans)}
+body[data-mode=studio] #show .rung:not(.cur,.done,.final){border-color:transparent;background:#ffffff0b}
+body[data-mode=studio] #show .rung{border-radius:3px}
+body[data-mode=studio] #show .lobby{background:#031b1def}
+body[data-mode=studio] #show .lb-url{overflow-wrap:anywhere;word-break:normal}
+
+body[data-mode=studio]:is([data-phase=auftakt],[data-phase=stufe]) #show{
+  grid-template-rows:auto 0 minmax(0,1fr) 0;
+  & .set{grid-template-rows:minmax(0,1fr) auto auto;background:var(--boden)}
+  & :is(.rail,.leiste,.desk,#lauf){display:none}
+  & .bar{border:0;gap:12px;background:#030e10}
+  & .bar .quit{margin-right:auto}
+  & #duo{grid-area:3/1;min-height:0;padding:0 2vw max(10px,env(safe-area-inset-bottom))}
+  & #duo .sub{padding:5px 25px;max-height:18dvh;background:transparent;font-size:clamp(16px,1.9vw,28px)}
+  & .set>:is(.stufe-card,.blatt){grid-area:2/1;position:relative;align-self:end}
+}
+.totale{
+  position:absolute;inset:0 0 auto;z-index:-1;overflow:hidden;height:min(100%,78vw);pointer-events:none;
+  background:var(--boden) url(../media/film/studio.webp) center top / cover no-repeat;
+}
+.totale video{display:block;width:100%;height:100%;object-fit:cover;object-position:center top;opacity:0}
+.totale video.laeuft{opacity:1}
+.totale:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(transparent 46%,#020c0e5c 61%,#030e10e8 84%,var(--boden) 100%);
+}
+body[data-mode=studio] #show #stufe-card{
+  display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;
+  gap:4px clamp(15px,2.4vw,36px);padding:1.8dvh 4vw 2dvh;text-align:left;
+  background:radial-gradient(ellipse at center,#031012b5,transparent 71%);
+  text-shadow:0 2px 6px #000;
+}
+body[data-mode=studio] #stufe-card .sc-tier{
+  grid-area:1/1/span 2;align-self:stretch;display:flex;align-items:center;
+  border-right:1px solid #ffc57599;padding-right:clamp(15px,2.4vw,36px);
+  font:400 clamp(56px,min(10vw,13dvh),154px)/1 var(--serif);color:var(--brass-hi);
+  letter-spacing:-.05em;white-space:nowrap;
+}
+body[data-mode=studio] #stufe-card .sc-nr{grid-area:1/2;align-self:end;font:600 clamp(14px,1.45vw,22px)/1.25 var(--sans);letter-spacing:.13em;color:var(--brass)}
+body[data-mode=studio] #stufe-card .sc-cat{grid-area:2/2;align-self:start;font:400 clamp(25px,min(5.2vw,6.6dvh),76px)/1 var(--serif)}
+body[data-mode=studio] #stufe-card :is(.sc-bonus,.sc-joker){
+  grid-column:1/-1;background:none;justify-self:center;padding:0;border:0;margin:3px 0 0;
+  color:var(--sea);font:500 clamp(15px,1.55vw,24px)/1.15 var(--sans);text-align:center;
+}
+body[data-mode=studio][data-phase=auftakt] #show{
+  & #blatt{padding:1dvh 4vw}
+  & .opener-box{display:block;width:min(100%,1320px);margin:0}
+  & .opener-box:after{display:none}
+  & .opener-copy{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    gap:6px 14px;padding:0;text-align:left;text-shadow:0 3px 10px #000;
+  }
+  & .opener-copy .logo{font-size:clamp(34px,min(7.5vw,9dvh),110px);line-height:1}
+  & .logo span{display:inline}
+  & .opener-copy .skip{grid-area:1/2/span 2;margin:0}
+  & .opener-cfg{grid-column:1/-1;font:500 clamp(14px,1.1vw,18px)/1.28 var(--sans)!important}
+}
+@media (orientation:portrait){
+  body[data-mode=studio]:is([data-phase=auftakt],[data-phase=stufe]) #show .set{grid-template-rows:minmax(0,1fr) max-content auto}
+  body[data-mode=studio][data-phase=stufe] #show .set{grid-template-rows:minmax(0,1fr) minmax(auto,40%) auto}
+  body[data-mode=studio][data-phase=stufe] #show .sc-tier{font-size:clamp(54px,14vw,125px)}
+  body[data-mode=studio][data-phase=stufe] #show .sc-cat{font-size:clamp(28px,6.6vw,58px)}
+  body[data-mode=studio]:is([data-phase=auftakt],[data-phase=stufe]) #show .set>:is(.stufe-card,.blatt){align-self:center}
+  body[data-mode=studio][data-phase=auftakt] #show .opener-copy{display:flex;text-align:center;gap:8px}
+  body[data-mode=studio][data-phase=auftakt] #show .opener-copy .logo{font-size:9.6vw}
+}
+@media (max-height:520px) and (orientation:landscape){
+  body[data-mode=studio]:is([data-phase=auftakt],[data-phase=stufe]) #show{
+    & #duo{padding-bottom:0}
+    & .set #duo .sub{font-size:14px;min-height:35px}
+    & .opener-copy .logo{font-size:28px}
+    & .opener-copy p{font-size:14px}
+    & #stufe-card{padding:3px;gap:2px 16px}
+    & #stufe-card .sc-tier{font-size:44px}
+    & #stufe-card .sc-cat{font-size:23px}
+  }
+}
+@media (prefers-reduced-motion:no-preference){
+  body[data-mode=studio] .totale video.laeuft{animation:kamerafahrt 3.2s cubic-bezier(.15,.43,.48,1) both;transform-origin:center 25%}
+  body[data-mode=studio] #stufe-card.in{animation:einblendung .5s ease-out both}
+  @keyframes kamerafahrt{from{transform:scale(1.055)}to{transform:scale(1)}}
+  @keyframes einblendung{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
+}
+
+/* Die Auflösung läuft kurz über das ganze Bild. Nach der Animation lässt
+   sich die Frage mit den richtigen Antworten und dem Denkweg nachlesen. */
+#show .desk:has(>#reveal.rv-live:not([hidden])){
+  display:flex;flex-direction:column;justify-content:safe center;align-items:center;
+  gap:0;padding-block:4px;
+}
+#show .desk:has(>#reveal.rv-live:not([hidden]))>:is(#card,#answer){display:none}
+#show .desk>#reveal.rv-live{
+  align-self:center;max-width:none;max-height:none;min-height:0;background:none;
+  box-shadow:none;border:0;padding:0;text-align:center;
+}
+.rv-score{
+  width:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2.6dvh,26px);
+  text-wrap:balance;text-shadow:0 3px 8px #0009;
+}
+.rv-score-title{color:var(--brass);font:650 clamp(15px,1.65vw,24px)/1.2 var(--sans);letter-spacing:.15em;text-transform:uppercase}
+.rv-score-sol{
+  font:400 clamp(38px,min(9.2vw,13dvh),140px)/1.05 var(--display);
+  max-width:100%;letter-spacing:-.028em;overflow-wrap:anywhere;color:var(--ink);
+}
+.rv-score-sol:after{
+  content:"";display:block;width:min(540px,70vw);height:2px;margin:.25em auto 0;
+  background:linear-gradient(90deg,transparent,#ddb268 30%,#fff5cd,#ddb268 70%,transparent);
+}
+.rv-score-rows{display:flex;flex-wrap:wrap;justify-content:center;gap:6px clamp(10px,2.5vw,36px)}
+.rv-score-name{font:600 clamp(19px,2.6vw,36px)/1.15 var(--sans);overflow-wrap:anywhere}
+.rv-score-name.ok{color:#96f5cc}
+.rv-score-name.no{color:#ffab9c}
+.rv-score-name.jk{color:var(--brass-hi)}
+.rv-score-foot{color:var(--mute);font:500 clamp(14px,1.65vw,26px)/1.3 var(--sans)}
+#show .desk.eng .rv-score{gap:7px}
+#show .desk.eng .rv-score-sol{font-size:clamp(26px,min(5.8vw,7.8dvh),64px)}
+#show .desk.eng .rv-score-name{font-size:clamp(15px,1.55vw,20px)}
+#show .desk.enger .rv-score-name{font-size:14px}
+
+/* Das gemeinsame Aufgabenbild nutzt die volle Breite. Nur bei einer
+   Zeichnung stehen Text und Bild nebeneinander. */
+body[data-mode=studio] #show .desk{
+  width:min(100%,1600px);padding-inline:max(4vw,env(safe-area-inset-left)) max(4vw,env(safe-area-inset-right));
+  gap:clamp(9px,2dvh,22px);overscroll-behavior:contain;
+}
+body[data-mode=studio] #show .desk>*{max-width:none}
+body[data-mode=studio] #show .desk:not(.eng) #card .qtext{
+  font:400 clamp(23px,min(3.55vw,5.25dvh),60px)/1.18 var(--serif);
+  text-wrap:balance;letter-spacing:-.02em;text-shadow:0 2px 7px #0009;
+}
+body[data-mode=studio][data-phase=loesung] #show #duo:has(.sub[hidden]){min-height:0;padding:0}
+body[data-mode=studio] #show .desk .qmeta{gap:8px 14px}
+body[data-mode=studio] #show .desk .qnum{display:none}
+body[data-mode=studio] #show .desk:has(#reveal[hidden]) #card.phone-choice .qnum{
+  display:inline;color:#b1fae8;font:600 clamp(14px,1.32vw,20px)/1.2 var(--sans);white-space:nowrap;margin-left:0;
+}
+body[data-mode=studio] #show .desk:has(#reveal[hidden]):not(:has(.qsvg)) :is(.qtext,.qmeta,.seq){text-align:center;justify-content:center}
+body[data-mode=studio] #show .desk:has(#reveal[hidden]):not(:has(.qsvg))>:is(#card,#answer){max-width:min(100%,1180px)}
+body[data-mode=studio] #show .desk .buehne-tipp{
+  display:flex;justify-content:center;align-items:center;gap:14px;
+  padding:0;background:none;border:0;box-shadow:none;font:500 clamp(15px,1.7vw,24px)/1.3 var(--sans);
+  color:var(--sea);text-wrap:balance;
+}
+body[data-mode=studio] #show .desk .buehne-tipp:before,body[data-mode=studio] #show .desk .buehne-tipp:after{
+  content:"";width:min(7vw,100px);height:1px;background:var(--rampe);
+}
+body[data-mode=studio] #show .desk #answer .opt:not(.right,.wrong){background:linear-gradient(135deg,#183d40f7,#0b2427f7);border-color:#ffdd945e}
+body[data-mode=studio] #show .desk:not(.eng) #answer .opt{padding:9px 14px}
+body[data-mode=studio] #show .desk:not(.eng) #answer .otx{font-size:clamp(17px,1.7vw,26px)}
+body[data-mode=studio] #show .desk #answer .opt:not(.right,.wrong) .let{color:var(--brass-hi);background:#050e16b3}
+body[data-mode=studio] #show .wer{grid-template-columns:repeat(auto-fit,minmax(min(168px,100%),1fr))}
+body[data-mode=studio] #show .desk .werrow{padding-inline:10px;gap:5px}
+body[data-mode=studio] #show .desk #reveal:not(.rv-live){
+  padding:clamp(12px,1.75vw,26px);gap:clamp(12px,2dvh,22px);border:0;border-radius:0;
+  background:linear-gradient(90deg,#001517ce,#051b1dad 72%,transparent);
+}
+body[data-mode=studio] #show .desk #reveal:not(.rv-live) .rv-body{gap:12px}
+body[data-mode=studio] #show #reveal .rv-sol{font:600 clamp(16px,1.5vw,23px)/1.2 var(--sans);color:var(--brass)}
+body[data-mode=studio] #show #reveal .rv-sol b{
+  display:block;font:400 clamp(32px,4.2vw,76px)/1.05 var(--serif);
+  color:var(--ink);letter-spacing:-.02em;overflow-wrap:anywhere;
+}
+body[data-mode=studio] #show #reveal .rv-ex{font:500 clamp(17px,1.77vw,26px)/1.35 var(--sans);text-wrap:pretty;overflow-wrap:anywhere}
+body[data-mode=studio] #show #reveal .rv-btns button{font-size:clamp(16px,1.42vw,21px)}
+body[data-mode=studio] #show .desk.eng #reveal .rv-ex{font-size:16px}
+@media(min-width:800px) and (min-height:540px) and (orientation:landscape){
+  body[data-mode=studio] #show .desk:has(.qsvg):has(#reveal[hidden]){--abstand:3vw;column-gap:var(--abstand)}
+  body[data-mode=studio] #show .desk:has(#reveal[hidden]) #card>.qsvg{
+    inset:6px calc(50% + var(--abstand)/2) 12px max(4vw,env(safe-area-inset-left));filter:drop-shadow(0 10px 12px #01080660);
+  }
+  body[data-mode=studio] #show .desk:not(.eng) #card:has(.qsvg) .qtext{
+    font-size:clamp(23px,min(2.85vw,4.55dvh),44px);text-wrap:pretty;
+  }
+  body[data-mode=studio] #show .desk:has(.qsvg) .buehne-tipp{justify-content:flex-start}
+  body[data-mode=studio] #show .desk:has(.qsvg) .buehne-tipp:before{display:none}
+}
+@media(min-width:900px) and (orientation:landscape){
+  body[data-mode=studio][data-phase=loesung] #show .desk:not(:has(.rv-live)){
+    align-content:safe center;grid-template-rows:auto auto;column-gap:3vw;
+  }
+  body[data-mode=studio] #show .desk:not(.eng):has(#reveal:not([hidden])) #card .qtext{font-size:clamp(22px,min(2.5vw,4.4dvh),42px);text-wrap:pretty}
+  body[data-mode=studio] #show .desk>#reveal:not(.rv-live){max-height:100%;align-self:center;border-left:1px solid #ffdc8c61}
+}
+@media(max-width:899px){
+  body[data-mode=studio] #show .leiste{padding:6px;gap:6px;min-height:48px}
+  body[data-mode=studio] #show .leiste .chips{gap:4px}
+  body[data-mode=studio] #show .leiste .pc{padding:3px 6px;gap:4px}
+  body[data-mode=studio] #show .leiste .pc-money{font-size:14px}
+  body[data-mode=studio] #show .drin{min-width:0;font:500 14px/1.2 var(--sans)}
+  body[data-mode=studio] #show .desk .qmeta{gap:5px 8px}
+  body[data-mode=studio] #show .desk:not(.eng) #card .qtext{font-size:clamp(20px,min(5.65vw,3.8dvh),34px)}
+  body[data-mode=studio] #show .desk #reveal:not(.rv-live){padding:8px;gap:10px}
+  body[data-mode=studio] #show .desk #reveal:not(.rv-live) .rv-body{gap:7px}
+  body[data-mode=studio] #show #reveal .rv-sol b{display:inline;font-size:1.2em}
+  body[data-mode=studio] #show #reveal .rv-ex{font-size:16px}
+  body[data-mode=studio] #show #reveal .rv-btns button{padding-inline:6px;font-size:15px}
+}
+@media(max-height:520px),(max-width:560px){
+  body[data-mode=studio] #show .bar{flex-wrap:wrap;padding:3px 6px;gap:4px}
+  body[data-mode=studio] #show .bar .pause{padding:4px 8px}
+  body[data-mode=studio] #show .rail{padding:3px 6px;gap:3px 8px}
+  body[data-mode=studio] #show .desk{gap:6px;padding:4px 12px}
+  body[data-mode=studio] #show .desk:not(.eng) #answer .opt{min-height:42px;padding:4px 8px}
+  body[data-mode=studio] #show .desk .buehne-tipp{gap:5px}
+  body[data-mode=studio] #show .desk:has(#reveal[hidden]) .opts.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body[data-mode=studio] #show .desk:has(#reveal[hidden]) .opt{gap:5px}
+  body[data-mode=studio] #show .desk:has(#reveal[hidden]) .opt .otx{min-width:0}
+  body[data-mode=studio] #show .desk:has(#reveal[hidden]) .opt .tags:empty{display:none}
+  body[data-mode=studio] #show .desk .wer{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:5px}
+  body[data-mode=studio] #show .desk .werrow{padding:4px 6px;min-height:35px}
+  body[data-mode=studio] #show .desk .werrow b{font-size:16px}
+  body[data-mode=studio] #show .desk.eng .werrow{flex-wrap:wrap}
+  body[data-mode=studio] #show .raumcode{font-size:14px;letter-spacing:.04em}
+  body[data-mode=studio] #show .bar #lauf{flex:1}
+  body[data-mode=studio] #show .bar .ton{margin-left:auto}
+}
+@media(max-height:520px) and (orientation:landscape) and (max-width:899px){
+  body[data-mode=studio] #show .desk:has(#reveal[hidden]) #answer{align-self:center}
+}
+@media(max-width:359px){
+  body[data-mode=studio] #show .bar{gap:2px;padding-inline:3px}
+  body[data-mode=studio] #show .bar #lauf span:first-child{white-space:normal}
+  body[data-mode=studio] #show .bar #lauf span+span{display:none}
+  body[data-mode=studio] #show .leiste{gap:3px;padding:4px;max-height:21dvh}
+  body[data-mode=studio] #show .leiste .pc{padding:2px 3px;gap:3px}
+  body[data-mode=studio] #show .leiste .chips{gap:2px}
+  body[data-mode=studio] #show .leiste .drin{max-width:48px}
+  body[data-mode=studio] #show .desk .rv-btns button{line-height:1.13}
+  body[data-mode=studio] #show .desk.eng .opt{min-height:36px}
+  body[data-mode=studio] #show .desk.eng .qsvg svg{min-height:94px}
+}

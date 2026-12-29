@@ -351,7 +351,7 @@
     ];
     if (studio && c.schlusspfiff && c.bedenkzeit > 0) parts.push('Schlusspfiff');
     parts.push(c.ausstieg ? 'Ausstieg 30\u00A0%' : 'Kein Ausstieg');
-    parts.push(c.erklaer === 'immer' ? 'Erklärung immer' : c.erklaer === 'tipp' ? 'Erklärung auf Tipp' : 'Erklärung bei Patzer/Joker');
+    parts.push(c.erklaer === 'immer' ? 'Animation nach jeder Frage' : c.erklaer === 'tipp' ? 'Animation auf Tipp' : 'Animation bei Patzer/Joker');
     if (c.moderation === 'kompakt') parts.push('Kompakt');
     return parts.join(' · ');
   }
@@ -416,7 +416,7 @@
             ${seg('ausstieg', [[true, 'An'], [false, 'Aus']], c.ausstieg)}
           </div>
           <div class="cfg-row">
-            <div class="cfg-lbl"><b>Erklär-Bühne</b><small>Läuft bis zur Lösung. Pause und Wiederholung jederzeit.</small></div>
+            <div class="cfg-lbl"><b>Lösungsanimation</b><small>„Nur auf Tipp“ schaltet den automatischen Start aus.</small></div>
             ${seg('erklaer', [['patzer', 'Bei Patzer / Joker'], ['immer', 'Nach jeder Frage'], ['tipp', 'Nur auf Tipp']], c.erklaer)}
           </div>
           <div class="cfg-row">

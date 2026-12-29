@@ -31,6 +31,7 @@
   // Takt & Zeitkonstanten (Sekunden)
   const TAKT = {
     karte: 1.4,
+    studioKarte: 3,
     ansageMax: 3.0,
     akzent: 0.5,
     werBis: 3.2,
@@ -285,11 +286,16 @@
   }
 
   function loadConfig(st = store) {
-    return normalizeConfig(st.get('config', {}));
+    const saved = st.get('config', {});
+    const cfg = normalizeConfig(saved);
+    // Bis v25 wurde „Bei Patzer“ auch ohne eigene Wahl gespeichert. „Nur auf Tipp“
+    // war immer eine bewusste Auswahl. Ab v29 bleiben alle drei Optionen erhalten.
+    if (cfg.erklaer === 'patzer' && !saved.erklaerVersion) cfg.erklaer = CONFIG_DEFAULTS.erklaer;
+    return cfg;
   }
   function saveConfig(cfg, st = store) {
     const normCfg = normalizeConfig(cfg);
-    st.set('config', normCfg);
+    st.set('config', { ...normCfg, erklaerVersion: 29 });
     return normCfg;
   }
 

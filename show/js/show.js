@@ -501,7 +501,9 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
 
   function pickReaction(idx, q, sum, isFinal) {
     const oKey = { ruhe: 3, strictRuhe: false };
-    const oRoutine = { ruhe: 3, strictRuhe: true };
+    // Für den Rückblick passt nur ein kurzer Satz in die nächste Zwischenmoderation.
+    if (!isFinal && sum.autoExplain) oKey.ok = sc => Duo.dur(sc) <= SML.TAKT.studioKarte + 0.5;
+    const oRoutine = { ...oKey, strictRuhe: true };
     const tRes = sum.tableResults || [];
     const hRes = tRes.find(r => r.kind === 'holger');
     const humRes = tRes.filter(r => r.kind === 'human');
@@ -705,6 +707,10 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
       }, effectiveCfg, rng).action
       : null;
 
+    // Nur direkt nach der vorigen Aufgabe. Nach Ausstieg, Pause oder Finale
+    // würde sich der Kommentar auf den falschen Moment beziehen.
+    const previous = !isFinal && GELOEST.includes(S.phase) && S.roundSummary?.autoExplain
+      ? { idx: S.tierIdx, q: S.q, sum: S.roundSummary } : null;
     Object.assign(S, {
       tierIdx: idx,
       q,
@@ -737,8 +743,11 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
     if(!shown)SFX.whoosh();
     FX.vibrate(20);
     const szAnsage = shown ? null : ansageFuer(idx, q, isFinal);
+    const reaction = !shown && !szAnsage && previous && pickReaction(previous.idx, previous.q, previous.sum, false);
     if (szAnsage) play(szAnsage, 'ansage');
-    await until(t0 + sec(SML.TAKT.karte));
+    else if (reaction) play(reaction, 'reaktion');
+    await until(t0 + sec(isStudio && !shown ? SML.TAKT.studioKarte : SML.TAKT.karte));
+    if (reaction) await until(Infinity, () => !Duo.talking());
 
     // 2. Antwortphase: Weiterreichen (einzeln mit Vorhang) ODER Solo / Studio
     // Kein Duo.cut() bei Uhrstart oder Vorhang – Vera/Julian sprechen ihre Ansage sauber zu Ende.
@@ -836,7 +845,7 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
     }
     Duo.cut();
 
-    // 6. Lösung + Kurz-Erklärung q.ex sofort + Studio-Zähler + Duo-Szene
+    // 6. Kurze Wertung vor der Animation oder die ausführliche Ergebniskarte.
     const tL = now();
     beforeReveal = null;
     set('loesung');
@@ -856,7 +865,7 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
       SFX.wrong();
     }
 
-    const szReact = sum.autoExplain && film.available(q) ? null : pickReaction(idx, q, sum, isFinal);
+    const szReact = sum.autoExplain ? null : pickReaction(idx, q, sum, isFinal);
     const reactPl = szReact ? play(szReact, 'reaktion') : null;
 
     const alleWeiter = () => {
@@ -915,20 +924,12 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
 
     // Erklär-Bühne gemäß Einstellung cfg.erklaer ('patzer' | 'immer' | 'tipp') & cfg.weiter ('klick' | 'auto')
     if (autoEx) {
-      // Warte mindestens bis !Duo.talking() (+ kurzen Atemzug ~0,6 s, insgesamt mind. 1,6 s bzw. 2,2 s im Studio),
-      // ODER sofort bei aktivem Nutzerklick (alleWeiter() || S.explainReq) – niemals mitten im Satz abbrechen!
-      const minWait = isStudio ? 2.2 : 1.6;
-      if (reactPl && Duo.talking()) {
-        await until(tL + sec(Math.max(minWait, reactPl.dur + 1.0)), () => !Duo.talking() || alleWeiter() || S.explainReq);
-      }
-      if (!alleWeiter() && !S.explainReq) {
-        const breathEnd = Math.max(tL + sec(minWait), now() + sec(0.6));
-        await until(breathEnd, () => alleWeiter() || S.explainReq);
-        await waitForReading(0);
-      }
+      // Keine zweite Ansage über der Wertung. Die erste Zeichnung folgt von
+      // selbst, unabhängig davon, ob die nächste Frage einen Klick erfordert.
+      await until(tL + sec(SML.TAKT.loesung), () => alleWeiter() || S.explainReq);
       if (!alleWeiter()) {
         S.explainReq = false;
-        await tafel(q, alleWeiter);
+        await tafel(q, alleWeiter, true);
         if (!alleWeiter() && !autoAdvance) {
           // Nach Schließen / „Fertig ✓“ bei weiter === 'klick': sauber auf loesung bleiben!
           S.explainReq = false;
@@ -962,13 +963,14 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
     return sum;
   }
 
-  async function tafel(q, alleWeiter) {
+  async function tafel(q, alleWeiter, automatic = false) {
+    const direct = automatic || S.tafelShown;
     const clip = !S.tafelShown && film.available(q) ? film : null;
     S.tafelShown = true;
     S.weiter.clear();
     S.vor = false;
     if (window.SMLSpeech) window.SMLSpeech.cancel('tafel');
-    const auf = clip ? null : pickLine('tafelAuf', { max: 5.5, ruhe: 3, strictRuhe: true });
+    const auf = clip || direct ? null : pickLine('tafelAuf', { max: 5.5, ruhe: 3, strictRuhe: true });
     const aufPl = auf ? play(auf, 'tafel') : null;
     const t0 = now(), ctl = {};
     let zu = false;
@@ -1211,6 +1213,7 @@ function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players =
     if (E.rang.some(p => !p.holger && p.winnings > 0)) FX.confetti(130);
 
     const szList = [
+      S.finalSummary?.autoExplain ? pickReaction(S.tierIdx, S.q, S.finalSummary, true) : null,
       pickLine('siegerehrung', { ruhe: 3, strictRuhe: false }),
       pickLine('abschied', { ruhe: 3, strictRuhe: false }),
     ].filter(Boolean);
@@ -1366,6 +1369,8 @@ const Stage = {
     $('#answer').innerHTML = '';
     $('#answer').classList.remove('locked', 'revealed');
     $('#reveal').hidden = true;
+    $('#reveal').classList.remove('rv-live');
+    $('#reveal').replaceChildren();
     $('#stufe-card').hidden = true;
     $('#blatt').hidden = true;
     const d = $('.desk');
@@ -1409,7 +1414,6 @@ const Stage = {
       el.style.setProperty('--p', Math.min(1, left / total).toFixed(4));
       span.textContent = s;
       el.classList.toggle('hurry', s <= 5 || !!u.rot);
-      if (s!==lastS && this.st?.mode==='studio') Buehne.clock(s);
       if (s !== lastS && (s <= 5 || u.rot) && s > 0) SFX.tick();
       lastS = s;
       if (left > 0) requestAnimationFrame(f);
@@ -1703,11 +1707,27 @@ const Stage = {
       ? `<div class="rv-studio">Studio: ${erg.studioStats.eliminated} raus · noch <b>${st.studio.alive}/100</b> im Rennen · Jackpot <b>${UI.esc(eur(st.studio.jackpot))}</b></div>`
       : '';
 
-    const autoHint = erg.autoExplain && !erg.tafelShown
-      ? '<div class="rv-auto-hint">Ausführliche Erklärung startet gleich – mit „Nächste Frage“ überspringen.</div>'
-      : '';
-
-    const closing=revealTake(st.q?.id,st.ex);
+    const live = erg.autoExplain && !erg.tafelShown;
+    r.classList.toggle('rv-live', !!live);
+    let scoreboard = '';
+    if (live) {
+      const rows = erg.tableResults.map(p => {
+        const cls = p.joker ? 'jk' : p.right ? 'ok' : 'no';
+        const symbol = p.joker ? '★' : p.right ? '✓' : '×';
+        const label = p.joker ? 'Joker' : p.right ? 'richtig' : 'falsch';
+        return `<span class="rv-score-name ${cls}" aria-label="${UI.esc(p.name)}, ${label}">${symbol} ${UI.esc(p.name)}</span>`;
+      }).join('');
+      const footer = erg.isFinal
+        ? (erg.finalStats?.winnerCount ? `${UI.esc(eur(erg.finalStats.winnerPayout))} je Sieger` : 'Niemand knackt den Jackpot')
+        : `Noch ${st.studio.alive} im Rennen · Jackpot ${UI.esc(eur(st.studio.jackpot))}`;
+      scoreboard = `<div class="rv-score" role="status">
+        <div class="rv-score-title">Auflösung · ${st.tier} %</div>
+        <div class="rv-score-sol">${UI.esc(st.sol.text)}</div>
+        <div class="rv-score-rows">${rows}</div>
+        <div class="rv-score-foot">${footer}</div>
+      </div>`;
+    }
+    const closing = !live && revealTake(st.q?.id, st.ex);
     const speechSup = !!(closing && window.SMLSpeech.supported());
     const speakBtnHtml = speechSup
       ? '<button type="button" class="rv-speak" aria-pressed="false" aria-label="Erklärung vorlesen">Vorlesen</button>'
@@ -1715,7 +1735,7 @@ const Stage = {
     const nextLabel = st.isFinal ? 'Zur Auswertung' : 'Nächste Frage';
     const sendId = this.me === 'pass' || !this.me ? null : this.me;
 
-    r.innerHTML = `<div class="rv-body">
+    r.innerHTML = `${scoreboard}<div class="rv-body"${live ? ' hidden' : ''}>
         ${verdictHtml}
         <div class="rv-sol">Lösung: <b>${UI.esc(st.sol.text)}</b></div>
         <div class="rv-ex-row">
@@ -1723,12 +1743,11 @@ const Stage = {
           ${speakBtnHtml}
         </div>
         ${studioLine}
-        ${autoHint}
       </div>
-      <div class="rv-btns">
-        <button type="button" class="alt hae">Ausführlich</button>
+      ${live ? '' : `<div class="rv-btns">
+        <button type="button" class="alt hae">${erg.tafelShown ? 'Noch mal ansehen' : 'Animation starten'}</button>
         <button type="button" class="go next">${nextLabel}</button>
-      </div>`;
+      </div>`}`;
 
     if (this.offRevealSpeech) { this.offRevealSpeech(); this.offRevealSpeech = null; }
     const speakBtn = r.querySelector('.rv-speak');

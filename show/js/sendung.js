@@ -1894,6 +1894,7 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
   // Takt & Zeitkonstanten (Sekunden)
   const TAKT = {
     karte: 1.4,
+    studioKarte: 3,
     ansageMax: 3.0,
     akzent: 0.5,
     werBis: 3.2,
@@ -2148,11 +2149,16 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
   }
 
   function loadConfig(st = store) {
-    return normalizeConfig(st.get('config', {}));
+    const saved = st.get('config', {});
+    const cfg = normalizeConfig(saved);
+    // Bis v25 wurde „Bei Patzer“ auch ohne eigene Wahl gespeichert. „Nur auf Tipp“
+    // war immer eine bewusste Auswahl. Ab v29 bleiben alle drei Optionen erhalten.
+    if (cfg.erklaer === 'patzer' && !saved.erklaerVersion) cfg.erklaer = CONFIG_DEFAULTS.erklaer;
+    return cfg;
   }
   function saveConfig(cfg, st = store) {
     const normCfg = normalizeConfig(cfg);
-    st.set('config', normCfg);
+    st.set('config', { ...normCfg, erklaerVersion: 29 });
     return normCfg;
   }
 
@@ -4916,7 +4922,7 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
     ];
     if (studio && c.schlusspfiff && c.bedenkzeit > 0) parts.push('Schlusspfiff');
     parts.push(c.ausstieg ? 'Ausstieg 30\u00A0%' : 'Kein Ausstieg');
-    parts.push(c.erklaer === 'immer' ? 'Erklärung immer' : c.erklaer === 'tipp' ? 'Erklärung auf Tipp' : 'Erklärung bei Patzer/Joker');
+    parts.push(c.erklaer === 'immer' ? 'Animation nach jeder Frage' : c.erklaer === 'tipp' ? 'Animation auf Tipp' : 'Animation bei Patzer/Joker');
     if (c.moderation === 'kompakt') parts.push('Kompakt');
     return parts.join(' · ');
   }
@@ -4981,7 +4987,7 @@ window.SML_POOL = {"tiers":{"1":[{"id":"a2a-sonntage-gerade","gesichtet":true},{
             ${seg('ausstieg', [[true, 'An'], [false, 'Aus']], c.ausstieg)}
           </div>
           <div class="cfg-row">
-            <div class="cfg-lbl"><b>Erklär-Bühne</b><small>Läuft bis zur Lösung. Pause und Wiederholung jederzeit.</small></div>
+            <div class="cfg-lbl"><b>Lösungsanimation</b><small>„Nur auf Tipp“ schaltet den automatischen Start aus.</small></div>
             ${seg('erklaer', [['patzer', 'Bei Patzer / Joker'], ['immer', 'Nach jeder Frage'], ['tipp', 'Nur auf Tipp']], c.erklaer)}
           </div>
           <div class="cfg-row">

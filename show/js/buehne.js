@@ -1,119 +1,76 @@
-// Die beiden Darsteller gehören zur Spielszene. Nur öffentliche Ereignisse
-// animieren sie. Antworten oder Wertung liest die Bühne erst bei der Auflösung.
+// Die Zwischenmoderation ist ein einziger Blick in den Saal. Nur die
+// Reaktionen nach dem Dialog verwenden, keine gesprochenen Rätsel recyceln.
+// Quelle media/film/in{0,1,2,3}.mp4, erste Bilder {164,158,154,152} bei 24 fps.
+// ffmpeg -i inN.mp4 -an -map 0:v:0 -vf 'trim=start_frame=F,setpts=PTS-STARTPTS'
+//   -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart einsatzN.mp4
+// Für N=3 CRF 19. Alle vier Dateien enthalten ausschließlich die Bildspur.
 const folder = new URL('../media/regie/', import.meta.url);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const sources = new Map();
-const keep = 4;
-function frames(name) {
-  let seq=sources.get(name);
-  if (!seq) {
-    const img = new Image();
-    img.decoding='async';
-    img.src=new URL(name+'.webp',folder).href;
-    seq=img.decode().then(()=>img,()=>null);
-    if (sources.size >= keep) sources.delete(sources.keys().next().value);
-  }
-  sources.delete(name);
-  sources.set(name,seq);
-  return seq;
-}
-function makeActor(side) {
-  const box=document.createElement('div'),c=document.createElement('canvas');
-  box.className='darsteller '+side;
-  box.setAttribute('aria-hidden','true');
-  c.width=250; c.height=450;
-  const g=c.getContext('2d',{alpha:false});
-  box.append(c);
-  let frame=0,request=0,previous='';
-  function stop(){++request;cancelAnimationFrame(frame);}
-  async function cue(name,still=false) {
-    if(name===previous && !still)return;
-    previous=name;
-    stop();
-    const id=request;
-    const seq=await frames(name);
-    if(request!==id || !box.isConnected)return;
-    if(!seq){sources.delete(name);previous='';return;}
-    const quiet=still||reduced.matches||document.body.classList.contains('calm');
-    const start=performance.now();
-    function draw(time){
-      if(id!==request || !box.isConnected) return;
-      const end=name==='julian-blick'?6:23;
-      const n=quiet?end:Math.min(end,Math.max(0,Math.floor((time-start)*.024)));
-      g.drawImage(seq,n%6*250,Math.floor(n/6)*450,250,450,0,0,250,450);
-      box.dataset.cue=name;
-      if(n<end && !document.hidden && !box.closest('.ws-paused') && !document.body.classList.contains('paused'))frame=requestAnimationFrame(draw);
-    }
-    draw(start);
-  }
-  return {box,cue,stop};
-}
-const vera=makeActor('vera'),julian=makeActor('julian');
-let stage,last,locked=0;
-function mount(el) {
-  if(stage===el)return;
-  stage=el;
-  if(!el){vera.stop();julian.stop();return;}
-  el.prepend(vera.box,julian.box);
-}
-function signal(who){
-  if(!stage)return;
-  stage.dataset.amWort=who;
-}
-export function live(st,was){
-  if (st.mode!=='studio' || was==='uhr')return;
-  if (st.phase==='tafel')return;
-  const newRound=last!==st.nr;
-  last=st.nr;
-  mount(document.querySelector('#show .set'));
-  if(was==='phase'){
-    signal('');
-    if(st.phase==='stufe'||st.phase==='auftakt'||newRound){
-      locked=0;
-      vera.cue(st.nr%2?'vera-start':'vera-blick');
-      julian.cue('julian-denkt');
-    }
-    if(st.phase==='wer'){julian.cue('julian-tipp');vera.cue('vera-wartet');}
-    if(st.phase==='loesung'){
-      const rows=st.ergebnis?.tableResults||[];
-      const j=rows.find(p=>p.kind==='holger');
-      const mixed=rows.some(p=>p.kind==='human'&&p.right);
-      vera.cue(mixed?'vera-freut':'vera-blick');
-      julian.cue(j?.right?'julian-hoert':'julian-ende');
-    }
-    if(st.phase==='ende'){vera.cue('vera-freut');julian.cue('julian-ende');}
-  }
-  if(['frage','uhr'].includes(st.phase)){
-    const count=st.players.filter(p=>!p.holger&&p.drin).length;
-    if(count>locked){
-      (count%2?julian:vera).cue(count%2?'julian-hoert':'vera-fragt');
-    }
-    locked=count;
-  }
-}
-// Blick zur Runde, wenn die Zeit knapp wird. Kein Hinweis auf die Lösung.
-export function clock(seconds) {
-  if(stage!==document.querySelector('#show .set') || reduced.matches ||
-    document.body.classList.contains('calm') || stage?.dataset.amWort)return;
-  if(seconds===15)vera.cue('vera-blick');
-  if(seconds===10)julian.cue('julian-hoert');
-  if(seconds===5)vera.cue('vera-wartet');
-}
+let frame, shot;
+
 export function bindCast(duo){
-  new MutationObserver(()=>{
-    if(document.body.dataset.mode!=='studio'||document.body.dataset.phase==='lobby'||stage!==document.querySelector('#show .set'))return;
-    const who=duo.dataset.speaker;
-    signal(who);
-    if(who==='v')vera.cue(last%2?'vera-spricht':'vera-fragt');
-    if(who==='h')julian.cue(last%2?'julian-erklaert':'julian-tipp');
-  }).observe(duo,{attributes:true,attributeFilter:['data-speaker']});
+  frame=document.createElement('div');
+  frame.className='totale';
+  frame.setAttribute('aria-hidden','true');
+  frame.hidden=true;
+  duo.before(frame);
+  document.addEventListener('visibilitychange',()=>{
+    const video=frame.querySelector('video');
+    if(!video || video.ended)return;
+    if(document.hidden)video.pause();
+    else if(!reduced.matches && document.body.dataset.mode==='studio')play(video);
+  });
+  reduced.addEventListener('change',()=>{if(reduced.matches)cut();});
 }
+
+function cut(){
+  const video=frame.querySelector('video');
+  if(!video)return;
+  video.pause();
+  video.remove();
+  video.removeAttribute('src');
+  video.load();
+}
+
+function play(video){
+  video.play().catch(()=>{
+    // Auf dem iPad kann die Wiedergabe gesperrt sein. Das Standbild
+    // bleibt im selben Ausschnitt und das Spiel wartet nie auf den Film.
+    if(!document.hidden && video.parentNode===frame)cut();
+  });
+}
+
 export function lobby(){
-  last=null;
-  mount(document.querySelector('#show .set'));
-  signal('');
-  vera.stop();julian.stop();
+  if(!frame)return;
+  shot=null;
+  frame.hidden=true;
+  cut();
 }
+
+export function live(st,was){
+  if(was!=='phase'||!frame)return;
+  const opening=st.phase==='auftakt';
+  if(st.mode!=='studio'||(!opening && st.phase!=='stufe'))return lobby();
+  const key=st.sendung+'-'+st.phase+'-'+st.nr;
+  if(shot===key)return;
+  shot=key;
+  cut();
+  frame.hidden=false;
+  if(reduced.matches || document.body.classList.contains('calm') ||
+     new URLSearchParams(location.search).get('film')==='0')return;
+
+  // Die Blicke sind unabhängig von Antworten und Spielfortschritt.
+  // Nur eine Aufnahme pro Übergang, ohne Schleife oder Posenwechsel.
+  const index=opening?3:[2,0,3,1][(st.nr-1)%4];
+  const video=document.createElement('video');
+  video.muted=video.defaultMuted=video.playsInline=true;
+  video.defaultPlaybackRate=video.playbackRate=.56;
+  video.src=new URL('einsatz'+index+'.mp4',folder).href;
+  video.onplaying=()=>video.classList.add('laeuft');
+  frame.append(video);
+  if(!document.hidden)play(video);
+}
+
 export function picture(q,s,i,steps,final,flat=false){
   if(!flat && window.gala3D?.ids.includes(q.id))return null;
   // Die geprüften Zeichenpläne sind an den ursprünglichen Bildschritt
