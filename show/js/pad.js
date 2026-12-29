@@ -196,7 +196,8 @@ function zustand(state) {
   raum = lies(state, 'raum') || {};
   st = lies(state, 'st');
   qNet = lies(state, 'q');
-  tf = lies(state, 'tf');
+  const bild = lies(state, 'tf');
+  tf = st?.phase === 'tafel' && st.sol && bild?.s === st.sendung && bild.nr === st.nr ? bild : null;
   if (st && st.n !== gesehenN) {
     gesehenN = st.n;
     uhrSetzen(st.uhr && st.phase === 'uhr' ? st.uhr.rest : null);
@@ -358,7 +359,7 @@ function zeigen() {
         frageAnsicht();
         break;
       case 'tafel':
-        setze(`t:${st.sendung}:${st.nr}:${tf ? tf.i + (tf.fertig ? 'f' : '') : '-'}`, tafelAnsicht, knoepfeAuf);
+        setze(`t:${st.sendung}:${st.nr}:${istRegie()}`, tafelAnsicht, tafelAuf);
         break;
       case 'ausstieg':
         setze(`co:${st.sendung}:${!!(ich() && ich().cashoutDone)}`, ausstiegAnsicht);
@@ -624,7 +625,7 @@ function ergebnis() {
   const mine = (erg.tableResults || []).find(x => x.id === C.id);
   const q = F.q;
   const sol = q.fremd ? (st.sol && st.sol.text) || '' : SML.solutionText({ ...q, a: st.sol.a });
-  const ex = q.fremd ? st.ex || '' : q.ex || '';
+  const ex = (st.ex || q.ex || '').replace(/<\/?[ib]>/gi, '');
 
   let bigCls = 'no', bigTxt = 'Nicht dabei', bigExtra = null;
   if (mine) {
@@ -732,15 +733,46 @@ function knoepfeAuf() {
   }
 }
 
+function tafelSteuern(aktion) {
+  if (!istRegie() || !tf || post.get('tafel')?.gilt()) return;
+  const { s, nr, rev, paused } = tf;
+  sende({ t: 'tafel', rev, aktion, an: !paused }, {
+    da: () => tf?.rev !== rev,
+    gilt: () => istRegie() && hierNoch(s, nr, 'tafel') && tf?.rev === rev,
+  });
+  tafelAuf();
+}
+
 function tafelAnsicht() {
-  const t = tf && tf.nr === st.nr ? tf : null;
   main().replaceChildren(el('div', { class: 'pd-tafel' },
     el('h2', { text: 'Lösungsweg' }),
-    el('div', { class: 'pd-schritt' }, t ? [t.who ? el('b', { text: t.who }) : null, el('p', { text: t.text })] : el('p', { text: 'Vera erklärt an der Tafel …' })),
-    t && t.n ? el('p', { class: 'pd-klein', text: t.fertig ? 'Fertig' : `Schritt ${t.i} von ${Math.max(1, t.n - 1)}` }) : null,
+    el('div', { class: 'pd-schritt', role: 'status' }, el('b'), el('p')),
+    el('span', { class: 'pd-klein' }),
     el('div', { class: 'rv-btns' },
-      el('button', { type: 'button', class: 'go next', text: 'Weiter', onclick: weiterTippen }),
-      istRegie() ? el('button', { type: 'button', class: 'alt brass next-all', text: 'Nächste Frage (alle)', onclick: weiterAlleTippen }) : null)));
+      istRegie() ? el('button', { type: 'button', class: 'alt tf-pause', onclick: () => tafelSteuern('pause') }) : null,
+      istRegie() ? el('button', { type: 'button', class: 'alt tf-replay', text: 'Von vorn', onclick: () => tafelSteuern('replay') }) : null,
+      el('button', { type: 'button', class: 'go next', text: 'Weiter', onclick: weiterTippen }))));
+}
+
+function tafelAuf() {
+  // Bei neuen Untertiteln bleiben die Tasten und der Tastaturfokus bestehen.
+  const feld = main().querySelector('.pd-tafel');
+  const setzeText = (selector, text) => {
+    const e = feld.querySelector(selector);
+    if (e.textContent !== text) e.textContent = text;
+  };
+  setzeText('.pd-schritt b', tf?.who || '');
+  setzeText('.pd-schritt p', tf ? tf.text : 'Gleich geht’s los …');
+  const stand = !tf ? '' : tf.fertig ? 'Lösung' : `Schritt ${tf.i} von ${tf.n}`;
+  setzeText('.pd-klein', tf?.paused ? stand + ' · pausiert' : stand);
+  if (istRegie()) {
+    const pause = feld.querySelector('.tf-pause'), replay = feld.querySelector('.tf-replay');
+    pause.hidden = !tf?.kannPause;
+    replay.hidden = !tf;
+    setzeText('.tf-pause', tf?.paused ? 'Fortsetzen' : 'Anhalten');
+    for (const b of [pause, replay]) b.setAttribute('aria-disabled', String(!!post.get('tafel')?.gilt()));
+  }
+  knoepfeAuf();
 }
 
 function ausstiegAnsicht() {

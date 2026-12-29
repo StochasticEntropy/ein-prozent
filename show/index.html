@@ -6,42 +6,80 @@
 <meta name="theme-color" content="#071715">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="SCHLUSS MIT LUSTIG – die große Abend-Quizshow: 100 Teilnehmer, von 90 % bis zur 1-%-Frage, bis 100.000 € Jackpot. Mit Vera Brandt und Holger Kranz. Studio, Solo und Weiterreichen.">
+<meta name="description" content="SCHLUSS MIT LUSTIG – die große Abend-Quizshow: 100 Teilnehmer, von 90 % bis zur 1-%-Frage, bis 100.000 € Jackpot. Mit Vera Brandt und Julian Kranz. Studio, Solo und Weiterreichen.">
 <title>Schluss mit lustig</title>
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="stylesheet" href="../css/fonts.css">
 <link rel="stylesheet" href="../css/explain.css">
 <link rel="stylesheet" href="css/show.css">
+<link rel="stylesheet" href="css/broadcast.css">
+<link rel="stylesheet" href="css/entrance.css">
+<link rel="stylesheet" href="css/director.css">
+<link rel="stylesheet" href="css/folge.css">
+<link rel="stylesheet" href="css/spiel-film.css">
+<script type="importmap">{"imports":{"three":"../welten/vendor/three/three.module.min.js"}}</script>
 </head>
 <body>
+<!-- Gemeinsame Skala und zwei Wellensignaturen für Titel, Spiel und Erklärtafel. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="sml-brass" x2=".64" y2="1">
+      <stop stop-color="#805331"/><stop offset=".18" stop-color="#ffe2a0"/>
+      <stop offset=".33" stop-color="#fff5ce"/><stop offset=".52" stop-color="#936138"/>
+      <stop offset=".67" stop-color="#563621"/><stop offset=".89" stop-color="#fed092"/>
+      <stop offset="1" stop-color="#945331"/>
+    </linearGradient>
+    <linearGradient id="sml-steel" x2=".3" y2="1">
+      <stop stop-color="#adcadd"/><stop offset=".14" stop-color="#465b76"/>
+      <stop offset=".39" stop-color="#172845"/><stop offset=".8" stop-color="#080c1c"/>
+      <stop offset="1" stop-color="#557291"/>
+    </linearGradient>
+    <radialGradient id="sml-glass" cx=".43" cy=".35" r=".65">
+      <stop stop-color="#223964"/><stop offset=".74" stop-color="#07142d"/><stop offset="1" stop-color="#010715"/>
+    </radialGradient>
+    <g id="sml-dial" fill="none">
+      <circle cx="60" cy="61" r="55" fill="#030916" stroke="url(#sml-brass)" stroke-width="1.4"/>
+      <circle cx="60" cy="59" r="51" fill="url(#sml-glass)" stroke="url(#sml-steel)" stroke-width="6"/>
+      <circle cx="60" cy="59" r="48" stroke="url(#sml-brass)" stroke-width="2"/>
+      <circle cx="60" cy="59" r="43" stroke="url(#sml-brass)" stroke-width="3" stroke-dasharray="1 3.5"/>
+      <circle cx="60" cy="59" r="38" stroke="currentColor" stroke-opacity=".35"/>
+      <circle cx="60" cy="59" r="38" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-dasharray="19 100.38" transform="rotate(-104 60 59)"/>
+      <path d="M27 41A37 37 0 0 1 93 41Q61 30 27 41" fill="#daeaff" opacity=".08"/>
+      <path d="M60 10l3 5-3 5-3-5zm0 88 3 5-3 5-3-5z" fill="#ffe2b4"/>
+    </g>
+    <path id="sml-wave-v" d="M30 57v4m6-8v12m6-19v26m6-21v16m6-30v44m6-37v30m6-22v14m6-18v22m6-28v34m6-23v12m6-8v4"/>
+    <path id="sml-wave-h" d="M30 57v4m6-11v18m6-24v30m6-22v14m6-11v8m6-16v24m6-33v42m6-35v28m6-21v14m6-12v10m6-7v4"/>
+  </defs>
+</svg>
 <div class="salon-bg" aria-hidden="true"></div>
 
 <!-- ========== Titel ========== -->
 <section class="screen" id="title" hidden>
+  <div id="foyer" aria-hidden="true"></div>
   <div class="t-wrap">
     <div class="t-topbar">
       <a class="back-link" href="../" data-keep>‹ Alle Spiele</a>
       <button type="button" class="ton" data-ton aria-label="Ton"></button>
     </div>
     <header class="t-hero gala-hero">
-      <div class="t-stage" aria-hidden="true">
-        <div class="t-stage-glow"></div>
-        <div class="t-portraits">
-          <figure class="t-port" data-who="v">
-            <span class="t-beam"></span>
-            <div class="t-frame">
-              <img src="media/vera-neutral.webp" alt="" width="360" height="450" decoding="async" fetchpriority="low">
-            </div>
-            <figcaption>Vera Brandt</figcaption>
-          </figure>
-          <figure class="t-port" data-who="h">
-            <span class="t-beam"></span>
-            <div class="t-frame">
-              <img src="media/holger-neutral.webp" alt="" width="360" height="450" decoding="async" fetchpriority="low">
-            </div>
-            <figcaption>Holger Kranz</figcaption>
-          </figure>
-        </div>
+      <div class="t-stage">
+        <figure class="t-port" data-who="v">
+          <div class="t-frame">
+            <svg class="voice-emblem" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+              <use href="#sml-dial"/><use class="voice-wave" href="#sml-wave-v"/>
+            </svg>
+          </div>
+          <figcaption>Vera Brandt</figcaption>
+        </figure>
+        <figure class="t-port" data-who="h">
+          <div class="t-frame">
+            <svg class="voice-emblem" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+              <use href="#sml-dial"/><use class="voice-wave" href="#sml-wave-h"/>
+            </svg>
+          </div>
+          <figcaption>Julian Kranz</figcaption>
+        </figure>
       </div>
       <div class="t-marquee">
         <h1 class="logo big">SCHLUSS <span>MIT LUSTIG</span></h1>
@@ -52,17 +90,21 @@
 
     <div class="t-grid">
       <div class="t-modes">
-        <button type="button" class="go mode-btn" id="btn-solo">
+        <button type="button" class="go mode-btn" id="premiere">
+          <span>Die Studiofolge</span>
+          <small>10 Fragen · Solo mit Vera und Julian</small>
+        </button>
+        <button type="button" class="alt mode-btn" id="btn-solo">
           <span>Solo spielen</span>
-          <small>Gegen Holger &amp; 98 Studiogäste · offline</small>
+          <small>Gegen Julian &amp; 98 Studiogäste · offline</small>
         </button>
         <button type="button" class="alt brass mode-btn" id="btn-studio">
           <span>Studio öffnen</span>
-          <small>Tablet als Bühne, 1–8 Handys als Pulte</small>
+          <small>Mit Tablet und 1–8 Handys</small>
         </button>
         <button type="button" class="alt mode-btn" id="btn-pass">
           <span>Weiterreichen</span>
-          <small>2–6 Personen an einem Gerät · offline</small>
+          <small>2–6 Personen an einem Gerät · offline</small>
         </button>
         <form id="join-form" class="join">
           <input id="join-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Code der Bühne">
@@ -75,7 +117,7 @@
     </div>
 
     <footer class="t-foot">
-      <small>KI-gestützte Grafik &amp; Stimmen (Google Nano Banana · Gemini TTS)</small>
+      <small>KI-gestützte Grafik &amp; Stimmen (OpenAI · Google Nano Banana · Gemini TTS)</small>
     </footer>
   </div>
 </section>
@@ -86,7 +128,7 @@
     <div class="setup-card">
       <span class="kicker">Offline an einem Gerät</span>
       <h2>Weiterreichen</h2>
-      <p class="muted">2 bis 6 Personen gegen Holger &amp; das Studio. Zwischen jedem Zug schützt ein verdeckter Vorhang die Eingabe.</p>
+      <p class="muted">2 bis 6 Personen gegen Julian &amp; das Studio. Zwischen jedem Zug schützt ein verdeckter Vorhang die Eingabe.</p>
       <div id="pass-names" class="pass-names"></div>
       <div class="setup-row">
         <button type="button" class="alt" id="btn-pass-add">+ Person hinzufügen</button>
@@ -158,6 +200,7 @@
 <script src="../js/questions.js"></script>
 <script src="../js/bank.js" fetchpriority="high"></script>
 <script src="../js/explain.js"></script>
+<script src="../js/workshop.js"></script>
 <script src="js/pool.js" fetchpriority="high"></script>
 <script src="js/lines.js"></script>
 <script src="js/voice-dur.js"></script>
@@ -166,6 +209,7 @@
 <script src="js/speech.js"></script>
 <script src="js/duo.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/spiel-film.js"></script>
 <script type="module" src="js/studio.js"></script>
 <script type="module" src="js/pad.js"></script>
 <script type="module" src="js/show.js"></script>

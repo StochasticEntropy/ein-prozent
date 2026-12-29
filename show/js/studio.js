@@ -37,11 +37,12 @@ let cfg = SML.loadConfig();
 let lobbyMoreOpen = false;
 const mein = new Map();      // id → letzter Stand für Wiederbeitritt & Bestätigung
 let gesendet = {};
+let tafelAktiv = null, tafelRev = 0;
 
 const B = () => window.SMLShow;
 const verbunden = () => [...leute.values()].filter(p => p.on);
 const regie = () => (verbunden()[0] || {}).id || null;
-const nameVon = id => id === 'holger' ? 'Holger' : (leute.get(id) || {}).name || frueher.get(id) || 'Gast';
+const nameVon = id => id === 'holger' ? 'Julian' : (leute.get(id) || {}).name || frueher.get(id) || 'Gast';
 
 // ---------- Abend überlebt ein Neuladen der Bühne (12 h) ----------
 const ABEND_GILT = 12 * 3600 * 1000;
@@ -431,6 +432,15 @@ function eingabe(from, msg) {
         }
       }
       return;
+    case 'tafel': {
+      // Nur ein Befehl für genau den angezeigten Stand. Das gilt auch bei Wiederbeitritt,
+      // erneutem Öffnen derselben Frage und verspäteten Wiederholungen eines Pakets.
+      const t = tafelAktiv;
+      if (!istRegie || !hier || st.phase !== 'tafel' || !t || t.ctl.vorbei || !t.rev || msg.rev !== t.rev) return;
+      if (msg.aktion === 'replay') t.ctl.replay();
+      if (msg.aktion === 'pause' && t.kannPause && typeof msg.an === 'boolean') t.ctl.pause(msg.an);
+      return;
+    }
     case 'explain':
       if (hier && st.phase === 'loesung') {
         meinEintrag(id, st).explain = true;
@@ -523,35 +533,33 @@ const view = {
     buehne(st, was);
     if (was === 'phase' && st.phase === 'ende') { angebot = null; abendMerken(); }
     const { q, ...rest } = st;
-    senden({ st: rest, q });
+    senden({ st: rest, q, ...(st.phase !== 'tafel' ? { tf: null } : {}) });
     if (was === 'phase' && st.phase === 'stufe') setTimeout(abgleich, 0);
   },
-  tafel(q, ctl, st, opts) {
-    const lesen = () => {
-      const w = document.querySelector('.ex-wrap');
-      if (!w) return;
-      const dots = w.querySelectorAll('.ex-dots i');
-      const on = w.querySelectorAll('.ex-dots i.on').length;
-      const fertig = !!w.querySelector('.ex-final');
-      senden({
-        tf: {
-          nr: st.nr,
-          i: on,
-          n: dots.length,
-          fertig,
-          who: fertig ? '' : (w.querySelector('.ex-who') || {}).textContent || '',
-          text: fertig ? `Lösung: ${SML.solutionText({ ...st.q, a: st.sol.a })}` : (w.querySelector('.ex-text') || {}).textContent || '',
-        },
-      });
+  async tafel(q, ctl, st, opts) {
+    const lauf = s;
+    const t = tafelAktiv = { ctl, rev: 0 };
+    ctl.onFrame = ({ i, n, fertig, paused, name, text }) => {
+      if (tafelAktiv !== t || ctl.vorbei || !lauf || s !== lauf || lauf.state.phase !== 'tafel' || !st.sol) return;
+      t.rev = ++tafelRev;
+      t.kannPause = !fertig || opts.autoRun || paused;
+      senden({ tf: {
+        s: st.sendung, nr: st.nr, rev: t.rev, i: fertig ? n : i + 1, n, fertig, paused,
+        kannPause: t.kannPause, who: name || '', text: text || (fertig ? st.sol.text : ''),
+      } });
     };
-    const mo = new MutationObserver(lesen);
-    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
-    return Promise.resolve(B().Stage.tafel(q, ctl, st, opts)).finally(() => {
-      mo.disconnect();
-      senden({ tf: null });
-      for (const m of mein.values()) m.explain = false;
-      for (const p of verbunden()) meinSenden(p.id);
-    });
+    try {
+      return await B().Stage.tafel(q, ctl, st, opts);
+    } finally {
+      if (tafelAktiv === t) {
+        tafelAktiv = null;
+        if (lauf === s) {
+          senden({ tf: null });
+          for (const m of mein.values()) m.explain = false;
+          for (const p of verbunden()) meinSenden(p.id);
+        }
+      }
+    }
   },
 };
 

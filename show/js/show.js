@@ -1,9 +1,11 @@
 // SCHLUSS MIT LUSTIG – Ablauf der Show (docs/FORMAT-SHOW.md).
 // Eine gemeinsame Zustandsfolge (createSendung) für alle drei Modi:
-//   - 'solo'   : 1 Mensch gegen Holger + 98 Studiogäste (offline)
+//   - 'solo'   : 1 Mensch gegen Julian + 98 Studiogäste (offline)
 //   - 'pass'   : Weiterreichen für 2–6 Personen an einem Gerät mit verdecktem Vorhang (offline)
 //   - 'studio' : Tablet als Bühne + 1–8 Handys als Pulte (studio.js / pad.js)
 // Kein Spruch sperrt einen sichtbaren Knopf; alle Regeln & Berechnungen kommen aus show/js/core.js (window.SML).
+import './entrance.js';
+import {production} from './folge.js';
 const { SML, SMLUI: UI, SMLFX: FX, SMLDuo: Duo, Explain } = window;
 const { SFX } = FX;
 const $ = s => document.querySelector(s);
@@ -12,6 +14,12 @@ const Q = new URLSearchParams(location.search);
 const now = () => performance.now();
 const sec = s => s * 1000 / FX.TEMPO;
 const log = FX.log;
+
+// Erst mit der Show anfordern. Bei fehlendem WebGL 2 bleibt die gezeichnete Bühne aktiv.
+let studio3D;
+window.prepareStudio = () => studio3D ||= import('./gala.js')
+  .then(m=>m.openStudio()).then(stage=>window.gala3D=stage)
+  .catch(error=>{console.warn('Gezeichnete Bühne aktiv',error);return null;});
 
 const VORLAUF = 40;
 const ABBRUCH = Symbol('abbruch');
@@ -35,7 +43,7 @@ function loadExplain() {
 }
 const EX_HOOK = {
   tafel: 'Vera an der Tafel',
-  duo: 'Vera und Holger lösen auf',
+  duo: 'Vera und Julian lösen auf',
   lupe: 'Genauer hingeschaut',
   rechnung: 'Der Rechenweg',
 };
@@ -58,7 +66,7 @@ document.addEventListener('visibilitychange', wach);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // createSendung: Die autoritative Zustandsmaschine für alle 3 Modi.
-function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, start = 'titel', seed = 0 }) {
+function createSendung({ premiere = false, mode = 'solo', cfg: rawCfg, players = [], view, abend, start = 'titel', seed = 0 }) {
   const isSolo = mode === 'solo';
   const isPass = mode === 'pass';
   const isStudio = mode === 'studio';
@@ -68,6 +76,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
   const rng = SML.rngFrom(seed);
   const rng2 = SML.rngFrom(seed ^ 0x5bd1e995);
 
+  const film = production(effectiveCfg, premiere, mode);
   const showState = SML.createShow(players, effectiveCfg, rng);
   const connected = new Map();
   for (const p of showState.participants) {
@@ -152,6 +161,18 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
   const ZEIGT = ['wer', 'loesung', 'tafel'];
   const GELOEST = ['loesung', 'tafel'];
 
+  // „Wer hat was?“ zeigt Tipps, aber noch keine Wirkung auf das Geld oder den Rang.
+  let beforeReveal = null;
+  const publicStudio = () => ({
+    alive: showState.participants.filter(p => p.alive).length,
+    total: SML.RULES.totalPlayers,
+    jackpot: showState.jackpot,
+    finalJackpot: showState.finalJackpot,
+    zeroSurvivorRescue: !!showState.zeroSurvivorRescue,
+    deltaPot: S.deltaPot,
+    lastElimCount: S.lastElimCount,
+  });
+
   function pub() {
     const ph = S.phase;
     const q = S.q;
@@ -176,18 +197,10 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
       isFinal,
       jokerSpec: spec,
       jokerUnlockedHere: SML.jokerNewlyUnlocked(effectiveCfg, idx),
-      studio: {
-        alive: showState.participants.filter(p => p.alive).length,
-        total: SML.RULES.totalPlayers,
-        jackpot: showState.jackpot,
-        finalJackpot: showState.finalJackpot,
-        zeroSurvivorRescue: !!showState.zeroSurvivorRescue,
-        deltaPot: S.deltaPot,
-        lastElimCount: S.lastElimCount,
-      },
+      studio: beforeReveal?.studio || publicStudio(),
       q: !q ? null : (ph === 'stufe' || ph === 'pass-curtain')
-        ? { cat: q.cat, tier: q.tier, type: q.type }
-        : { id: q.id, type: q.type, cat: q.cat, tier: q.tier, q: q.q, svg: q.svg || '', opts: q.opts || null },
+        ? { cat: q.wechsel ? 'Rätsel' : q.cat, tier: q.tier, type: q.type }
+        : { id: q.id, type: q.type, cat: q.wechsel ? 'Rätsel' : q.cat, tier: q.tier, q: q.q, svg: q.svg || '', opts: q.opts || null },
       T: S.T,
       uhr: S.uhr && {
         bis: S.uhr.bis,
@@ -195,7 +208,8 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
         rest: Math.max(0, (S.uhr.bis - (S.uhr.halt ?? now())) * FX.TEMPO / 1000),
         rot: !!S.uhr.pfiff,
       },
-      players: tablePlayers().map(p => {
+      players: tablePlayers().map(player => {
+        const p = beforeReveal?.players.get(player.id) || player;
         const a = S.ans[p.id];
         const jAvail = p.alive ? SML.jokerAvailable(effectiveCfg, idx, p.jokersUsed, p.money) : 0;
         return {
@@ -246,7 +260,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     if (GELOEST.includes(ph) && q) {
       const sum = isFinal ? S.finalSummary : S.roundSummary;
       st.sol = { a: q.a, text: SML.solutionText(q) };
-      st.ex = q.ex || '';
+      st.ex = (q.ex || '').replace(/<\/?[ib]>/gi, '');
       if (sum) {
         st.ergebnis = {
           isFinal,
@@ -304,6 +318,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
         if (S.phase === 'auftakt') { S.vor = true; Duo.cut(); }
         else if (S.phase === 'stufe' || S.phase === 'frage') Duo.cut();
         else if (isStudio && (S.phase === 'ausstieg-ergebnis' || S.phase === 'rettung')) S.vor = true;
+        else if (S.tafelCtl && Duo.talking()) Duo.cut();
         else if (isStudio && S.phase === 'tafel' && S.tafelCtl && S.tafelCtl.step) S.tafelCtl.step();
         break;
       case 'curtain-ok':
@@ -342,6 +357,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
         break;
       case 'explain':
         if (S.phase !== 'loesung') return;
+        if (S.tafelCtl) { Duo.cut(); return; }
         S.explainReq = true;
         log('explain', { nr: S.tierIdx + 1, id });
         emit('chips');
@@ -414,13 +430,14 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
   function abbruch() {
     if (dead) return;
     dead = true;
+    film.close();
     if (window.SMLSpeech) window.SMLSpeech.cancel('abbruch');
     Duo.cut();
     if (S.tafelCtl && S.tafelCtl.close) S.tafelCtl.close('skip');
     poke();
   }
 
-  // ---------- Dramaturgie-Plan (Kategorien, Holger-Tipps & Routine-Reaktionen balanciert – SML25) ----------
+  // ---------- Dramaturgie-Plan (Kategorien, Julian-Tipps & Routine-Reaktionen balanciert – SML25) ----------
   function makePlan(nTiers) {
     const maxKat = nTiers > 12 ? 5 : 3;
     const maxTipp = nTiers > 12 ? 4 : 2;
@@ -452,7 +469,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     if ((effectiveCfg.laenge === 'lang' && q.tier === 15) || (effectiveCfg.laenge === 'kurz' && q.tier === 20)) {
       return pickLine('stufeSchwer', o);
     }
-    if (plan.kat.includes(idx)) return pickLine('kat-' + q.cat, o);
+    if (!q.wechsel && plan.kat.includes(idx)) return pickLine('kat-' + q.cat, o);
     return null;
   }
 
@@ -465,7 +482,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     const nHum = humRes.length;
     const nRight = humRes.filter(r => r.right).length;
     const nJoker = humRes.filter(r => r.joker).length;
-    // Holger-Kommentare strikt faktentreu: holgerRichtig nur wenn Holger richtig war, holgerFalsch nur wenn falsch!
+    // Julian-Kommentare strikt faktentreu: holgerRichtig nur wenn Julian richtig war, holgerFalsch nur wenn falsch!
     const hGrp = hRes && !hRes.joker ? (hRes.right ? 'holgerRichtig' : 'holgerFalsch') : null;
 
     if (isFinal) {
@@ -531,6 +548,11 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
   // ---------- Auftakt ----------
   async function auftakt() {
     const erste = abend.nr === 1;
+    if(erste || premiere){
+      S.vor=false;
+      set('auftakt');
+      if(await film.welcome() || dead)return;
+    }
     const grp = erste ? (effectiveCfg.laenge === 'kurz' ? 'auftaktKurz' : 'auftaktLang') : 'auftaktFolge';
     const max = erste
       ? (effectiveCfg.laenge === 'kurz' ? SML.TAKT.auftaktKurz : SML.TAKT.auftaktLang)
@@ -681,16 +703,18 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     window.__smlQ = q;
 
     // 1. Stufen-Auftakt & Prozent-Leiter
-    const t0 = now();
     set('stufe');
-    SFX.whoosh();
+    const shown=await film.intro(q);
+    if(dead)throw ABBRUCH;
+    const t0 = now();
+    if(!shown)SFX.whoosh();
     FX.vibrate(20);
-    const szAnsage = ansageFuer(idx, q, isFinal);
+    const szAnsage = shown ? null : ansageFuer(idx, q, isFinal);
     if (szAnsage) play(szAnsage, 'ansage');
     await until(t0 + sec(SML.TAKT.karte));
 
     // 2. Antwortphase: Weiterreichen (einzeln mit Vorhang) ODER Solo / Studio
-    // Kein Duo.cut() bei Uhrstart oder Vorhang – Vera/Holger sprechen ihre Ansage sauber zu Ende.
+    // Kein Duo.cut() bei Uhrstart oder Vorhang – Vera/Julian sprechen ihre Ansage sauber zu Ende.
     if (isPass) {
       const hList = humans();
       for (let pi = 0; pi < hList.length; pi++) {
@@ -723,6 +747,10 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     S.uhr = null;
 
     // 3. Auswertung über show/js/core.js
+    beforeReveal = {
+      studio: publicStudio(),
+      players: new Map(tablePlayers().map(p => [p.id, { ...p }])),
+    };
     const potBefore = showState.jackpot;
     const actions = {};
     for (const h of humans()) {
@@ -783,6 +811,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
 
     // 6. Lösung + Kurz-Erklärung q.ex sofort + Studio-Zähler + Duo-Szene
     const tL = now();
+    beforeReveal = null;
     set('loesung');
     const humRes = (sum.tableResults || []).filter(r => r.kind === 'human');
     const anyHumanRight = humRes.some(r => r.right);
@@ -800,7 +829,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
       SFX.wrong();
     }
 
-    const szReact = pickReaction(idx, q, sum, isFinal);
+    const szReact = sum.autoExplain && film.available(q) ? null : pickReaction(idx, q, sum, isFinal);
     const reactPl = szReact ? play(szReact, 'reaktion') : null;
 
     const alleWeiter = () => {
@@ -815,8 +844,9 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     // Kurz-Erklärung vorlesen – erst nach Abschluss der Moderatoren-Reaktion (niemals übersprechend!)
     let exSpeechStarted = false;
     const startExSpeech = () => {
-      if (exSpeechStarted) return;
-      if (dead || S.phase !== 'loesung' || S.q !== q || alleWeiter() || S.explainReq) return;
+      if (exSpeechStarted || Duo.talking()) return;
+      if (window.SMLSpeech?.speaking()) { exSpeechStarted=true; return; }
+      if (dead || S.tafelCtl || S.phase !== 'loesung' || S.q !== q || alleWeiter() || S.explainReq) return;
       if (!q.ex || !window.SMLSpeech || !window.SMLSpeech.isAllowed()) return;
       exSpeechStarted = true;
       const sp = window.SMLSpeech.speak(q.ex, { who: 'v', key: 'reveal' });
@@ -838,6 +868,23 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
       }
     };
 
+    // Auch ein manuell gestarteter oder wiederholter Satz muss das Warten aufwecken.
+    const waitForReading = async seconds => {
+      const speech = window.SMLSpeech;
+      const exit = () => alleWeiter() || S.explainReq;
+      const off = speech?.onStateChange(poke);
+      try {
+        while (!exit()) {
+          if (speech?.speaking()) {
+            await until(Infinity, () => !speech.speaking() || exit());
+          } else {
+            if (!seconds) return;
+            if (await until(now() + sec(seconds), () => speech?.speaking() || exit()) === 'zeit') return;
+          }
+        }
+      } finally { off?.(); }
+    };
+
     // Erklär-Bühne gemäß Einstellung cfg.erklaer ('patzer' | 'immer' | 'tipp') & cfg.weiter ('klick' | 'auto')
     if (autoEx) {
       // Warte mindestens bis !Duo.talking() (+ kurzen Atemzug ~0,6 s, insgesamt mind. 1,6 s bzw. 2,2 s im Studio),
@@ -849,6 +896,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
       if (!alleWeiter() && !S.explainReq) {
         const breathEnd = Math.max(tL + sec(minWait), now() + sec(0.6));
         await until(breathEnd, () => alleWeiter() || S.explainReq);
+        await waitForReading(0);
       }
       if (!alleWeiter()) {
         S.explainReq = false;
@@ -873,12 +921,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
         await until(tL + sec(reactPl.dur + 1.5), () => !Duo.talking() || alleWeiter() || S.explainReq);
       }
       if (!alleWeiter() && !S.explainReq) startExSpeech();
-      if (window.SMLSpeech && window.SMLSpeech.speaking() && !alleWeiter() && !S.explainReq) {
-        await until(Infinity, () => !window.SMLSpeech.speaking() || alleWeiter() || S.explainReq);
-      }
-      if (!alleWeiter() && !S.explainReq) {
-        await until(now() + sec(3.0), () => alleWeiter() || S.explainReq);
-      }
+      await waitForReading(3);
       if (S.explainReq && !alleWeiter()) {
         S.explainReq = false;
         if (window.SMLSpeech) window.SMLSpeech.cancel('tafel');
@@ -887,27 +930,40 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
     }
     if (window.SMLSpeech) window.SMLSpeech.cancel('phase');
     Duo.cut();
+    if(q.id==='p-kugelbahn'&&!dead)await film.closeMarbles(hDec);
     return sum;
   }
 
   async function tafel(q, alleWeiter) {
+    const clip = !S.tafelShown && film.available(q) ? film : null;
     S.tafelShown = true;
     S.weiter.clear();
     S.vor = false;
     if (window.SMLSpeech) window.SMLSpeech.cancel('tafel');
-    set('tafel');
-    const auf = pickLine('tafelAuf', { max: 5.5, ruhe: 3, strictRuhe: true });
+    const auf = clip ? null : pickLine('tafelAuf', { max: 5.5, ruhe: 3, strictRuhe: true });
     const aufPl = auf ? play(auf, 'tafel') : null;
     const t0 = now(), ctl = {};
     let zu = false;
     S.tafelCtl = ctl;
     const autoRun = effectiveCfg.weiter === 'auto';
-    Promise.resolve(view.tafel(q, ctl, last, { autoRun, waitForIntro: aufPl ? aufPl.done : null })).then(() => { zu = true; poke(); });
     try {
-      const limit = autoRun
-        ? t0 + sec(window.SMLSpeech && window.SMLSpeech.isAllowed() ? 180 : SML.TAKT.tafel.max)
-        : Infinity;
-      await until(limit, () => zu || alleWeiter());
+      // Während der Ansage bleibt die Auflösung sichtbar. Den Wechsel an die Pulte
+      // erst melden, wenn die erste Tafel tatsächlich gezeichnet werden kann.
+      const loading = Promise.race([loadExplain(), new Promise(r => setTimeout(r, 1800))]);
+      if (aufPl) await until(Infinity, () => !Duo.talking() || alleWeiter());
+      if (alleWeiter()) return;
+      await loading;
+      if (dead || alleWeiter()) return;
+      const off = window.SMLSpeech?.onStateChange(poke);
+      try { await until(Infinity, () => !window.SMLSpeech?.speaking() || alleWeiter()); }
+      finally { off?.(); }
+      if (alleWeiter()) return;
+      set('tafel');
+      Promise.resolve(view.tafel(q, ctl, last, {autoRun,clip})).catch(e => {
+        console.error('Erklärbühne', e);
+      }).finally(() => { zu = true; poke(); });
+      // Pause und Wiederholung haben keine absolute Frist. Die Tafel meldet ihr Ende.
+      await until(Infinity, () => zu || alleWeiter());
     } finally {
       S.tafelCtl = null;
       ctl.vorbei = true;
@@ -1137,13 +1193,15 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
   async function sendung() {
     abend.nr++;
     Duo.newShow();
-    const draw = SML.drawShow(rng, { laenge: effectiveCfg.laenge });
+    const draw = await film.draw(rng);
+    if(dead)throw ABBRUCH;
     if (!draw) {
       set('fehler');
       await until(Infinity, () => false);
       return 'schluss';
     }
-    const qs = draw.qs.map(q => SML.prepare(q, rng));
+    if(premiere)showState.tiers=draw.qs.map(q=>q.tier);
+    const qs = draw.qs.map(q => film.prepare(q, rng));
     plan = makePlan(qs.length);
     log('sendung', {
       nr: abend.nr, mode, seed, start,
@@ -1213,6 +1271,7 @@ function createSendung({ mode = 'solo', cfg: rawCfg, players = [], view, abend, 
       return 'abbruch';
     } finally {
       dead = true;
+      film.close();
       Duo.onCut = null;
     }
   }
@@ -1239,6 +1298,7 @@ function saveSoloStats(st) {
 function screen(id) {
   document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== id; });
   document.body.dataset.screen = id;
+  if(id==='show')window.prepareStudio();
 }
 function toast(text, ms = 2600) {
   const t = $('#toast');
@@ -1354,7 +1414,7 @@ const Stage = {
     }
   },
 
-  // Echte Spieler + Holger als große Chips (Name, Restgeld/Gewinn in €, Joker-Punkte, Einlogg-Status, Ehre/Ausstieg/Weg)
+  // Echte Spieler + Julian als große Chips (Name, Restgeld/Gewinn in €, Joker-Punkte, Einlogg-Status, Ehre/Ausstieg/Weg)
   chips(st) {
     const box = $('#chips');
     if (!box) return;
@@ -1442,7 +1502,6 @@ const Stage = {
     this.duo(true);
     const b = $('#blatt');
     b.innerHTML = `<div class="opener-box">
-      <div class="opener-media" id="opener-media"></div>
       <div class="opener-copy">
         <div class="logo">SCHLUSS <span>MIT LUSTIG</span></div>
         <p>${st.sendung > 1 ? `Sendung ${st.sendung}` : `${st.total} Fragen · 100 Teilnehmer · 100.000 € Jackpot`}</p>
@@ -1450,7 +1509,6 @@ const Stage = {
         <button type="button" class="alt skip">Überspringen</button>
       </div>
     </div>`;
-    FX.mountOpenerMedia(b.querySelector('#opener-media'));
     b.querySelector('.skip').onclick = () => this.send(null, { t: 'tap' });
     b.hidden = false;
   },
@@ -1470,7 +1528,7 @@ const Stage = {
       : '';
     w.innerHTML = `<div class="sc-nr">${st.isFinal ? 'Letzte Frage' : `Frage ${st.nr} von ${st.total}`}</div>
       <div class="sc-tier">${st.tier}\u00A0%</div>
-      <div class="sc-cat">${UI.esc(st.q ? st.q.cat : '')}</div>
+      <div class="sc-cat">${UI.esc(st.q ? (st.q.wechsel ? 'Rätsel' : st.q.cat) : '')}</div>
       ${bonusNote}${jNote}${finNote}`;
     w.hidden = false;
     w.classList.remove('in'); void w.offsetWidth; w.classList.add('in');
@@ -1643,13 +1701,18 @@ const Stage = {
     const speakBtn = r.querySelector('.rv-speak');
     if (speakBtn && window.SMLSpeech) {
       const syncSpeakBtn = (speaking, key) => {
+        speakBtn.disabled = !window.SMLSpeech.canSpeakManual();
         const active = !!(speaking && key === 'reveal');
         speakBtn.classList.toggle('speaking', active);
         speakBtn.setAttribute('aria-pressed', String(active));
         speakBtn.textContent = active ? 'Stopp' : 'Vorlesen';
         speakBtn.setAttribute('aria-label', active ? 'Vorlesen stoppen' : 'Erklärung vorlesen');
       };
-      this.offRevealSpeech = window.SMLSpeech.onStateChange(syncSpeakBtn);
+      const refresh = () => syncSpeakBtn(window.SMLSpeech.speaking(), window.SMLSpeech.activeKey());
+      const offState = window.SMLSpeech.onStateChange(syncSpeakBtn);
+      const offVoice = window.SMLSpeech.onVoicesChange?.(refresh);
+      this.offRevealSpeech = () => { offState(); offVoice?.(); };
+      refresh();
       speakBtn.onclick = () => {
         if (window.SMLSpeech.speaking() && window.SMLSpeech.activeKey() === 'reveal') {
           window.SMLSpeech.cancel('user');
@@ -1675,81 +1738,47 @@ const Stage = {
 
   p_tafel() {
     if (this.offRevealSpeech) { this.offRevealSpeech(); this.offRevealSpeech = null; }
-    const b = $('#reveal .rv-btns');
-    if (b) b.hidden = true;
+    for (const item of document.querySelectorAll('#reveal .rv-btns, #reveal .rv-speak')) item.hidden = true;
   },
 
-  async tafel(q, ctl, st, { autoRun = false, waitForIntro = null } = {}) {
-    await Promise.race([loadExplain(), new Promise(r => setTimeout(r, 400))]);
+  async tafel(q, ctl, st, { autoRun = false, clip = null } = {}) {
     if (ctl.vorbei) return 'done';
-    const base = (window.QUIZ_EXPLAIN && window.QUIZ_EXPLAIN[q.id]) || Explain.fallback(q);
+    if (clip && await clip.explain(q,ctl)) return 'done';
+    if (ctl.vorbei) return 'done';
+    let base = (window.QUIZ_EXPLAIN && window.QUIZ_EXPLAIN[q.id]) || Explain.fallback(q);
+    // Auf der interaktiven Tafel den Deckel erst nach dem Falten benennen.
+    if (q.id === 'b-netz-treppe' && base.steps.length === 4) {
+      base = {...base, steps:base.steps.map((s,i)=>i!==2 ? s : {...s,
+        board:'Boden 1 · hinten 6 · links 3<br>rechts 5 · vorn 2',
+        text:'Die Eins bleibt unten. Klapp die vier Seiten hoch. Welche Fläche schließt den Würfel oben?'
+      })};
+    }
     const vera = { name: 'Vera', face: m => Duo.faceHtml('v', m) };
-    const holger = { name: 'Holger', face: m => Duo.faceHtml('h', m) };
+    const holger = { name: 'Julian', face: m => Duo.faceHtml('h', m) };
     const erg = st && st.ergebnis && st.ergebnis.tableResults;
     const mine = erg && this.me && this.me !== 'pass' ? erg.find(e => e.id === this.me) : null;
 
-    let auto = null;
-    if (autoRun) {
-      const T = SML.TAKT.tafel;
-      const len = s => SML.plain(s || '').length;
-      let steps = (base.steps || []).map(s => Math.max(T.schrittMin, (len(s.text) + len(s.board)) / T.zeichenProS));
-      const sum = steps.reduce((a, b) => a + b, 0);
-      const room = T.max - T.schluss - 1;
-      if (sum > room) steps = steps.map(x => x * room / sum);
-      auto = { step: steps.map(sec), end: sec(T.schluss) };
-    }
-
-    const Speech = window.SMLSpeech;
-    const composeStepText = info => {
-      if (!info) return '';
-      if (info.isFinal) {
-        const parts = [];
-        if (info.solution) parts.push(`Lösung: ${info.solution}.`);
-        if (info.merk) parts.push(info.merk);
-        return parts.join(' ');
-      }
-      const normKey = s => SML.plain(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-      const parts = [];
-      const tNorm = normKey(info.text);
-      if (info.text) parts.push(info.text);
-      const bigNorm = normKey(info.big);
-      if (info.big && (!tNorm || !tNorm.includes(bigNorm))) parts.push(info.big);
-      const bNorm = normKey(info.board);
-      if (info.board && bNorm && (!tNorm || !tNorm.includes(bNorm))) parts.push(info.board);
-      return parts.join('. ');
+    // Die Übergangsoption betrifft die nächste Frage. Der Lösungsweg läuft in beiden Modi durch.
+    const T = SML.TAKT.tafel;
+    const auto = {
+      step: base.steps.map(s => sec(Math.max(T.schrittMin, SML.plain(s.text || '').length / T.zeichenProS,
+        q.id === 'p-kugelbahn' ? 5 : 0))),
+      end: autoRun ? sec(Math.max(T.schluss, SML.plain(base.merk || q.ex || '').length / T.zeichenProS)) : null,
     };
+    const Speech = window.SMLSpeech;
+    const composeStepText = info => info.isFinal
+      ? [info.solution && 'Lösung: ' + info.solution + '.', info.merk].filter(Boolean).join(' ')
+      : info.text || info.big || info.board || '';
 
     const onSpeak = Speech ? info => {
       const txt = composeStepText(info);
       if (!txt) return null;
       const who = info.who === 'b' ? 'h' : 'v';
-      if (info.manual) {
-        if (!Speech.canSpeakManual()) return null;
-        Duo.cut();
-        const sp = Speech.speak(txt, { who, force: true, key: 'explain' });
-        return sp.started ? sp : null;
-      }
-      if (!Speech.isAllowed()) return null;
-      if (info.index === 0 && waitForIntro && Duo.talking()) {
-        let cancelled = false;
-        let inner = null;
-        const promise = (async () => {
-          await waitForIntro;
-          if (cancelled || ctl.vorbei || !document.body.classList.contains('explaining')) return 'cancel';
-          inner = Speech.speak(txt, { who, key: 'explain' });
-          return inner.promise;
-        })();
-        return {
-          promise,
-          cancel: () => {
-            cancelled = true;
-            if (inner) inner.cancel();
-            else Speech.cancel('ex-step');
-          },
-        };
-      }
-      if (info.index > 0 && Duo.talking()) Duo.cut();
-      const sp = Speech.speak(txt, { who, key: 'explain' });
+      if (!(info.manual ? Speech.canSpeakManual() : Speech.isAllowed())) return null;
+      if (info.manual) Duo.cut();
+      const sp = Speech.speak(txt, {
+        who, key: 'explain', force: !!info.manual, onStart: info.onStart, onEnd: info.onEnd,
+      });
       return sp.started ? sp : null;
     } : null;
 
@@ -1762,7 +1791,8 @@ const Stage = {
       spec: { ...base, hook: EX_HOOK[base.style] || 'Lösungsweg' },
       auto,
       ctl,
-      showQuestion: true,
+      showQuestion: true, workshop: true,
+      onInterrupt: () => { if (Duo.talking()) Duo.cut(); },
       tier: st ? st.tier : q.tier,
       isFinal: !!(st && st.isFinal),
       canSpeak: !!(Speech && Speech.supported()),
@@ -1935,7 +1965,7 @@ const Stage = {
     }).join('');
 
     const soloExtra = E.soloStats
-      ? `<p class="abend">Bestleistung: <b>${UI.esc(eur(E.soloStats.bestWin))}</b>${E.soloStats.bestTier != null ? ` (bis ${E.soloStats.bestTier}\u00A0%)` : ''} · ${E.soloStats.vorHolger}-mal vor Holger</p>`
+      ? `<p class="abend">Bestleistung: <b>${UI.esc(eur(E.soloStats.bestWin))}</b>${E.soloStats.bestTier != null ? ` (bis ${E.soloStats.bestTier}\u00A0%)` : ''} · ${E.soloStats.vorHolger}-mal vor Julian</p>`
       : '';
     const abendLine = `<p class="abend">Abendwertung (Sendung ${E.sendung}): ${E.rang.map(p => `${UI.esc(p.name)} ${sieg(p.id)}`).join(' · ')}</p>`;
 
@@ -1996,17 +2026,20 @@ const ABEND = { nr: 0, siege: {} };
 const SEED = Math.floor(Number(Q.get('seed'))) || 0;
 let laufend = null;
 
-async function startSolo() {
+async function startSolo(premiere=false) {
   screen('show');
   document.body.dataset.mode = 'solo';
   wachHalten(true);
   Stage.anschliessen({ me: 'me', send: (id, m) => laufend && laufend.input(id, m) });
   loadExplain();
+  const episode = premiere;
   let start = 'titel', r;
   do {
     laufend = createSendung({
       mode: 'solo',
-      cfg: currentCfg,
+      premiere,
+      cfg: episode ? {...currentCfg, laenge:'kurz', erklaer:'immer',
+        joker:currentCfg.laenge==='kurz'?currentCfg.joker:SML.defaultJokerFor('kurz')} : currentCfg,
       players: [{ id: 'me', name: 'Du' }],
       view: Stage,
       abend: ABEND,
@@ -2015,6 +2048,7 @@ async function startSolo() {
     });
     fernPruefen();
     r = await laufend.run();
+    premiere=false;
     start = 'nochmal';
   } while (r === 'nochmal');
   laufend = null;
@@ -2147,7 +2181,7 @@ function titel() {
   const note = $('#solo-stats-line');
   if (note) {
     if (st.shows > 0) {
-      note.textContent = `Solo: ${st.shows} ${st.shows === 1 ? 'Show' : 'Shows'} · Bestleistung ${eur(st.bestWin)} · ${st.vorHolger}-mal vor Holger`;
+      note.textContent = `Solo: ${st.shows} ${st.shows === 1 ? 'Show' : 'Shows'} · Bestleistung ${eur(st.bestWin)} · ${st.vorHolger}-mal vor Julian`;
       note.hidden = false;
     } else {
       note.hidden = true;
@@ -2183,6 +2217,33 @@ function showNote(msg) {
 
 function boot() {
   Duo.mount($('#duo'));
+  new ResizeObserver(([e])=>{
+    if(e.contentRect.height && $('#card').childElementCount)Stage.fit();
+  }).observe($('.desk'));
+  const detail=document.createElement('dialog');
+  detail.className='q-detail qsvg';detail.setAttribute('aria-label','Aufgabenbild');
+  detail.onclick=()=>detail.close();
+  document.body.append(detail);
+  new MutationObserver(()=>{
+    detail.close();
+    const picture=$('#card .qsvg');
+    if(!picture)return;
+    picture.tabIndex=0;
+    picture.setAttribute('role','button');
+    picture.setAttribute('aria-label','Aufgabenbild vergrößern');
+    picture.onclick=()=>{
+      if(detail.open||document.body.classList.contains('explaining'))return;
+      detail.innerHTML='<button type="button">Schließen</button>';
+      detail.append(picture.firstElementChild.cloneNode(true));
+      detail.showModal();
+    };
+    picture.onkeydown=e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();picture.click();}
+    };
+  }).observe($('#card'),{childList:true});
+  new MutationObserver(()=>{
+    if(!['frage','uhr','akzent'].includes(document.body.dataset.phase))detail.close();
+  }).observe(document.body,{attributes:true,attributeFilter:['data-phase','data-screen']});
   if (FX.STUMM) document.body.classList.add('stumm');
   document.querySelectorAll('a[data-keep]').forEach(a => { a.href = FX.url(a.getAttribute('href')); });
 
@@ -2205,6 +2266,7 @@ function boot() {
   tonKnoepfe();
   FX.ton.onChange(() => {
     currentCfg = SML.loadConfig();
+    window.SpielFilm?.settings(FX.ton.on&&!FX.STUMM,currentCfg.untertitel||!FX.ton.on||FX.STUMM);
     tonKnoepfe();
     updateAudioUnlock();
     renderTitleSettings();
@@ -2218,6 +2280,7 @@ function boot() {
     };
   });
 
+  $('#premiere').onclick = () => { first(); startSolo(true); };
   $('#btn-solo').onclick = () => { first(); startSolo(); };
   $('#btn-pass').onclick = () => { first(); openPassSetup(); };
   $('#btn-studio').onclick = () => {
@@ -2273,6 +2336,13 @@ function boot() {
   }
   // Lösungswege erst nach dem ersten Bild nachladen (K8 Fast 3G)
   setTimeout(loadExplain, 1500);
+  // Lokale, stumme Einzelprobe ohne Ziehung, Punkte oder Änderung der Merkliste.
+  if (['localhost','127.0.0.1'].includes(location.hostname) && Q.get('stumm') === '1' && Q.has('probe') && !join) {
+    const q = SML.BY_ID.get(Q.get('probe'));
+    if (q) Promise.all([loadExplain(),window.prepareStudio()]).then(([ready]) => {
+      if (ready && !laufend && !$('#title').hidden) Stage.tafel(q, {}, {tier:q.tier});
+    });
+  }
 }
 
 window.SMLShow = {

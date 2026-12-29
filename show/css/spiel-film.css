@@ -1,0 +1,134 @@
+/* Die gesamte Tafel bleibt sichtbar. Untertitel und Bedienung haben ihren eigenen Platz. */
+dialog.spiel-film {
+  --gold: #ffcf80;
+  --sea: #a2e8de;
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  margin: 0;
+  border: 0;
+  color: #fff6e2;
+  background: radial-gradient(ellipse at 68% 33%, #123b3d, #061d21 55%, #041316);
+  font-family: var(--sans, system-ui, sans-serif);
+  overscroll-behavior: contain;
+}
+.spiel-film::backdrop { background: #041316; }
+.spiel-film .sf-stage {
+  display: grid;
+  grid-template-rows: minmax(110px, 1fr) auto auto;
+  width: min(100%, 1520px);
+  height: 100%;
+  margin: 0 auto;
+}
+.spiel-film .sf-frame { position: relative; min-width: 0; }
+.spiel-film video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: contain;
+  cursor: pointer;
+}
+.spiel-film [role=status] {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+  color: var(--sea);
+}
+.spiel-film .sf-caption {
+  display: grid;
+  place-items: center;
+  padding: 3px 8px;
+  max-height: 28dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  min-height: 1.8em;
+  font-size: clamp(16px, 2.25vw, 29px);
+  line-height: 1.3;
+  font-weight: 550;
+  text-align: center;
+  text-wrap: balance;
+  color: white;
+}
+.spiel-film .sf-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: clamp(5px, 1vw, 14px);
+  padding: 6px clamp(4px, 2vw, 26px) clamp(6px, 2vh, 20px);
+}
+.spiel-film button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 12px;
+  border: 1px solid #ffdd9b70;
+  border-radius: 100px;
+  background: #102e31;
+  font-weight: 620;
+  font-size: clamp(14px, 1.6vw, 18px);
+}
+.spiel-film button:focus-visible, .spiel-film input:focus-visible { outline: 3px solid var(--sea); outline-offset: 2px; }
+.spiel-film button[aria-pressed=true] { border-color: var(--gold); color: var(--gold); background: #254545; }
+.spiel-film button:active { background: #325355; }
+.spiel-film .sf-play { min-width: 5.2em; }
+.spiel-film .sf-again svg { width: 22px; height: 22px; }
+.spiel-film .sf-skip { color: #172121; background: linear-gradient(122deg, #ffe4a8, #f2b95e); }
+.spiel-film input {
+  flex: 1;
+  min-width: 48px;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+@media (max-width: 580px) {
+  .spiel-film .sf-bar { gap: 4px; padding-inline: 3px; }
+  .spiel-film .sf-caption { min-height: 3.1em; }
+  .spiel-film button { padding-inline: 6px; }
+  .spiel-film .sf-play { min-width: 4.3em; }
+  .spiel-film input { order: -1; flex-basis: 100%; margin-inline: 10px; }
+}
+@media (orientation: portrait) {
+  .spiel-film .sf-stage { grid-template-rows: auto auto auto; align-content: center; }
+  .spiel-film .sf-frame { aspect-ratio: 16 / 9; width: 100%; }
+  .spiel-film .sf-caption { margin-top: 12px; }
+}
+@media (max-height: 480px) {
+  .spiel-film .sf-bar { padding-block: 4px; }
+  .spiel-film .sf-caption { min-height: 1.7em; }
+}
+
+.spiel-film .sf-stage:has(.sf-choices) { grid-template-rows: minmax(100px,1fr) auto auto auto; }
+.spiel-film .sf-choices {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:5px 12px;
+  max-height:22dvh;
+  overflow:auto;
+  padding:4px;
+  font-size:clamp(16px,2.1vw,28px);
+  font-weight:650;
+  color:var(--gold);
+}
+.spiel-film .sf-choices span {
+  overflow-wrap:anywhere;
+  padding:2px 9px;
+  border-bottom:2px solid #a2e8de88;
+  text-align:center;
+}
+@media (orientation:portrait) {
+  .spiel-film .sf-stage:has(.sf-choices) { grid-template-rows:auto auto auto auto; }
+}

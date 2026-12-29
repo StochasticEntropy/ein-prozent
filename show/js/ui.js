@@ -9,13 +9,20 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const MAXLEN = { number: 6, text: 24 };
   const eur = n => SML.eur(n);
+  // Dieselbe Auswahl wie im Filmspiel. Der Wert geht weiter als Zahl oder
+  // Buchstabe an die Spielleitung, nie als Index einer Auswahlfrage.
+  const einzelTasten = new Map([
+    ['b-netz-treppe', '23456'],
+    ['p-kugelbahn', 'ABCDEFGH'],
+    ['b2a-gitter-zuege', '12345678'],
+  ]);
 
   // ---------- Fragekarte ----------
   function card(q, { label = '', tier = null, isFinal = false, extraBonus = '' } = {}) {
     const t = tier != null ? tier : q.tier;
     const badge = t != null ? `<span class="tier-pill${isFinal ? ' final' : ''}">${isFinal ? '1\u00A0% Finale' : `${t}\u00A0%`}</span>` : '';
     const bonus = extraBonus ? `<span class="bonus-pill">${esc(extraBonus)}</span>` : '';
-    return `<div class="qmeta">${badge}<span class="chip">${esc(q.cat || 'Rätsel')}</span>${bonus}${label ? `<span class="qnum">${esc(label)}</span>` : ''}</div>
+    return `<div class="qmeta">${badge}<span class="chip">${esc(q.wechsel ? 'Rätsel' : q.cat || 'Rätsel')}</span>${bonus}${label ? `<span class="qnum">${esc(label)}</span>` : ''}</div>
       <div class="qtext">${q.q}</div>${q.svg ? `<div class="qsvg">${q.svg}</div>` : ''}`;
   }
 
@@ -128,22 +135,29 @@
     const out = () => !has() ? null : choice ? value : num ? Number(value) : value.trim();
     const canJoker = !readOnly && !ehre && !isFinal && jokerAvail > 0;
 
+    const auswahl = !choice && !q.fremd && einzelTasten.get(q.id);
     const rows = num
       ? [['1', '2', '3', '4', '5'], ['6', '7', '8', '9', '0']]
       : [
         ['Q', 'W', 'E', 'R', 'T', 'Z', 'U', 'I', 'O', 'P', 'Ü'],
         ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ö', 'Ä'],
-        ['Y', 'X', 'C', 'V', 'B', 'N', 'M', 'ß', '⌫'],
+        ['Y', 'X', 'C', 'V', 'B', 'N', 'M', 'ß', ' ', '⌫'],
       ];
 
-    const input = choice
+    const einzelWahl = auswahl && !readOnly
+      ? `<div class="keys einzel n${auswahl.length}" role="group" aria-label="Antwort auswählen">
+          ${[...auswahl].map(k => `<button type="button" class="key" data-k="${k}" aria-pressed="false">${k}</button>`).join('')}
+        </div>`
+      : '';
+    const input = einzelWahl || (choice
       ? `<div class="opts n${q.opts.length}">${q.opts.map((o, i) =>
         `<button type="button" class="opt" data-i="${i}"><span class="let">${LET[i]}</span><span class="otx">${esc(o)}</span><span class="tags"></span></button>`).join('')}</div>`
       : readOnly
-        ? `<p class="buehne-tipp">${num ? 'Die Zahl tippt jeder am eigenen Handy.' : 'Das Wort tippt jeder am eigenen Handy.'}</p>`
+        ? `<p class="buehne-tipp">${num ? 'Die Zahl tippt jeder am eigenen Handy.' : auswahl ? 'Das Fach wählt jeder am eigenen Handy.' : 'Das Wort tippt jeder am eigenen Handy.'}</p>`
         : `<div class="entry ${num ? 'num' : 'txt'}"><span class="val"></span><span class="caret"></span>${num ? '<button type="button" class="key del" data-k="⌫" aria-label="Löschen">⌫</button>' : ''}</div>
            <div class="keys ${num ? 'pad' : 'kbd'}">${rows.map(r => `<div class="krow">${r.map(k =>
-             `<button type="button" class="key${k === '⌫' ? ' del' : ''}" data-k="${k}"${k === '⌫' ? ' aria-label="Löschen"' : ''}>${k}</button>`).join('')}</div>`).join('')}</div>`;
+             k === ' ' ? '<button type="button" class="key" data-k=" " aria-label="Leerzeichen">␣</button>' :
+             `<button type="button" class="key${k === '⌫' ? ' del' : ''}" data-k="${k}"${k === '⌫' ? ' aria-label="Löschen"' : ''}>${k}</button>`).join('')}</div>`).join('')}</div>`);
 
     const jokerLabel = canJoker
       ? `<button type="button" class="joker-btn"><span>Joker</span><small>−${esc(eur(jokerCost))}</small>${jokerDots(jokerAvail, jokerTotal, jokerUsed)}</button>`
@@ -158,6 +172,8 @@
     const show = () => {
       if (choice) {
         box.querySelectorAll('.opt').forEach(b => b.classList.toggle('picked', Number(b.dataset.i) === value));
+      } else if (einzelWahl) {
+        box.querySelectorAll('.key').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === value)));
       } else if (!readOnly) {
         const valEl = box.querySelector('.val');
         if (valEl) valEl.textContent = value;
@@ -208,7 +224,9 @@
     const press = k => {
       if (done || readOnly) return;
       if (k === '⌫') pick(value.slice(0, -1));
-      else if (value.length < MAXLEN[q.type]) pick(value + k);
+      else if (auswahl) {
+        if (auswahl.includes(k)) pick(value === k ? '' : k);
+      } else if (value.length < MAXLEN[q.type] && (k !== ' ' || value.trimEnd() === value && value)) pick(value + k);
     };
 
     if (!readOnly) {
@@ -230,7 +248,11 @@
           if (k.length === 1 && i >= 0 && i < q.opts.length) pick(i);
           return;
         }
-        if (k === 'Backspace') press('⌫');
+        if (auswahl && e.repeat) return;
+        if (k === ' ' && !num && !auswahl && !fokus()) {
+          e.preventDefault();
+          press(' ');
+        } else if (k === 'Backspace') press('⌫');
         else if (num && /^[0-9]$/.test(k)) press(k);
         else if (!num && /^[a-zäöüß]$/i.test(k)) press(k === 'ß' ? 'ß' : k.toUpperCase());
       }, { signal: keys.signal });
@@ -266,7 +288,7 @@
     const txt = p => p.joker
       ? '<em class="jtxt">Joker</em>'
       : p.val == null
-        ? `<em>${p.holger ? 'daneben' : '–'}</em>`
+        ? '<em>–</em>'
         : `<b>${esc(q.type === 'choice' ? LET[p.val] : p.val)}</b>`;
 
     const loose = q.type === 'choice'
@@ -334,6 +356,44 @@
     return parts.join(' · ');
   }
 
+  // Region und Stimme gehören ausschließlich zum abspielenden Gerät.
+  // Das gemeinsame Regie-Protokoll kennt nur „Vorlesen an/aus“.
+  const Speech = root.SMLSpeech?.voiceInfo ? root.SMLSpeech : null;
+  const regionNames = { 'de-DE': 'Deutschland', 'de-CH': 'Schweiz', 'de-AT': 'Österreich' };
+
+  function updateVoiceSettings(scope) {
+    if (!Speech) return;
+    const selectors = scope.querySelectorAll('.cfg-voice-select');
+    if (!selectors.length) return;
+    const { choice, voices, locale, voice, fallback, supported } = Speech.voiceInfo();
+    const auto = 'Automatisch · ' + (regionNames[locale] || 'Deutsch');
+    const option = (id, name) => '<option value="' + esc(id) + '">' + esc(name) + '</option>';
+    let options = option('auto', choice === 'auto' ? auto : 'Automatisch');
+    options += Object.entries(regionNames).map(([id, name]) => option(id, 'Deutsch (' + name + ')')).join('');
+    if (choice.startsWith('voice:') && fallback) options += option(choice, 'Gewählte Stimme fehlt');
+    if (voices.length) {
+      options += '<optgroup label="Stimmen auf diesem Gerät">' +
+        voices.map(v => option(v.id, v.name + ' · ' + v.lang)).join('') + '</optgroup>';
+    }
+
+    let status;
+    if (!supported) status = 'Dieser Browser unterstützt kein Vorlesen.';
+    else if (!voice) status = 'Keine deutsche Stimme auf diesem Gerät verfügbar. Der Text bleibt sichtbar.';
+    else {
+      const language = voice.lang.replace('_', '-');
+      const name = voice.name + ' (' + language + ')';
+      status = fallback ? 'Ersatz auf diesem Gerät · ' + name : 'Auf diesem Gerät · ' + name;
+    }
+    for (const select of selectors) {
+      select.innerHTML = options;
+      select.value = choice;
+      select.disabled = !supported || select.dataset.locked === 'true';
+      select.closest('.cfg-voice').querySelector('[data-voice-status]').textContent = status;
+    }
+  }
+
+  if (Speech) Speech.onVoicesChange(() => updateVoiceSettings(root.document));
+
   // Erzeugt DOM-Panel für alle Show-Einstellungen.
   // opts: { studio: boolean, readOnly: boolean, openMore: boolean, onChange(newCfg, changedKey), onToggleMore(open) }
   function renderSettings(container, rawCfg, opts = {}) {
@@ -374,7 +434,7 @@
           ${seg('bedenkzeit', [[30, '30 s'], [45, '45 s'], [60, '60 s'], [90, '90 s'], [0, 'Ohne Uhr']], c.bedenkzeit)}
         </div>
         <div class="cfg-row">
-          <div class="cfg-lbl"><b>Übergang</b><small>${c.weiter === 'auto' ? 'Geht nach dem Vorlesen automatisch weiter' : 'Nächste Frage erst nach Klick'}</small></div>
+          <div class="cfg-lbl"><b>Übergang</b><small>${c.weiter === 'auto' ? 'Nächste Frage nach der Auflösung' : 'Nächste Frage erst nach Klick'}</small></div>
           ${seg('weiter', [['klick', 'Erst nach Klick'], ['auto', 'Automatisch']], c.weiter)}
         </div>
       </div>
@@ -394,17 +454,22 @@
             ${seg('ausstieg', [[true, 'An'], [false, 'Aus']], c.ausstieg)}
           </div>
           <div class="cfg-row">
-            <div class="cfg-lbl"><b>Erklär-Bühne</b><small>Kurz-Erklärung erscheint immer sofort</small></div>
+            <div class="cfg-lbl"><b>Erklär-Bühne</b><small>Läuft bis zur Lösung. Pause und Wiederholung jederzeit.</small></div>
             ${seg('erklaer', [['patzer', 'Bei Patzer / Joker'], ['immer', 'Nach jeder Frage'], ['tipp', 'Nur auf Tipp']], c.erklaer)}
           </div>
           <div class="cfg-row">
-            <div class="cfg-lbl"><b>Moderation</b><small>${c.moderation === 'kompakt' ? 'Nur Auftakt, Joker, Rausflug, Ausstieg, Finale' : 'Alle Kommentare von Vera & Holger'}</small></div>
+            <div class="cfg-lbl"><b>Moderation</b><small>${c.moderation === 'kompakt' ? 'Nur Auftakt, Joker, Rausflug, Ausstieg, Finale' : 'Alle Kommentare von Vera & Julian'}</small></div>
             ${seg('moderation', [['voll', 'Voll'], ['kompakt', 'Kompakt']], c.moderation)}
           </div>
           <div class="cfg-row${vorlesenOff ? ' dim-row' : ''}">
-            <div class="cfg-lbl"><b>Vorlesen</b><small>${vorlesenOff ? 'Bei „Ton aus“ deaktiviert' : 'Liest Kurz-Erklärung & Lösungsweg vor'}</small></div>
+            <div class="cfg-lbl"><b>Vorlesen</b><small>${vorlesenOff ? 'Bei „Ton aus“ deaktiviert' : 'Fragefilme, Erklärstimme und neue Dialoge'}</small></div>
             ${seg('vorlesen', [[true, 'An'], [false, 'Aus']], vorlesenOff ? false : c.vorlesen, vorlesenOff)}
           </div>
+          ${Speech && !Speech.isPadMode() ? `<label class="cfg-row cfg-voice">
+            <span class="cfg-lbl"><b>Stimme für Erklärungen</b></span>
+            <select class="cfg-voice-select" data-locked="${readOnly}" aria-label="Stimme für Erklärungen"></select>
+            <span class="cfg-lbl"><small data-voice-status role="status"></small></span>
+          </label>` : ''}
           <div class="cfg-row cfg-split">
             <div class="cfg-mini">
               <b>Ton</b>
@@ -421,6 +486,12 @@
 
     const det = container.querySelector('details.more-settings');
     if (det && opts.onToggleMore) det.addEventListener('toggle', () => opts.onToggleMore(det.open));
+
+    const voice = container.querySelector('.cfg-voice-select');
+    if (voice) {
+      updateVoiceSettings(container);
+      if (!readOnly) voice.addEventListener('change', () => Speech.setVoice(voice.value));
+    }
 
     if (!readOnly && opts.onChange) {
       container.querySelectorAll('.seg-btn').forEach(btn => {

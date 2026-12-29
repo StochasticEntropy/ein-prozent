@@ -1,5 +1,5 @@
 // Spielkern von „Schluss mit lustig“ (docs/FORMAT-SHOW.md):
-// Konstanten, 7 Show-Einstellungen, Joker- & Zeitregeln, 100-Teilnehmer-Simulation mit Holger-KI,
+// Konstanten, 7 Show-Einstellungen, Joker- & Zeitregeln, 100-Teilnehmer-Simulation mit Julian-KI,
 // Fragenziehung aus window.SML_POOL, Runden-/Ausstiegs-/Finale-Auswertung, 0-Überlebende-Rettung,
 // Tischwertung, persistente Dialog-Rotation (createLinePicker). Kein DOM, kein Audio – läuft in Browser & Node.
 (function (root) {
@@ -73,7 +73,7 @@
     bedenkzeit: 45,
     schlusspfiff: false,
     ausstieg: true,
-    erklaer: 'patzer',
+    erklaer: 'immer',
     moderation: 'voll',
     weiter: 'klick',
     vorlesen: true,
@@ -375,7 +375,7 @@
     const c = normalizeConfig(cfg);
     if (c.erklaer === 'immer') return true;
     if (c.erklaer === 'tipp') return false;
-    // Standard 'patzer': automatisch bei Patzer oder Joker am Tisch; lagen alle richtig, überspringt Weiter direkt
+    // Modus 'patzer': automatisch bei Patzer oder Joker am Tisch; lagen alle richtig, überspringt Weiter direkt
     return !!(roundInfo.anyWrong || roundInfo.anyJoker);
   }
 
@@ -384,7 +384,7 @@
     return KOMPAKT_GROUPS.has(group);
   }
 
-  // ---------- 100-Teilnehmer-Simulation & Holger-KI ----------
+  // ---------- 100-Teilnehmer-Simulation & Julian-KI ----------
   const GUEST_NAMES = (
     'Anna Ben Clara David Emma Finn Greta Hannah Ilias Jana Jonas Kai Lara Leon Lina Luca Mara Mats Mia Milan ' +
     'Nele Noah Ole Paula Paul Rosa Sami Selin Tom Ulla Yusuf Zoe Aylin Bernd Carla Deniz Elias Frieda Gustav Heike ' +
@@ -416,7 +416,7 @@
     };
   }
 
-  // Erzeugt eine komplette 100-Teilnehmer-Show (echte Spieler + Holger + simulierte Studiogäste bis 100).
+  // Erzeugt eine komplette 100-Teilnehmer-Show (echte Spieler + Julian + simulierte Studiogäste bis 100).
   function createShow(humans = [], rawCfg = {}, rng = Math.random) {
     const cfg = normalizeConfig(rawCfg);
     const tiers = tiersFor(cfg);
@@ -430,7 +430,7 @@
     for (const h of humanList) {
       participants.push(makeParticipant({ id: h.id, name: h.name, kind: 'human' }));
     }
-    const holger = makeParticipant({ id: 'holger', name: 'Holger', kind: 'holger' });
+    const holger = makeParticipant({ id: 'holger', name: 'Julian', kind: 'holger' });
     participants.push(holger);
 
     const guestCount = Math.max(0, RULES.totalPlayers - participants.length);
@@ -482,7 +482,7 @@
     return wrong[Math.floor(rng() * wrong.length)];
   }
 
-  // Holger-KI: entscheidet für Frage (Antwort / Joker mit q.p & falle), Ausstieg nach 30 % und 1-%-Finale.
+  // Julian-KI: entscheidet für Frage (Antwort / Joker mit q.p & falle), Ausstieg nach 30 % und 1-%-Finale.
   // ctx = { phase?: 'question'|'cashout'|'final', q?, tierIdx?, holger, pot?, finalists? }
   function holgerDecide(ctx, rawCfg = {}, rng = Math.random) {
     const cfg = normalizeConfig(rawCfg);
@@ -534,7 +534,7 @@
   // ---------- Runden-Auswertung (Fragen vor dem Finale; für Finale siehe resolveFinal) ----------
   // humanActions: Map oder Objekt { [playerId]: { val?, joker?: boolean, right?: boolean, locked?: boolean } }
   // Ist `right` nicht übergeben, wird mit `isCorrect(q, val)` ausgewertet.
-  // Ist Holger nicht in `humanActions` enthalten, entscheidet `holgerDecide` automatisch.
+  // Ist Julian nicht in `humanActions` enthalten, entscheidet `holgerDecide` automatisch.
   function resolveQuestion(state, q, tierIdx, humanActions = {}, rng = Math.random) {
     const cfg = state.cfg;
     const tiers = state.tiers;
@@ -599,7 +599,7 @@
         continue;
       }
 
-      // Mensch oder Holger
+      // Mensch oder Julian
       let act;
       if (part.kind === 'holger' && !(humanActions instanceof Map ? humanActions.has(part.id) : Object.prototype.hasOwnProperty.call(humanActions, part.id))) {
         const hd = holgerDecide({ phase: 'question', q, tierIdx, holger: part, pot: state.jackpot }, cfg, rng);
@@ -844,7 +844,7 @@
         continue;
       }
 
-      // Mensch oder Holger
+      // Mensch oder Julian
       const hasOverride = humanDecisions instanceof Map ? humanDecisions.has(part.id) : Object.prototype.hasOwnProperty.call(humanDecisions, part.id);
       let dec;
       if (part.kind === 'holger' && !hasOverride) {
@@ -1000,6 +1000,73 @@
     const catMaxGoal = laenge === 'kurz' ? 3 : 5;
     const idealPerCat = N / CATS.length;
 
+    // Der Denkweg ist unabhängig vom Ressort. Auch ein Fahrplan kann ein Worträtsel sein.
+    // Ein eingeschränkter Filmvorrat enthält nur IDs. Die Regie kommt aus derselben Bank.
+    const mix = root.SML_POOL?.denkwege || {};
+    const profil = q => mix[q.id] || {weg:q.cat, wort:q.cat==='Sprache', kniff:0};
+    const kurz = N === TIERS_KURZ.length;
+    // Ab und zu begegnet uns eine bekannte Kulisse mit einer anderen Aufgabe.
+    // Nur ein frisches Paar mit Abstand, niemals eine notwendige Erinnerung.
+    const einstiege = [];
+    if (rng()<.38) {
+      for (let i=0; i<Math.floor(N/2); i++) for (const q of freshByTier[i]) {
+        const x=profil(q);
+        if (!x.paar) continue;
+        const spaeter=freshByTier.slice(i+3).flat().filter(y=>profil(y).paar===x.paar && profil(y).weg!==x.weg);
+        if (spaeter.length) einstiege.push([q,spaeter]);
+      }
+    }
+    const paar = einstiege.length ? einstiege[Math.floor(rng()*einstiege.length)] : null;
+    const sprachziel = (kurz ? 3 : 6) + (rng() < .27 ? 1 : 0);
+    const bildziel = (kurz ? 2 : 4) + (rng() < .55 ? 1 : 0);
+    const drehziel = kurz ? 2 : 3;
+    const recent = new Map();
+    for (const id of seenArr.slice(-N*2)) {
+      const q = BY_ID.get(id);
+      if (q) recent.set(q.tier + '/' + profil(q).weg, true);
+    }
+    // Erst die drei Aufgaben vor dem Finale auf zwei VERSCHIEDENE Aha-Momente prüfen.
+    function qualitaet(qs) {
+      const m = qs.map(profil), late = qs.slice(-4,-1);
+      const kniff = x => x.wort && x.kniff > 0;
+      const wechsel = late.some(q => q.svg && late.some(y => y!==q && kniff(profil(y))));
+      const wort = m.filter(x=>x.wort).length, bilder = qs.filter(q=>q.svg).length;
+      const fehle = (n, ziel) => Math.max(0,ziel-n);
+      const verbunden = paar && qs.includes(paar[0]) && paar[1].some(q=>qs.includes(q));
+      return (wechsel ? 0 : 7) + (qs.slice(0,-1).some(q=>q.svg&&qs.slice(0,-1).some(y=>y!==q&&kniff(profil(y))))?0:15) + (paar && !verbunden ? 2 : 0) + fehle(wort,kurz?3:6)*3 + fehle(bilder,kurz?2:4)*3
+        + fehle(m.slice(0,-1).filter(kniff).length, kurz?1:2)*3
+        + fehle(new Set(m.map(x=>x.weg)).size, kurz?7:10)
+        + m.filter((x,k)=>k && m[k-1].weg===x.weg).length;
+    }
+
+    // Wie viele unterschiedliche Sprach- und Bildaufgaben sind je Stufe noch da?
+    // Ordne den beiden Rollen bei jedem Versuch verschiedene Plätze zu.
+    // Sonst liegen nach 20 Runden beide Vorräte nur noch bei 10 %.
+    function planeEndspurt(cands) {
+      // Nach einem Durchlauf stehen die ältesten Aufgaben wieder zur Verfügung.
+      const anlauf = cands.slice(-4,-1).map((fragen,j) => ({
+        pos:N-4+j, bild:fragen.filter(q=>q.svg).length,
+        wort:fragen.filter(q=>profil(q).wort && profil(q).kniff).length
+      }));
+      const moeglich = [];
+      // Wenn in einer langen Serie die letzten Stufen einseitig sind,
+      // die zweite Aufgabe etwas vorziehen. Die Stufen selbst bleiben gleich.
+      function versuch() {
+        for (const w of anlauf) for (const b of anlauf) {
+          if (w===b || !w.wort || !b.bild) continue;
+          moeglich.push({wort:w.pos,bild:b.pos,gewicht:w.wort*b.bild});
+        }
+      }
+      versuch();
+      for (let i=N-5; !moeglich.length && i>=0; --i) {
+        anlauf.unshift({pos:i,bild:cands[i].filter(q=>q.svg).length,
+          wort:cands[i].filter(q=>profil(q).wort && profil(q).kniff).length});
+        versuch();
+      }
+      let los = rng()*moeglich.reduce((sum,p)=>sum+p.gewicht,0);
+      return moeglich.find(p=>(los-=p.gewicht)<0);
+    }
+
     // Kandidatenliste pro Stufe für eine gegebene Wiederholungs-Obergrenze.
     // Stufen mit 0 ungesehenen nehmen zwingend ihre ältesten gesehenen zurück.
     const baseRepeats = freshByTier.filter(f => f.length === 0).length;
@@ -1011,6 +1078,13 @@
         const oldWin = old.slice(0, Math.max(4, Math.ceil(old.length * oldPart)));
         if (fresh.length === 0) {
           // Stufe erschöpft: zuerst nur aus dem ältesten Fenster der gesehenen Fragen ziehen
+          // Falls die ältesten Karten alle vom gleichen Typ sind, darf
+          // die älteste passende Karte aus der ersten Hälfte mit in die Wahl.
+          if (ti<N-1) for (const passt of [q=>q.svg, q=>profil(q).wort && profil(q).kniff]) {
+            if (oldWin.some(passt)) continue;
+            const fund=old.slice(0, Math.floor(old.length/2)).find(passt);
+            if (fund) oldWin.push(fund);
+          }
           return shuffle(oldWin, rng);
         }
         const shFresh = shuffle(fresh, rng);
@@ -1019,7 +1093,9 @@
       });
     }
 
-    function solve(cands, maxRepeats, catMin, catMax, budget) {
+    function solve(cands, maxRepeats, catMin, catMax, budget, geplant) {
+      const plan = geplant ? planeEndspurt(cands) : null;
+      const sprachrest = cands.slice(-4,-1).reduce((n,list)=>n+list.filter(q=>profil(q).wort && profil(q).kniff).length,0);
       const picks = new Array(N);
       const usedIds = new Set();
       const usedFams = new Set();
@@ -1051,6 +1127,18 @@
 
         const prevCat = i > 0 ? picks[i - 1].cat : null;
         // Soft-Score zur gleichmäßigen Kategorien-Verteilung & Schonung knapper Kategorien in dieser Stufe
+        const prefix = picks.slice(0,i);
+        const methods = prefix.map(profil);
+        const ways = new Map();
+        for (const x of methods) ways.set(x.weg,(ways.get(x.weg)||0)+1);
+        const wort = methods.filter(x=>x.wort).length;
+        const dreh = methods.filter(x=>x.wort && x.kniff).length;
+        const bilder = prefix.filter(q=>q.svg).length;
+        const neu = prefix.filter(q=>q.wechsel).length;
+        const late = prefix.slice(N-4);
+        const endspurt = i>=N-4 && i<N-1;
+        const fehltBild = !late.some(q=>q.svg);
+        const fehltWort = !late.some(q=>profil(q).wort && profil(q).kniff);
         const list = cands[i];
         const scored = [];
         for (let k = 0; k < list.length; k++) {
@@ -1058,14 +1146,49 @@
           if (q.cat === prevCat) continue;
           if (usedIds.has(q.id) || usedFams.has(q.fam)) continue;
           if (catCounts[q.cat] >= catMax) continue;
+          if (plan?.wort===i && !(profil(q).wort && profil(q).kniff)) continue;
+          if (plan?.bild===i && !q.svg) continue;
           const isRep = seen.has(q.id) ? 1 : 0;
           if (repUsed + isRep > maxRepeats) continue;
           // Bevorzuge ungesehene; bei Wiederholungen ältere zuerst, sonst leichte Balance-Gewichtung + Zufallsrauschen
           const needWeight = idealPerCat - catCounts[q.cat];
           const supplyWeight = Math.log1p(catSupply[i][q.cat] || 0) * 0.45;
-          const agePenalty = isRep ? ((age.get(q.id) || 0) / Math.max(1, seenArr.length)) * 4 : 0;
-          const jitter = (rng() - 0.5) * 1.1;
-          const score = -isRep * 100 - agePenalty + needWeight + supplyWeight + jitter;
+          const rang = isRep ? oldByTier[i].indexOf(q) : -1;
+          const agePenalty = isRep ? (rang===0 ? -8 : rang * .5) : 0;
+          const x = profil(q);
+          const wortdreh = x.wort && x.kniff;
+          const doppelt = ways.get(x.weg)||0;
+          const wechsel = (doppelt ? - .70*doppelt : .65) - (methods[i-1]?.weg===x.weg ? 4 : 0)
+            - (recent.has(q.tier+'/'+x.weg) ? .65 : 0);
+          // Nicht alle seltenen Kreuzungen gleich im ersten Spiel verbrauchen.
+          // Einen Sprachkniff für den Endspurt aufsparen. Damit nehmen wir
+          // in den ersten Spielen nicht jedes verfügbare Wortbild mit.
+          const reserve=i<N-4 && plan && i<plan.wort ? 1 : 0;
+          const wortvoll=wort>=sprachziel-reserve;
+          const kniffvoll=dreh>=drehziel-reserve;
+          const bonus = (!isRep && x.paar && (!paar || x.paar!==profil(paar[0]).paar) ? -16 : 0) + (x.wort && !wortvoll ? (q.cat==='Sprache' ? 1.45 : 2.45) : 0)
+            + (q.svg && bilder<bildziel ? 1.25 : 0)
+            + (wortdreh && !kniffvoll ? 1.0 : 0)
+            - (x.wort && wortvoll ? 2.0 : 0)
+            - (wortdreh && kniffvoll ? 2.0 : 0)
+            - (q.svg && bilder>=bildziel ? .8 : 0)
+            + (q.wechsel ? (neu<(kurz?2:4) ? .65 : -1.6) : 0)
+            + (paar && (q===paar[0] || (usedIds.has(paar[0].id) && paar[1].includes(q)
+              && methods.filter(m=>m.paar===x.paar).length===1)) ? 29 : 0);
+          // Im Endspurt nur so viel aus den seltenen Beständen nehmen, wie
+          // zum Wechsel nötig ist. Ein Wortbild alleine belegt nicht beide Plätze.
+          let spaet = 0;
+          if (kurz && i<N-4 && plan && wortdreh && i!==plan.wort) spaet -= sprachrest<27 ? 12 : 0;
+          if (!plan && i<N-1 && !dreh && wortdreh) spaet += 11;
+          if (endspurt && plan) {
+            if (plan.bild===i && wortdreh) spaet = -4;
+            if (plan.wort!==i && plan.bild!==i && (wortdreh || q.svg)) spaet = -8;
+          } else if (endspurt) {
+            if (wortdreh && fehltWort) spaet += 5;
+            if (q.svg && fehltBild) spaet += 4;
+          }
+          const jitter = (rng() - 0.5) * 3.6;
+          const score = -isRep * 100 - agePenalty + needWeight + supplyWeight + jitter + wechsel + bonus + spaet;
           scored.push({ q, isRep, score });
         }
         scored.sort((a, b) => b.score - a.score);
@@ -1077,6 +1200,7 @@
           usedFams.add(q.fam);
           catCounts[q.cat]++;
           if (step(i + 1, repUsed + isRep)) return true;
+          if (nodes>budget) return false;
           usedIds.delete(q.id);
           usedFams.delete(q.fam);
           catCounts[q.cat]--;
@@ -1103,10 +1227,17 @@
       for (const oldPart of parts) {
         for (const lvl of levels) {
           const tries = lvl.relaxed.length === 0 ? 6 : 3;
+          let best = null, cost = Infinity;
           for (let attempt = 0; attempt < tries; attempt++) {
             const cands = buildCandidates(allowExtra, oldPart);
-            const qs = solve(cands, maxRep, lvl.catMin, lvl.catMax, 6000);
-            if (qs) {
+            const round = solve(cands, maxRep, lvl.catMin, lvl.catMax, 6000, attempt<tries-1);
+            if (round) {
+              const value = qualitaet(round);
+              if (value < cost) { best = round; cost = value; }
+            }
+            // Erst innerhalb derselben Wiederholungs- und Kategoriegrenzen optimieren.
+            if (cost===0 || (best && attempt===tries-1)) {
+              const qs = best;
               const counts = Object.fromEntries(CATS.map(c => [c, 0]));
               qs.forEach(q => { counts[q.cat] = (counts[q.cat] || 0) + 1; });
               const actualRelaxed = [];

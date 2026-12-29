@@ -1,4 +1,4 @@
-// Sprachausgabe (Web Speech API, de-DE) für Kurz-Erklärungen und die Erklär-Bühne in „Schluss mit lustig“.
+// Sprachausgabe (Web Speech API, nur deutsche Gerätestimmen) für neue Dialoge, Kurz-Erklärungen und die Erklär-Bühne in „Schluss mit lustig“.
 // Streng stumm bei ?stumm=1, ton: false oder auf Studio-Pulten (padMode): ruft dort NIEMALS speechSynthesis.speak auf!
 (function (root) {
   'use strict';
@@ -12,9 +12,7 @@
   } catch { vorlesenOn = true; }
 
   let padMode = false;
-  let voicesCache = [];
   let active = null;
-  let seq = 0;
   const stateHandlers = new Set();
 
   const ENTITIES = {
@@ -40,134 +38,228 @@
     });
   }
 
-  // Bereitet HTML-/Formeltext natürlich fürs deutsche Vorlesen auf
+  const fractions = { 2: 'Halb', 3: 'Drittel', 4: 'Viertel', 5: 'Fünftel', 6: 'Sechstel', 7: 'Siebtel', 8: 'Achtel', 9: 'Neuntel', 10: 'Zehntel', 12: 'Zwölftel', 100: 'Hundertstel' };
+  const symbols = {
+    '½': 'ein halb', '¼': 'ein Viertel', '¾': 'drei Viertel', '⅓': 'ein Drittel', '⅔': 'zwei Drittel',
+    '⅕': 'ein Fünftel', '⅙': 'ein Sechstel', '⅛': 'ein Achtel',
+    '↻': 'im Uhrzeigersinn', '↺': 'gegen den Uhrzeigersinn', '↔': 'und',
+    '↑': 'nach oben', '↓': 'nach unten', '←': 'nach links',
+    '★': 'Stern', '●': 'Kreis', '○': 'Kreis', '□': 'Quadrat', '△': 'Dreieck',
+    '🐓': 'Hahn', '🥚': 'Ei', '🐄': 'Kuh', '🥛': 'Milch', '🍎': 'Apfel', '🍌': 'Banane', '🍒': 'Kirschen',
+    '🦆': 'Ente', '🍐': 'Birne', '🧤': 'Handschuh', 'π': 'Pi', '√': 'Wurzel aus',
+    '×': 'mal', '÷': 'geteilt durch', '≠': 'ungleich', '=': 'gleich', '≈': 'ungefähr gleich',
+    '<': 'kleiner als', '>': 'größer als', '≤': 'kleiner gleich', '≥': 'größer gleich',
+    '−': 'minus', '+': 'plus', '%': 'Prozent', '€': 'Euro', '°': 'Grad',
+    '¹': 'hoch eins', '²': 'hoch zwei', '³': 'hoch drei', '⁴': 'hoch vier', '⁵': 'hoch fünf', '⁶': 'hoch sechs',
+  };
+  const units = {
+    'km/h': 'Kilometer pro Stunde', 'm/s': 'Meter pro Sekunde', 'm/min': 'Meter pro Minute',
+    mm: 'Millimeter', cm: 'Zentimeter', m: 'Meter', km: 'Kilometer', kg: 'Kilogramm',
+    ct: 'Cent', g: 'Gramm', l: 'Liter', L: 'Liter', ml: 'Milliliter',
+  };
+
+  function timesOrList(match, left, offset, text) {
+    // „1 · 5 · 9“ ist eine Liste. Erst eine Rechnung wie „5 · 4 : 2 = 10“ verlangt „mal“.
+    const before = text.slice(0, offset + left.length).split(/[;|\n→]|\.\s/).pop();
+    const after = text.slice(offset + match.length).split(/[;|\n→]|\.\s/)[0];
+    const letterList = /[a-z]/i.test(left) && /^[a-z]/i.test(after);
+    const product = !letterList && (/^\d+\s*·\s*\d+$/.test(text) || match.endsWith('·') || after.startsWith('(') ||
+      /^[a-z]\b/i.test(after) || /\bTeiler\b/.test(before) ||
+      (/^[\d\s.,·()−+:×]+(?:cm|km|m|g)?\s*[=≈<>≤≥]\s*\d/.test(after) && !before.includes('=')) ||
+      /[=+−]\s*[\d.,]+\s*$/.test(before) && !after.includes('='));
+    return left + (product ? ' mal ' : ', ');
+  }
+
+  // Die Texte enthalten sowohl zugelassenes HTML als auch echte Vergleiche wie „20 < 30“.
   function prepareText(html) {
     if (html == null) return '';
-    let s = String(html);
-    s = s.replace(/<br\s*\/?>/gi, ', ');
-    s = s.replace(/<\/(div|p|li|tr|h[1-6])>/gi, '. ');
-    s = s.replace(/<[^>]+>/g, '');
-    s = decodeEntities(s);
+    let s = String(html)
+      .replace(/<div\b[^>]*>/gi, ' ')
+      .replace(/<span>\s*\?\s*<\/span>/gi, '<span>Fragezeichen</span>')
+      .replace(/<\/span>\s*<span>/gi, ', ')
+      .replace(/_+/g, ' Lücke ')
+      .replace(/□□□\s*×\s*□□/g, 'drei Kästchen mal zwei Kästchen')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(div|p|li|tr|h[1-6])>/gi, '. ')
+      .replace(/([\d)])<sup>(\d+)<\/sup>/gi, '$1 hoch $2')
+      .replace(/<\/?[a-z][a-z0-9]*(?:\s+[^<>]*)?\/?>/gi, '');
+    // In der Bank sind Punkte Tausendertrennzeichen. Schweizer Stimmen lesen sie sonst als Dezimalpunkte.
+    s = decodeEntities(s).replace(/\b\d{1,3}(?:\.\d{3})+\b/g, n => n.replace(/\./g, ''));
 
-    // Dekorative Symbole entfernen, damit sie nicht laut vorgelesen werden
-    s = s.replace(/[💡✓✗★▶⏭🔊]/g, ' ');
+    s = s.replace(/([½¼¾⅛⅓⅔])\s*·\s*(?=[½¼¾⅛⅓⅔])/g, '$1 mal ')
+      .replace(/(\d|\)|\b[a-z])\s*·\s*(?=\d|\(|[a-z]\b)/gi, timesOrList)
+      .replace(/[·|\n]/g, ', ')
+      .replace(/((?:Verhältnis|teilen sich also)\s+\d+)\s+:\s+(\d+)/gi, '$1 zu $2')
+      .replace(/([\d½¼¾⅛⅓⅔)€%°]|\d\s+[a-zäöüß]+)\s+:\s+(?=[\d½¼¾⅛⅓⅔(])/gi, '$1 geteilt durch ')
+      .replace(/(\d|\))\s+-\s+(?=\d|\()/g, '$1 minus ')
+      .replace(/°\s*C\b/g, ' Grad Celsius ')
+      .replace(/°\s*F\b/g, ' Grad Fahrenheit ')
+      .replace(/(\d+(?:,\d+)?)\s*(km\/h|m\/s|m\/min|mm|cm|m|km|kg|ct|g|ml|l|L|h|min|s)(?![\p{L}\p{N}_])/gu, (_, n, unit) => {
+        const name = units[unit] || { h: 'Stunde', min: 'Minute', s: 'Sekunde' }[unit] + (n === '1' ? '' : 'n');
+        return n + ' ' + name;
+      });
 
-    // Pfeile & Vergleichszeichen
-    s = s.replace(/[→⇒]/g, ', daraus folgt ');
-    s = s.replace(/≠/g, ' ungleich ');
-    s = s.replace(/≤/g, ' kleiner gleich ');
-    s = s.replace(/≥/g, ' größer gleich ');
-    s = s.replace(/=/g, ' gleich ');
+    // Seitenpaare, Kalendertage und Uhrzeiten sind keine Brüche.
+    if (/Feb|Tage/.test(s)) s = s.replace(/\b28\/29\b/g, '28 oder 29');
+    s = s.replace(/€\/l\b/g, 'Euro pro Liter')
+      .replace(/€\/(?=\d)/g, 'Euro und ')
+      .replace(/(\d)([xt])\b/g, '$1 mal $2')
+      .replace(/(\d)\s*(?=[½¼¾⅛⅓⅔])/g, '$1 und ')
+      .replace(/([a-z])\/(\d+)/gi, '$1 durch $2');
+    if (!/Blätter|Seite:|Paare \d\/|\/\d+,\s+\d+\/\d+,\s+\d+\//.test(s)) {
+      s = s.replace(/(\d+)\/(\d+)/g, (_, n, d) => {
+        const part = fractions[d];
+        if (!part) return n + ' durch ' + d;
+        if (d === '2') return n === '1' ? 'ein halb' : n + ' Halbe';
+        return (n === '1' ? 'ein' : n) + ' ' + part;
+      });
+    } else s = s.replace(/(\d)\/(?=\d)/g, '$1 und ');
+    s = s.replace(/(\d|\))\s+\/\s+(?=\d+\s*=|\()/g, '$1 geteilt durch ');
 
-    // Multiplikation: × und · zwischen Zahlen/Ausdrücken (wiederholt für Ketten wie 2 · 3 · 4)
-    s = s.replace(/×/g, ' mal ');
-    const mathDot = /(\d|\)|(?<![A-Za-zÄÖÜäöüß])[A-Za-z])\s*·\s*(\d|\(|[A-Za-z](?![A-Za-zÄÖÜäöüß]))/g;
-    let prev;
-    do {
-      prev = s;
-      s = s.replace(mathDot, '$1 mal $2');
-    } while (s !== prev);
-    // Übrige Aufzählungspunkte als kurze Pause
-    s = s.replace(/·/g, ', ');
-
-    // Division, Vorzeichen, Einheiten, Brüche, Potenzen
-    s = s.replace(/÷/g, ' geteilt durch ');
-    s = s.replace(/(\d|½|¼|¾|⅛|\))\s+:\s+(\d|½|¼|¾|⅛|\()/g, '$1 geteilt durch $2');
-    s = s.replace(/−/g, ' minus ');
-    s = s.replace(/(\d|\))\s+-\s+(\d|\()/g, '$1 minus $2');
-    s = s.replace(/\+/g, ' plus ');
-    s = s.replace(/%/g, ' Prozent ');
-    s = s.replace(/€/g, ' Euro ');
-    s = s.replace(/²/g, ' hoch zwei ');
-    s = s.replace(/³/g, ' hoch drei ');
-    s = s.replace(/°\s*C\b/g, ' Grad Celsius ');
-    s = s.replace(/°\s*F\b/g, ' Grad Fahrenheit ');
-    s = s.replace(/°/g, ' Grad ');
-    s = s.replace(/½/g, ' ein halb ');
-    s = s.replace(/¼/g, ' ein Viertel ');
-    s = s.replace(/¾/g, ' drei Viertel ');
-    s = s.replace(/⅛/g, ' ein Achtel ');
-
-    // Leerraum und Zeichensetzung glätten
-    s = s.replace(/\s+/g, ' ').trim();
-    s = s.replace(/\s+([,.;:!?])/g, '$1');
-    s = s.replace(/([,;:])\s*\1+/g, '$1');
-    s = s.replace(/^[,;:]+\s*/, '');
-    return s.trim();
+    // In Richtungsfolgen ist der Rechtspfeil selbst ein Teil der Lösung.
+    const chain = /→.*→/.test(s);
+    s = s.replace(/(links|rechts|oben|unten)\s*↔\s*(rechts|links|unten|oben)/gi, '$1 wird $2 und umgekehrt')
+      .replace(/→(?=\s*[←↓↑→:])/g, ' nach rechts ')
+      .replace(/(\d)→(?=\d)/g, '$1 zu ')
+      .replace(/[→⇒⟹]/g, chain ? ', dann ' : ', daraus folgt ')
+      .replace(/[💡✓✗▶⏭🔊\uFE0F]/gu, ' ')
+      .replace(/\S/gu, c => symbols[c] ? ' ' + symbols[c] + ' ' : c);
+    return s.replace(/\s+/g, ' ').trim()
+      .replace(/\s+([,.;:!?])/g, '$1')
+      .replace(/([,;:])\s*\1+/g, '$1')
+      .replace(/([.!?]),/g, '$1')
+      .replace(/^[,;:]+\s*/, '')
+      .replace(/([.!?])\.+(?=\s|$)/g, '$1').trim();
   }
 
   const FEMALE_RE = /\b(anna|petra|helena|katja|amala|hedda|marlene|vicki|claire|steffi|sarah|female|weiblich)\b/i;
   const MALE_RE = /\b(markus|yannick|martin|viktor|conrad|killian|stefan|hans|daniel|male|männlich)\b/i;
   const NOVELTY_RE = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|jester|organ|wobble|whisper|zarvox|trinoids|bubbles|boing|bells|bad news|good news|albert|cellos|superstar)\b/i;
 
-  function scoreVoice(v) {
-    let sc = 0;
-    const lang = String(v.lang || '').toLowerCase();
-    const name = String(v.name || '');
-    if (lang === 'de-de' || lang === 'de_de') sc += 40;
-    else if (lang.startsWith('de')) sc += 20;
-    if (/premium|enhanced|natural|neural|google deutsch/i.test(name)) sc += 25;
-    if (v.localService) sc += 5;
-    if (NOVELTY_RE.test(name)) sc -= 60;
-    return sc;
+  // Die Wahl gilt nur auf diesem Gerät. Sie wird nie Teil der Regie- oder Pultdaten.
+  const regions = ['de-DE', 'de-CH', 'de-AT'];
+  const voiceHandlers = new Set();
+  const storageKey = 'sml-voice';
+  let choice = 'auto';
+  let listSeen = false;
+  try {
+    const saved = root.localStorage.getItem(storageKey);
+    if (regions.includes(saved) || /^voice:de(?:-|:)/.test(saved)) choice = saved;
+  } catch { /* Ohne Speicher gilt die Wahl für diese Sitzung. */ }
+
+  function german(tag) {
+    const parts = String(tag || '').replace(/_/g, '-').split('-');
+    if (parts.shift().toLowerCase() !== 'de') return '';
+    const region = parts.find(p => /^[a-z]{2}$/i.test(p));
+    return region ? 'de-' + region.toUpperCase() : 'de';
   }
 
-  // Wählt beste verfügbare de-DE-Stimme; bei >= 2 de-Stimmen unterschiedliche Stimme für 'v'/'a'/'prof' vs. 'h'/'b',
-  // sonst unterschiedliche Tonhöhe (1.04 vs. 0.86).
+  function preferredLocales() {
+    const nav = root.navigator || {};
+    const tags = [...(nav.languages || []), nav.language];
+    const locales = tags.map(german).filter(lang => regions.includes(lang));
+    if (regions.includes(choice)) locales.unshift(choice);
+    return [...new Set(locales)];
+  }
+
+  const voiceId = v => 'voice:' + german(v.lang) + ':' + (v.voiceURI || v.name);
+
+  function scoreVoice(v, preferred) {
+    const rank = preferred.indexOf(german(v.lang));
+    let score = rank < 0 ? 0 : (preferred.length - rank) * 20;
+    if (v.default) score += 5;
+    if (/premium|enhanced|natural|neural/i.test(v.name)) score += 10;
+    if (NOVELTY_RE.test(v.name)) score -= 80;
+    return score;
+  }
+
   function selectVoice(voices, who = 'v') {
-    const isMale = who === 'h' || who === 'b';
-    const list = Array.isArray(voices) ? voices : [];
-    const de = list
-      .filter(v => v && /^de(?:[-_]|$)/i.test(String(v.lang || '')))
-      .slice()
-      .sort((a, b) => scoreVoice(b) - scoreVoice(a));
-
-    if (!de.length) return { voice: null, pitch: isMale ? 0.86 : 1.04 };
-    if (de.length === 1) return { voice: de[0], pitch: isMale ? 0.86 : 1.04 };
-
-    const pickFemale = de.find(v => FEMALE_RE.test(v.name || '')) || de[0];
-    const pickMale = de.find(v => v !== pickFemale && MALE_RE.test(v.name || ''))
-      || de.find(v => v !== pickFemale)
-      || de[0];
-
-    const chosen = isMale ? pickMale : pickFemale;
-    const distinct = pickFemale && pickMale && pickFemale !== pickMale;
-    return { voice: chosen, pitch: distinct ? 1.0 : (isMale ? 0.86 : 1.04) };
+    const male = who === 'h' || who === 'b';
+    const pitch = male ? 0.9 : 1.03;
+    const preferred = preferredLocales();
+    const list = (Array.isArray(voices) ? voices : []).filter(v => v && german(v.lang) && v.localService !== false)
+      .sort((a, b) => scoreVoice(b, preferred) - scoreVoice(a, preferred));
+    const exact = list.find(v => voiceId(v) === choice);
+    if (exact) return { voice: exact, pitch };
+    if (!list.length) return { voice: null, pitch };
+    const natural = list.filter(v => !NOVELTY_RE.test(v.name));
+    const usable = natural.length ? natural : list;
+    const first = usable[0];
+    const sameRegion = usable.filter(v => german(v.lang) === german(first.lang));
+    const vera = sameRegion.find(v => FEMALE_RE.test(v.name)) ||
+      sameRegion.find(v => !MALE_RE.test(v.name)) || first;
+    const cast = preferred.length ? sameRegion : usable;
+    const julian = cast.find(v => v !== vera && MALE_RE.test(v.name)) ||
+      sameRegion.find(v => v !== vera) || vera;
+    return { voice: male ? julian : vera, pitch: vera === julian ? pitch : 1 };
   }
 
   function supported() {
     return !!(root.speechSynthesis && typeof root.SpeechSynthesisUtterance === 'function');
   }
 
+  // Nie ohne explizit lokale deutsche Stimme an speak() übergeben. Auch eine geleerte Liste ist verbindlich.
   function getVoices() {
     if (!supported()) return [];
     try {
-      const v = root.speechSynthesis.getVoices();
-      if (Array.isArray(v) && v.length) voicesCache = v;
-    } catch { /* egal */ }
-    return voicesCache;
+      const voices = Array.from(root.speechSynthesis.getVoices());
+      if (voices.length) listSeen = true;
+      return voices.filter(v => v && v.localService === true && german(v.lang));
+    } catch { return []; }
   }
 
-  if (supported() && typeof root.speechSynthesis.addEventListener === 'function') {
-    try {
-      root.speechSynthesis.addEventListener('voiceschanged', () => { getVoices(); });
-    } catch { /* egal */ }
+  function voiceInfo() {
+    const list = getVoices();
+    const voices = list.map(v => ({ id: voiceId(v), name: v.name, lang: german(v.lang) }));
+    const { voice } = selectVoice(list);
+    const locale = preferredLocales()[0] || (voice && german(voice.lang)) || 'de-DE';
+    const fallback = choice.startsWith('voice:') ? !voices.some(v => v.id === choice)
+      : !!voice && german(voice.lang) !== locale;
+    return { choice, voices, locale, voice, fallback, supported: supported() };
+  }
+
+  function setVoice(id) {
+    if (id !== 'auto' && !regions.includes(id) && !getVoices().some(v => voiceId(v) === id)) return false;
+    choice = id;
+    try { root.localStorage.setItem(storageKey, choice); } catch { /* Sitzungswahl */ }
+    refreshVoices();
+    return true;
+  }
+
+  function onVoicesChange(fn) {
+    voiceHandlers.add(fn);
+    return () => voiceHandlers.delete(fn);
+  }
+
+  function refreshVoices() {
+    const voices = getVoices();
+    if (active && active.waiting && voices.length) active.start(voices);
+    for (const fn of voiceHandlers) {
+      try { fn(); } catch { /* Die Show läuft auch ohne Einstellungsanzeige weiter. */ }
+    }
+    notifyState();
+  }
+
+  if (supported()) {
+    if (root.speechSynthesis.addEventListener) root.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+    if (root.addEventListener) {
+      root.addEventListener('languagechange', refreshVoices);
+      root.addEventListener('pageshow', refreshVoices);
+      root.addEventListener('pagehide', () => cancel('pagehide'));
+    }
+    getVoices(); // Startet auch die asynchrone Ermittlung, bevor die erste Erklärung beginnt.
+  }
+
+  function soundOn() {
+    return !padMode && !(FX && (FX.STUMM || (FX.ton && !FX.ton.on))) && supported();
   }
 
   function isAllowed() {
-    if (FX && FX.STUMM) return false;
-    if (FX && FX.ton && !FX.ton.on) return false;
-    if (!vorlesenOn) return false;
-    if (padMode) return false;
-    return supported();
+    return vorlesenOn && soundOn() && (getVoices().length > 0 || !listSeen);
   }
 
-  // Manueller Klick auf „Vorlesen“: respektiert weiterhin ?stumm=1, ton: false und Studio-Pulte strikt!
   function canSpeakManual() {
-    if (FX && FX.STUMM) return false;
-    if (FX && FX.ton && !FX.ton.on) return false;
-    if (padMode) return false;
-    return supported();
+    return soundOn() && getVoices().length > 0;
   }
 
   function notifyState() {
@@ -192,97 +284,79 @@
   }
 
   function cancel(reason = 'cancel') {
-    const prev = active;
-    active = null;
-    if (prev) {
-      clearTimeout(prev.timer);
-      if (supported() && !(FX && FX.STUMM) && !padMode) {
-        try { root.speechSynthesis.cancel(); } catch { /* egal */ }
-      }
-      prev.resolve(reason);
-      if (prev.onEnd) try { prev.onEnd(reason); } catch { /* egal */ }
-      maybeUnduck();
-      notifyState();
-    }
+    if (active) active.finish(reason, true);
   }
 
   function speak(text, { who = 'v', force = false, key = null, onStart, onEnd } = {}) {
     const clean = prepareText(text);
-    const allowed = force ? canSpeakManual() : isAllowed();
-    if (!allowed || !clean) {
-      return {
-        started: false,
-        promise: Promise.resolve(clean ? 'muted' : 'empty'),
-        cancel() {},
-      };
-    }
+    const skip = reason => ({ started: false, promise: Promise.resolve(reason), cancel() {} });
+    if (!clean) return skip('empty');
+    if (!soundOn() || (!force && !vorlesenOn)) return skip('muted');
+    const voices = getVoices();
+    if (!voices.length && listSeen) return skip('no-voice');
 
     cancel('replace');
-    const my = ++seq;
+    let resolve;
+    const promise = new Promise(r => { resolve = r; });
+    const job = { key, waiting: true, timer: null, finish, start };
+    active = job;
 
-    let resolveFn;
-    const promise = new Promise(r => { resolveFn = r; });
-
-    const fin = reason => {
-      if (!active || active.seq !== my) return;
-      const cur = active;
-      active = null;
-      clearTimeout(cur.timer);
-      cur.resolve(reason);
-      if (cur.onEnd) try { cur.onEnd(reason); } catch { /* egal */ }
+    function finish(reason, stop = false) {
+      if (active !== job) return;
+      active = null; // cancel() kann synchron noch onerror auslösen.
+      clearTimeout(job.timer);
+      if (stop && !job.waiting) {
+        try { root.speechSynthesis.cancel(); } catch { /* bereits beendet */ }
+      }
+      resolve(reason);
+      if (onEnd) try { onEnd(reason); } catch { /* optional */ }
       maybeUnduck();
       notifyState();
-    };
-
-    const u = new root.SpeechSynthesisUtterance(clean);
-    u.lang = 'de-DE';
-    u.rate = 1.0;
-    u.volume = 1.0;
-    const sel = selectVoice(getVoices(), who);
-    if (sel.voice) u.voice = sel.voice;
-    u.pitch = sel.pitch;
-
-    const maxMs = Math.max(4500, clean.length * 130 + 4000);
-    const entry = {
-      seq: my,
-      key,
-      resolve: resolveFn,
-      onEnd,
-      timer: setTimeout(() => {
-        if (active && active.seq === my) {
-          try { root.speechSynthesis.cancel(); } catch { /* egal */ }
-          fin('timeout');
-        }
-      }, maxMs),
-    };
-    active = entry;
-
-    u.onstart = () => {
-      if (active && active.seq === my && onStart) {
-        try { onStart(); } catch { /* egal */ }
-      }
-    };
-    u.onend = () => fin('ended');
-    u.onerror = () => fin('error');
-
-    if (FX && FX.duckSfx) FX.duckSfx(true);
-    notifyState();
-
-    try {
-      root.speechSynthesis.cancel();
-      root.speechSynthesis.speak(u);
-    } catch {
-      fin('error');
-      return { started: false, promise, cancel() {} };
     }
 
-    return {
-      started: true,
-      promise,
-      cancel: () => {
-        if (active && active.seq === my) cancel('cancel');
-      },
-    };
+    function start(available) {
+      if (active !== job || !job.waiting) return;
+      clearTimeout(job.timer);
+      if (!soundOn() || (!force && !vorlesenOn)) return finish('muted');
+      const { voice, pitch } = selectVoice(available, who);
+      if (!voice) return finish('no-voice');
+      try {
+        const u = new root.SpeechSynthesisUtterance(clean);
+        u.voice = voice;
+        if (!u.voice || u.voice.localService !== true || !german(u.voice.lang)) return finish('no-voice');
+        u.lang = german(voice.lang);
+        u.pitch = pitch;
+        let started = false;
+        u.onstart = () => {
+          if (active !== job || started) return;
+          started = true;
+          clearTimeout(job.timer);
+          job.timer = setTimeout(() => finish('timeout', true), clean.length * 130 + 4000);
+          if (onStart) try { onStart(); } catch { /* optional */ }
+        };
+        u.onend = () => finish('ended');
+        u.onerror = () => finish('error');
+        job.waiting = false;
+        job.timer = setTimeout(() => {
+          // Manche Geräte melden den Beginn nicht, obwohl die Stimme spricht.
+          if (root.speechSynthesis.speaking) u.onstart();
+          else finish('timeout', true);
+        }, 3500);
+        if (FX && FX.duckSfx) FX.duckSfx(true);
+        root.speechSynthesis.speak(u);
+      } catch { finish('error'); }
+    }
+
+    if (voices.length) start(voices);
+    else {
+      // WebKit kann beim ersten Aufruf noch eine leere Liste melden. Nur einmal kurz warten.
+      job.timer = setTimeout(() => {
+        listSeen = true;
+        start(getVoices());
+      }, 1000);
+    }
+    notifyState();
+    return { started: active === job, promise, cancel: () => finish('cancel', true) };
   }
 
   function setEnabled(on) {
@@ -298,12 +372,15 @@
   function isPadMode() { return padMode; }
 
   if (FX && FX.ton && typeof FX.ton.onChange === 'function') {
-    FX.ton.onChange(on => { if (!on) cancel('ton'); });
+    FX.ton.onChange(on => { if (!on) cancel('ton'); notifyState(); });
   }
 
   root.SMLSpeech = {
     prepareText,
     selectVoice,
+    voiceInfo,
+    setVoice,
+    onVoicesChange,
     supported,
     isAllowed,
     canSpeakManual,

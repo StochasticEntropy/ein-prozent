@@ -448,7 +448,7 @@ function ergebnis() {
   const e = (st.ergebnis || []).find(x => x.id === C.id), z = st.slot.zugabe, q = F.q;
   const note = e && e.card ? (e.right ? 'Karte: doppelt' : 'Karte: kostet') : e && e.bonus ? 'Alleingang' : '';
   const sol = q.fremd ? (st.sol && st.sol.text) || '' : BW.solutionText({ ...q, a: st.sol.a });
-  const ex = q.fremd ? st.ex || '' : q.ex || '';
+  const ex = (st.ex || q.ex || '').replace(/<\/?[ib]>/gi, '');
   // .rv-body: sonst layoutneutral (display: contents); auf Handy quer der eigene Scrollbereich über „Hä?“/„Weiter“ (passenErgebnis)
   F.res.replaceChildren(el('div', { class: 'reveal pd-res' }, el('div', { class: 'rv-body' },
     el('div', { class: 'rv-big ' + (e && e.right ? 'ok' : 'no') },

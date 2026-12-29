@@ -3,7 +3,7 @@
 Die Startseite führt zu vier Spielen:
 
 - **Schluss mit lustig** (`show/`): die große Abend-Quizshow für Erwachsene – 100 Teilnehmer, von 90 % bis zur
-  1-%-Frage, bis 100.000 € Jackpot, mit Vera Brandt und Holger Kranz. Spielbar im Studio (Tablet als Bühne,
+  1-%-Frage, bis 100.000 € Jackpot, mit Vera Brandt und Julian Kranz. Spielbar im Studio (Tablet als Bühne,
   1–8 Handys als Pulte), Solo oder im Weiterreichen-Modus (2–6 Personen an einem Gerät, offline).
 - **Besserwisser – die Quizshow** (`quiz2/`): zehn Denkfragen, drei Besserwisser-Karten, moderiert von Vera Brandt
   und Holger Kranz. Solo oder als Team an einem Gerät, oder als Studio: Tablet als Bühne, Handys als Pulte.

@@ -96,7 +96,7 @@ function createSendung({ mode = 'solo', players = [], view, abend, start = 'tite
     };
     if (ZEIGT.includes(ph) && S.res) st.antworten = S.res.filter(r => !r.fehlt).map(r => ({ id: r.id, name: P.get(r.id).name, holger: P.get(r.id).holger, val: r.val, card: r.gespielt, locked: r.locked }));
     if (GELOEST.includes(ph) && S.res) {
-      st.sol = { a: q.a, text: BW.solutionText(q) }; st.ex = q.ex || '';
+      st.sol = { a: q.a, text: BW.solutionText(q) }; st.ex = (q.ex || '').replace(/<\/?[ib]>/gi, '');
       st.ergebnis = S.res.map(r => ({ id: r.id, right: r.right, card: r.card, bonus: r.bonus, delta: r.delta, score: r.score, val: r.val }));
       const rang = rangliste();
       st.rang = rang.map(p => ({ id: p.id, place: p.place, score: p.score }));
@@ -417,9 +417,9 @@ function createSendung({ mode = 'solo', players = [], view, abend, start = 'tite
     const t0 = now(), ctl = {};
     let zu = false;
     S.tafelCtl = ctl;
-    Promise.resolve(view.tafel(q, ctl, last)).then(() => { zu = true; poke(); });
-    // Läuft von selbst; endet nach höchstens 40 s oder sobald alle „Weiter“ getippt haben.
-    try { await until(t0 + sec(BW.TAKT.tafel.max), () => zu || alleWeiter()); }
+    Promise.resolve(view.tafel(q, ctl, last)).catch(e => console.error('Erklärbühne', e)).finally(() => { zu = true; poke(); });
+    // Pause und Wiederholung dürfen die normale Laufzeit überschreiten.
+    try { await until(Infinity, () => zu || alleWeiter()); }
     finally { S.tafelCtl = null; ctl.vorbei = true; if (!zu && ctl.close) ctl.close('done'); }    // vorbei: Eine Tafel, die noch lädt, geht nicht mehr auf
     log('tafelzu', { nr: S.nr, dauer: Math.round(now() - t0) });
   }
@@ -758,7 +758,7 @@ const Stage = {
     if (sum > room) steps = steps.map(x => x * room / sum);
     const vera = { name: 'Vera', face: Duo.SVG.v }, holger = { name: 'Holger', face: Duo.SVG.h };
     const mine = st && st.ergebnis && st.ergebnis.find(e => e.id === this.me);
-    return Explain.show({ q, ok: mine ? mine.right : null, title: 'Lösungsweg', cast: { a: vera, b: holger, prof: vera },
+    return Explain.show({ q, workshop: true, ok: mine ? mine.right : null, title: 'Lösungsweg', cast: { a: vera, b: holger, prof: vera },
       spec: { ...base, hook: EX_HOOK[base.style] || 'Lösungsweg' }, auto: { step: steps.map(sec), end: sec(T.schluss) }, ctl });
   },
 

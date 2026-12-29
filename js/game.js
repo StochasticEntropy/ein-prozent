@@ -208,7 +208,9 @@
     ov.dataset.closable = closable ? '1' : '';
     syncModal();
     const first = sh.querySelector('.btn.primary') || sh.querySelector('.btn');
-    if (first) setTimeout(() => first.focus({ preventScroll: true }), 50);
+    if (first) setTimeout(() => {
+      if (first.isConnected && !ov.hidden && !sh.contains(document.activeElement)) first.focus({ preventScroll: true });
+    }, 50);
     sh.scrollTop = 0;
     return new Promise(res => { sheetResolve = res; });
   }
@@ -231,6 +233,8 @@
     return p;
   }
   $('#overlay').addEventListener('click', e => {
+    const steps = e.target.closest('.chalk-steps');
+    if (steps) { showSteps(steps); return; }
     const b = e.target.closest('[data-act]');
     if (b) { Sound.tap(); closeSheet(b.dataset.act); return; }
     if (e.target.id === 'overlay' && $('#overlay').dataset.closable) closeSheet('close');
@@ -703,8 +707,61 @@
   function chalk(q) {
     const steps = chalkSteps(q.ex);
     return `<div class="chalk"><div class="chalk-sol">Lösung: <b>${esc(solutionText(q))}</b></div>${
-      steps.map((t, k) => `<div class="chalk-line" style="animation-delay:${0.5 + k * 0.9}s">${t}</div>`).join('')}</div>`;
+      steps.map((t, k) => `<div class="chalk-line" style="animation-delay:${0.5 + k * 0.9}s">${t}</div>`).join('')}
+      <button type="button" class="btn chalk-steps" aria-haspopup="dialog">Schritt für Schritt</button>
+      <div class="chalk-status" role="status"></div></div>`;
   }
+
+  // Erst auf Wunsch laden. Bei einem Fehler bleibt die kurze Lösung stehen und ein neuer Versuch ist möglich.
+  const lessonAssets = new Map();
+  function loadLessonAsset(path, ready) {
+    if (!lessonAssets.has(path)) {
+      const loaded = new Promise((resolve, reject) => {
+        const css = path.endsWith('.css'), el = document.createElement(css ? 'link' : 'script');
+        if (css) { el.rel = 'stylesheet'; el.href = path; } else el.src = path;
+        const failed = () => { el.remove(); reject(new Error(path)); };
+        el.onerror = failed;
+        el.onload = () => ready && !ready() ? failed() : resolve();
+        document.head.appendChild(el);
+      });
+      lessonAssets.set(path, loaded.catch(err => { lessonAssets.delete(path); throw err; }));
+    }
+    return lessonAssets.get(path);
+  }
+
+  async function showSteps(button) {
+    const turn = cur, ctl = {};
+    const active = () => turn?.locked && turn === cur && button.isConnected && !$('#overlay').hidden;
+    if (!active() || button.hasAttribute('aria-busy')) return;
+    const label = button.textContent, status = $('.chalk-status', button.parentElement);
+    status.textContent = '';
+    button.setAttribute('aria-busy', 'true');
+    button.textContent = 'Wird geladen …';
+    try {
+      await Promise.all([
+        loadLessonAsset('css/explain.css'),
+        loadLessonAsset('js/workshop.js', () => window.StudioLesson?.show),
+        loadLessonAsset('js/explain.js', () => window.Explain?.show),
+        loadLessonAsset('js/explain-data.js', () => window.QUIZ_EXPLAIN),
+      ]);
+      if (!active()) return; // Schon weitergespielt, während die Dateien geladen wurden.
+      const { q, order } = turn, party = G.mode === 'party';
+      // Die Tasten sind gemischt. Bei Party hatte jede Person eine eigene Reihenfolge.
+      const shown = order && !party ? { ...q, opts: order.map(i => q.opts[i]), a: order.indexOf(q.a) } : q;
+      const team = Cast.team(), actor = c => ({ name: c.name, face: c.draw });
+      button.textContent = label;
+      button.focus({ preventScroll: true });
+      await Explain.show({ q: shown, cast: { a: actor(team.a), b: actor(team.b) },
+        showQuestion: true, workshop: true, hideLetters: party, ctl, tier: q.tier });
+    } catch {
+      ctl.close?.(); // Auch bei fehlerhafter Zeichnung das Auflösungsblatt wieder freigeben.
+      if (active()) status.textContent = 'Erklärung nicht verfügbar. Versuch es noch einmal.';
+    } finally {
+      button.textContent = label;
+      button.removeAttribute('aria-busy');
+    }
+  }
+
   // Animierte Balken: wie das Studio geantwortet hat.
   function studioBars(q, st, meVal, meJoker) {
     if (!st || !st.n) return '';
@@ -1368,11 +1425,21 @@
   });
 
   document.addEventListener('keydown', e => {
+    if (document.body.classList.contains('explaining')) return; // Tastatur gehört dem Erklärdialog.
     if (e.target.tagName === 'INPUT') {
       if (e.key === 'Enter' && $('#party-setup').classList.contains('active')) runParty();
       return;
     }
     if (!$('#overlay').hidden) {
+      // Safari überspringt Knöpfe beim Tabben je nach Geräteeinstellung.
+      if (e.key === 'Tab' && $('#sheet .chalk-steps')) {
+        const choices = $$('#sheet button:not([disabled]):not([hidden])');
+        const i = choices.indexOf(document.activeElement), n = choices.length;
+        e.preventDefault();
+        if (i < 0) choices[e.shiftKey ? n - 1 : 0].focus();
+        else choices[(i + (e.shiftKey ? -1 : 1) + n) % n].focus();
+        return;
+      }
       if (e.key === 'Enter') { const b = $('#sheet .btn.primary'); if (b && document.activeElement?.closest?.('#sheet') == null) { e.preventDefault(); b.click(); } }
       if (e.key === 'Escape' && $('#overlay').dataset.closable) closeSheet('close');
       return;

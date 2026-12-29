@@ -127,12 +127,21 @@
   }
 
   const eq = (rows) => `<div class="eq">${rows.map(r => `<div>${r}</div>`).join('')}</div>`;
+  // Ziffern mit exakter Drehsymmetrie. Der Titel erhält die Zahlen für die Vorlesefunktion.
+  function turnNumber(n) {
+    const digits = String(n), width = 36 * digits.length;
+    const six = '<circle cy="13" r="12"/><path d="M-12 13 Q-12 -17 9 -25"/>';
+    const paths = {1:'<path d="M0 -25V25"/>',8:'<circle cy="-13" r="12"/><circle cy="13" r="12"/>',
+      6:six,9:'<g transform="rotate(180)">'+six+'</g>'};
+    const body = [...digits].map((d,i)=>`<g transform="translate(${18+36*i} 30)">${paths[d]}</g>`).join('');
+    return `<svg role="img" width="${width/60}em" height="1em" style="vertical-align:-.1em" viewBox="0 0 ${width} 60"><title>${digits}</title><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round">${body}</g></svg>`;
+  }
   const seq = (items) => `<div class="seq">${items.map(x => `<span>${x}</span>`).join('')}</div>`;
 
   // ---------- Fragen ----------
   const Q = [
     // ===== leicht =====
-    { id: 'odd-fruit', cat: 'Sprache', type: 'choice', q: 'Welches Wort passt nicht in die Reihe?',
+    { id: 'odd-fruit', cat: 'Sprache', type: 'choice', q: 'Welches dieser Lebensmittel gehört nicht zum Obst?',
       opts: ['Karotte', 'Apfel', 'Birne', 'Kirsche'], a: 0, r: [0, 0, 0, 0, 0],
       ex: 'Apfel, Birne und Kirsche sind Obst – die Karotte ist Gemüse.' },
     { id: 'seq-5', cat: 'Zahlen', type: 'number', q: 'Welche Zahl kommt als Nächstes?' + seq([5, 10, 15, 20, '?']),
@@ -171,7 +180,7 @@
       opts: ['Mai', 'Juni', 'Juli', 'März'], a: 0, r: [1, 0, 0, 0, 0], ex: 'Mai hat nur drei Buchstaben.' },
     { id: 'rope', cat: 'Logik', type: 'number', q: 'Ein Seil soll in 5 Stücke geschnitten werden. Wie viele gerade Schnitte braucht man (ohne zu falten oder Stücke übereinanderzulegen)?',
       a: 4, r: [1, 0, 2, 0, 0], ex: 'Jeder Schnitt macht aus einem Stück zwei. Für 5 Stücke reichen 4 Schnitte.' },
-    { id: 'hemd', cat: 'Zahlen', type: 'number', q: 'Ein Hemd kostet 40 €. Es wird um 25 % reduziert. Wie viel Euro kostet es jetzt?',
+    { id: 'hemd', cat: 'Zahlen', type: 'number', q: 'Ein Hemd kostet 40 €. Es wird um 25 % reduziert. Wie hoch ist der Preis jetzt in Euro?',
       a: 30, r: [1, 0, 0, 1, 1], ex: '25 % von 40 € sind 10 €. 40 − 10 = 30.' },
     { id: 'minutes-25h', cat: 'Zeit', type: 'number', q: 'Wie viele Minuten sind zweieinhalb Stunden?',
       a: 150, r: [1, 0, 0, 1, 0], ex: '2 × 60 + 30 = 150.' },
@@ -190,7 +199,7 @@
       r: [2, 0, 0, 1, 0], ex: 'Ineinandergreifende Zahnräder drehen gegenläufig: A rechts, B links, C rechts, D links.' },
     { id: 'syllogism', cat: 'Logik', type: 'choice', q: 'Alle Flumsen sind Krabbler. Alle Krabbler sind grün. Was stimmt <b>sicher</b>?',
       opts: ['Alle Flumsen sind grün', 'Alle grünen Dinge sind Flumsen', 'Manche Krabbler sind keine Flumsen', 'Nichts davon'], a: 0,
-      r: [2, 0, 1, 0, 0], ex: 'Flumsen ⊂ Krabbler ⊂ grün. Mehr folgt nicht.' },
+      r: [2, 0, 1, 0, 0], ex: 'Alle Flumsen sind Krabbler und damit grün. Ob es weitere Krabbler gibt, bleibt offen.' },
     { id: 'vorgestern', cat: 'Zeit', type: 'choice', q: 'Vorgestern war Freitag. Welcher Tag ist morgen?',
       opts: ['Montag', 'Sonntag', 'Dienstag', 'Samstag'], a: 0, r: [2, 0, 0, 1, 0],
       ex: 'Vorgestern Freitag → heute Sonntag → morgen Montag.' },
@@ -234,9 +243,9 @@
       opts: ['15', '3', '11', '17'], a: 0, r: [1, 1, 0, 0, 1], ex: 'Alle anderen sind Primzahlen. 15 = 3 × 5.' },
     { id: 'punkt-strich', cat: 'Zahlen', type: 'number', q: 'Wie viel ist 5 + 5 × 5?',
       a: 30, r: [1, 0, 2, 0, 1], ex: 'Punkt vor Strich: 5 × 5 = 25, plus 5 = 30 (nicht 50).' },
-    { id: 'blumen', cat: 'Sprache', type: 'text', q: 'Welches Wort passt in die Lücke – es bildet mit beiden Nachbarn ein Wort?' + seq(['SONNEN', '___', 'TOPF']),
-      a: 'BLUMEN', accept: ['BLUME'], r: [1, 2, 0, 0, 0], ex: 'Sonnenblumen und Blumentopf.' },
-    { id: 'tuer', cat: 'Sprache', type: 'text', q: 'Welches Wort passt in die Lücke – es bildet mit beiden Nachbarn ein Wort?' + seq(['HAUS', '___', 'SCHLÜSSEL']),
+    { id: 'blumen', cat: 'Sprache', type: 'text', q: 'Welches Wort mit B am Anfang passt in die Lücke? Links entsteht ein Pflanzenname, rechts der Name eines Gefäßes.' + seq(['SONNEN', '___', 'TOPF']),
+      a: 'BLUMEN', accept: ['BLUME'], r: [1, 2, 0, 0, 0], ex: 'Mit BLUMEN entstehen links Sonnenblumen und rechts ein Blumentopf.' },
+    { id: 'tuer', cat: 'Sprache', type: 'text', q: 'Was lässt sich aufschließen? Das gesuchte Wort beginnt mit T und bildet mit beiden Nachbarn je ein Wort.' + seq(['HAUS', '___', 'SCHLÜSSEL']),
       a: 'TÜR', accept: ['TOR', 'TRESOR'], r: [1, 2, 0, 0, 0], ex: 'Haustür und Türschlüssel. (Haustor/Torschlüssel und Haustresor/Tresorschlüssel zählen auch.)' },
     { id: 'months-r', cat: 'Sprache', type: 'number', q: 'Wie viele der zwölf Monatsnamen enthalten den Buchstaben R?',
       a: 8, r: [1, 0, 1, 2, 0], ex: 'Januar, Februar, März, April, September, Oktober, November, Dezember – Mai bis August nicht.' },
@@ -298,7 +307,7 @@
     { id: 'mirror-clock', cat: 'Bilder', type: 'choice', q: 'Du siehst eine Uhr ohne Ziffern im <b>Spiegel</b> (der Punkt markiert die 12). Wie spät ist es wirklich?',
       svg: clock(10, 0, { numbers: false }), opts: ['2 Uhr', '10 Uhr', '4 Uhr', '8 Uhr'], a: 0, r: [2, 1, 1, 1, 0],
       ex: 'Im Spiegel sind links und rechts vertauscht. Der Zeiger auf „10“ steht in Wirklichkeit auf der 2.' },
-    { id: 'price-pm10', cat: 'Zahlen', type: 'number', q: 'Ein Preis von 100 € steigt um 10 % und sinkt danach um 10 %. Wie viel Euro kostet es jetzt?',
+    { id: 'price-pm10', cat: 'Zahlen', type: 'number', q: 'Ein Preis von 100 € steigt um 10 % und sinkt danach um 10 %. Wie hoch ist der Preis jetzt in Euro?',
       a: 99, r: [2, 0, 2, 1, 1], ex: '100 → 110. 10 % von 110 sind 11. 110 − 11 = 99.' },
 
     // ===== schwer =====
@@ -361,7 +370,7 @@
       a: 'TIER', r: [1, 2, 0, 2, 0], ex: 'T ist der 20., I der 9., E der 5. und R der 18. Buchstabe: TIER.' },
     { id: 'month-days', cat: 'Zeit', type: 'number', q: 'Welche Zahl kommt als Nächstes?' + seq([31, 28, 31, 30, 31, 30, 31, '?']),
       a: 31, r: [1, 3, 1, 1, 1], ex: 'Die Tage der Monate: Januar 31, Februar 28 … Juli 31 – und der August hat wieder 31.' },
-    { id: 'upside-down', cat: 'Zahlen', type: 'number', q: 'Welche Zahl kommt als Nächstes?' + seq([1, 8, 11, 69, 88, '?']),
+    { id: 'upside-down', cat: 'Zahlen', type: 'number', q: 'Welche Zahl kommt als Nächstes?' + seq([...[1, 8, 11, 69, 88].map(turnNumber), '?']),
       a: 96, r: [1, 4, 1, 1, 0], ex: 'Zahlen, die auf dem Kopf stehend gleich aussehen: 1, 8, 11, 69, 88, 96, 101 …' },
     { id: 'no-e', cat: 'Zahlen', type: 'number', q: 'Welche Zahl kommt als Nächstes?' + seq([5, 8, 12, 20, 25, '?']),
       a: 28, r: [2, 4, 1, 2, 0], ex: 'Zahlen, deren deutsches Zahlwort kein E enthält: fünf, acht, zwölf, zwanzig, fünfundzwanzig, achtundzwanzig.' },

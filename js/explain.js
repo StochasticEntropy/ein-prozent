@@ -37,9 +37,12 @@
 
   function fallback(q) {
     // ohne ausgebaute Erklärung: die geprüfte Kurz-Erklärung, in Sätze geteilt
-    const parts = String(q.ex || '').split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„])/).filter(Boolean);
-    const list = parts.length ? parts : [q.ex || ''], say = ['Passt auf:', 'Und weiter:', 'Genau deshalb:'];
-    return { style: 'tafel', steps: list.map((t, i) => ({ who: 'prof', text: i === list.length - 1 && i > 0 ? 'Also:' : say[Math.min(i, 1)], board: esc(t) })) };
+    const text = String(q.ex || '').replace(/<\/?[ib]>/gi, '');
+    // Datumsangaben, Abkürzungen und Ordinalzahlen zusammen lassen.
+    const parts = /(?:\d|\b[A-Za-zÄÖÜäöü]|bzw|ca|usw|Nr|inkl|evtl)\.\s/.test(text)
+      ? [text] : text.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„])/).filter(Boolean);
+    const list = parts.length ? parts : [q.ex || ''];
+    return { style: 'tafel', steps: list.map((t, i) => ({ who: i % 2 ? 'b' : 'a', text: t, board: esc(t) })) };
   }
   function face(cast, who, mood) {
     const c = who === 'b' ? cast.b : who === 'prof' ? (cast.prof || cast.a) : cast.a;
@@ -75,10 +78,11 @@
   }
 
   function show({
-    q, cast = {}, ok = null, skippable = true, title = '', spec: given, onStep, auto, ctl,
+    q, workshop = false, cast = {}, ok = null, skippable = true, title = '', spec: given, onStep, auto, ctl,
     showQuestion = false, tier = null, isFinal = false, onSpeak = null, onClose = null, canSpeak = false,
   } = {}) {
     const spec = given || (root.QUIZ_EXPLAIN && root.QUIZ_EXPLAIN[q.id]) || fallback(q);
+    if (workshop && root.StudioLesson) return root.StudioLesson.show({ ...arguments[0], spec });
     const style = HOOKS[spec.style] ? spec.style : 'tafel';
     return new Promise(resolve => {
       const el = document.createElement('div'); el.className = `ex-wrap ex-${style}`;
@@ -194,7 +198,7 @@
 
       // Selbstlauf: Wartezeit des gerade gezeigten Schritts (oder Ende der Sprachausgabe), danach geht es von selbst weiter.
       const arm = spProm => {
-        if (!auto || done) return;
+        if (!auto || done || (i === steps.length && auto.end == null)) return;
         const st = auto.step, ms = i < steps.length ? (typeof st === 'function' ? st(i, steps[i]) : Array.isArray(st) ? st[i] : st) : auto.end;
         const baseMs = Math.max(0, Number(ms) || 0);
         clearTimeout(timer);

@@ -626,6 +626,13 @@ body.calm .beam, body.calm .floor { animation: none; }
 .chalk-sol b { color: #ffe680; font-size: 1.35rem; }
 .chalk-line { line-height: 1.5; padding: 3px 0; clip-path: inset(-0.3em 100% -0.3em -0.6em); animation: chalkWrite 1s steps(28, end) forwards; text-shadow: 0 0 1px rgba(255, 255, 255, .6); }
 .chalk-line b { color: #ffe680; }
+.btn.chalk-steps { width: 100%; margin-top: 10px; min-height: 44px; padding: 8px; border-radius: 10px;
+  color: #ffe680; background: rgba(0, 0, 0, .2); border-color: rgba(255, 230, 128, .56); }
+.btn.chalk-steps:hover:not(:disabled) { background: rgba(0, 0, 0, .35); border-color: #ffe680; }
+.btn.chalk-steps:focus { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.btn.chalk-steps[aria-busy] { cursor: progress; }
+body.calm .ex-wrap, body.calm .ex-wrap * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+.chalk-status:not(:empty) { margin-top: 8px; line-height: 1.4; }
 body.calm .chalk-line { animation: none; clip-path: none; }
 @keyframes chalkWrite { to { clip-path: inset(-0.3em -0.6em -0.3em -0.6em); } } /* Rand über die Box hinaus: Kreideschrift ragt sonst abgeschnitten über den Rand */
 

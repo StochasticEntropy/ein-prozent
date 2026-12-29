@@ -1,4 +1,4 @@
-// Vera Brandt & Holger Kranz mit 4:5 Gala-Bühnenporträts (show/media/*.webp), Untertiteln,
+// Vera Brandt & Julian Kranz auf der gemeinsamen Gala-Bühne, mit Untertiteln,
 // non-blocking Takt, WebAudio-Buffer-Wiedergabe über den gemeinsamen FX-Kontext (AudioBufferSourceNode),
 // Vorladen der Folgezeile und persistenter Anti-Wiederholung via SML.createLinePicker.
 (function (root) {
@@ -8,68 +8,64 @@
   const SML = root.SML;
   const { TEMPO } = FX;
   const stats = root.__smlVoice = { ended: 0, fallback: 0, errors: [] };
-  const NAMES = { v: 'Vera Brandt', h: 'Holger Kranz' };
-  const SHORT = { v: 'Vera', h: 'Holger' };
-  const PREFIX = { v: 'vera', h: 'holger' };
+  const NAMES = { v: 'Vera Brandt', h: 'Julian Kranz' };
+  const SHORT = { v: 'Vera', h: 'Julian' };
   const MOODS = ['neutral', 'speaking', 'dry', 'surprised'];
   const GAP = 0.15;
   const PER_CHAR = 0.062;
   const SUB_MIN = 1.0;
   const LOAD_TIMEOUT_MS = 4000;
 
-  const portraitUrl = (who, mood = 'neutral') => `media/${PREFIX[who] || 'vera'}-${MOODS.includes(mood) ? mood : 'neutral'}.webp`;
-
-  // HTML-Porträt für die gemeinsame Erklär-Bühne (js/explain.js)
-  function faceHtml(who, mood) {
-    let m = 'neutral';
-    if (mood === 'happy') m = who === 'v' ? 'dry' : 'speaking';
-    else if (mood === 'think') m = who === 'v' ? 'neutral' : 'dry';
-    else if (MOODS.includes(mood)) m = mood;
-    const alt = SHORT[who] || '';
-    return `<img class="ex-portrait" src="${portraitUrl(who, m)}" alt="${alt}">`;
+  // Das SVG teilt sich die Skala mit den beiden Signaturen auf dem Titel.
+  function faceHtml(who) {
+    const w = who === 'h' ? 'h' : 'v';
+    return `<svg class="voice-emblem" data-who="${w}" viewBox="0 0 120 120" role="img"
+                 aria-label="${NAMES[w]}" focusable="false">
+      <use href="#sml-dial"/><use class="voice-wave" href="#sml-wave-${w}"/>
+    </svg>`;
   }
 
   // Persistenter LinePicker aus show/js/core.js (speichert LRU & lastByGroup in localStorage 'sml-lines')
-  const DUR = root.SML_VOICE_DUR || {};
-  const picker = SML.createLinePicker(root.SML_LINES || {}, { durMap: DUR });
+  // Gleiche Szenen-ID heißt nicht gleicher Wortlaut. Die Freigabe gilt vor
+  // jedem Zugriff auf den Clip, auch beim Vorladen und aus dem Offline-Cache.
+  const recordings = root.SML_VOICE_DUR || {};
+  const hasTake = (sc, li) => sc.takes?.includes(li) === true && Number.isFinite(recordings[`${sc.id}-${li}`]);
+  const script = root.SML_LINES || {};
+  const durations = {};
+  for (const sc of Object.values(script).flat()) {
+    sc.lines.forEach(([, text], li) => {
+      const id = `${sc.id}-${li}`;
+      // Bei neuen Zeilen zählt die Länge des neuen Texts, nie die des alten Takes.
+      durations[id] = hasTake(sc, li) ? recordings[id] : Math.max(SUB_MIN, text.length * 0.074 + 0.16);
+    });
+  }
+  const picker = SML.createLinePicker(script, { durMap: durations });
 
   let els = null;
-  let preloaded = false;
   let subtitlesOn = true;
   try { subtitlesOn = SML.loadConfig().untertitel !== false; } catch { subtitlesOn = true; }
 
-  function preloadPortraits() {
-    if (preloaded) return;
-    preloaded = true;
-    for (const w of ['v', 'h']) {
-      for (const m of MOODS) {
-        const img = new Image();
-        img.decoding = 'async';
-        img.src = portraitUrl(w, m);
-      }
-    }
+  function actorHtml(who, expression = 'neutral') {
+    const w = who === 'h' ? 'h' : 'v';
+    const pose = MOODS.includes(expression) ? expression : 'neutral';
+    return `<div class="host" data-who="${w}" data-mood="${pose}">
+      <div class="portrait">${faceHtml(w)}</div>
+    </div>`;
   }
 
   function mount(container) {
     container.innerHTML = `
-      <div class="duo-stage-glow" aria-hidden="true"></div>
-      <div class="host" data-who="v" data-mood="neutral">
-        <div class="spot-beam" aria-hidden="true"></div>
-        <div class="portrait">
-          <img class="p-base" src="${portraitUrl('v', 'neutral')}" alt="Vera Brandt" width="360" height="450" decoding="async">
-          <img class="p-talk" src="${portraitUrl('v', 'speaking')}" alt="" aria-hidden="true" width="360" height="450" loading="lazy" decoding="async">
+      <div class="proscenium">
+        <div class="camera">
+          ${actorHtml('v')}${actorHtml('h')}
         </div>
-        <div class="plate">Vera Brandt</div>
-      </div>
-      <div class="host" data-who="h" data-mood="neutral">
-        <div class="spot-beam" aria-hidden="true"></div>
-        <div class="portrait">
-          <img class="p-base" src="${portraitUrl('h', 'neutral')}" alt="Holger Kranz" width="360" height="450" decoding="async">
-          <img class="p-talk" src="${portraitUrl('h', 'speaking')}" alt="" aria-hidden="true" width="360" height="450" loading="lazy" decoding="async">
+        <div class="rostrum" aria-hidden="true">
+          <span data-who="v">${NAMES.v}</span><i></i><span data-who="h">${NAMES.h}</span>
         </div>
-        <div class="plate">Holger Kranz</div>
       </div>
-      <button class="sub" type="button" hidden aria-label="Szene überspringen"><b></b><span></span><i>›</i></button>`;
+      <button class="sub" type="button" hidden aria-live="polite" aria-atomic="true" title="Szene überspringen">
+        <b></b> <span></span><i aria-hidden="true">›</i>
+      </button>`;
     els = {
       root: container,
       sub: container.querySelector('.sub'),
@@ -86,17 +82,17 @@
     if (!subtitlesOn && els && els.sub) els.sub.hidden = true;
   }
 
-  // Stimmung eines Porträts setzen ('neutral' | 'dry' | 'surprised')
   function mood(who, m = 'neutral') {
     if (!els || !els.host[who]) return;
-    const clean = MOODS.includes(m) && m !== 'speaking' ? m : 'neutral';
-    const h = els.host[who];
-    if (h.dataset.mood === clean) return;
-    h.dataset.mood = clean;
-    const base = h.querySelector('.p-base');
-    if (base) base.src = portraitUrl(who, clean);
+    els.host[who].dataset.mood = MOODS.includes(m) && m !== 'speaking' ? m : 'neutral';
   }
   function resetMoods() { mood('v', 'neutral'); mood('h', 'neutral'); }
+
+  // Wechsel der Studio-Beleuchtung und der Anzeigen im selben Takt.
+  function direct(who) {
+    els.root.dataset.speaker = who;
+    for (const w of ['v', 'h']) els.host[w].classList.toggle('speaking', w === who);
+  }
 
   // ---------- WebAudio-Voice-Wiedergabe (AudioBufferSourceNode -> FX.voiceBus) + sauberer <audio>-Fallback ----------
   // Bei ?stumm=1 oder Ton aus wird weder ein AudioContext noch ein <audio>-Element angelegt.
@@ -166,7 +162,7 @@
   function preloadLine(sc, li) {
     if (FX.STUMM || FX.muted() || !sc || !sc.lines || !sc.lines[li]) return;
     const id = `${sc.id}-${li}`;
-    if (DUR[id] == null || bufferCache.has(id) || inflight.has(id)) return;
+    if (!hasTake(sc, li) || root.SMLSpeech?.isPadMode() || bufferCache.has(id) || inflight.has(id)) return;
     if (!FX.getAudioContext()) return;
     loadBuffer(id).catch(() => {});
   }
@@ -183,61 +179,60 @@
     return fallbackAudio;
   }
 
-  // ---------- Mundbewegung über FX.voiceLevel() mit flüssigem Fallback ----------
+  // ---------- Ausschlag der Welle über FX.voiceLevel() mit flüssigem Fallback ----------
   let speaking = null;
   let animTimer = null;
-  let mouthOpen = false;
+  let waveHigh = false;
 
   function setTalkFrame(who, open) {
     if (!els) return;
     for (const w of ['v', 'h']) {
-      els.host[w].classList.toggle('mouth-open', w === who && !!open);
+      els.host[w].classList.toggle('wave-high', w === who && !!open);
     }
   }
 
-  function startMouth(who) {
-    stopMouth();
+  function startWave(who) {
+    stopWave();
     speaking = who;
     if (FX.reducedMotion()) {
       setTalkFrame(who, true);
       return;
     }
-    mouthOpen = true;
+    waveHigh = true;
     setTalkFrame(who, true);
     const step = () => {
       if (speaking !== who) return;
       if (webAudioActive && FX.audioState() === 'running') {
-        mouthOpen = FX.voiceLevel() > 0.12;
-        setTalkFrame(who, mouthOpen);
+        waveHigh = FX.voiceLevel() > 0.12;
+        setTalkFrame(who, waveHigh);
         animTimer = setTimeout(step, 95 + Math.floor(Math.random() * 45));
       } else {
-        mouthOpen = !mouthOpen;
-        setTalkFrame(who, mouthOpen);
-        animTimer = setTimeout(step, (mouthOpen ? 230 : 170) + Math.floor(Math.random() * 90));
+        waveHigh = !waveHigh;
+        setTalkFrame(who, waveHigh);
+        animTimer = setTimeout(step, (waveHigh ? 230 : 170) + Math.floor(Math.random() * 90));
       }
     };
     animTimer = setTimeout(step, 140);
   }
 
-  function stopMouth() {
+  function stopWave() {
     clearTimeout(animTimer);
     animTimer = null;
     speaking = null;
-    mouthOpen = false;
+    waveHigh = false;
     setTalkFrame(null, false);
   }
 
   // ---------- Drehbuch-Auswahl (mit Moderation voll/kompakt & persistentem Picker) ----------
   const lineDur = (sc, li) => {
     const id = `${sc.id}-${li}`;
-    if (DUR[id] != null && Number.isFinite(DUR[id])) return DUR[id];
+    if (Number.isFinite(durations[id])) return durations[id];
     const text = (sc.lines[li] && sc.lines[li][1]) || '';
     return text.length * PER_CHAR;
   };
   const dur = scenes => picker.dur(scenes);
 
   function newShow() {
-    preloadPortraits();
     resetMoods();
     return picker.newShow();
   }
@@ -266,7 +261,7 @@
       const id = `${sc.id}-${li}`;
       const d = lineDur(sc, li);
       const ev = FX.log('zeile', { id, wer: who, dur: Math.round(d * 100) / 100, ton: false });
-      let done = false, timer = null, activeSource = null, activeAudio = null;
+      let done = false, timer = null, activeSource = null, activeAudio = null, narration = null;
 
       const fin = () => {
         if (done) return;
@@ -274,13 +269,14 @@
         webAudioActive = false;
         clearTimeout(timer);
         ev.bis = now();
+        stopWave();
         if (activeSource) {
           activeSource.onended = null;
           try { activeSource.disconnect(); } catch { /* egal */ }
           activeSource = null;
         }
         if (activeAudio) {
-          activeAudio.onended = activeAudio.onerror = null;
+          activeAudio.onended = activeAudio.onerror = activeAudio.onplaying = null;
           activeAudio = null;
         }
         if (stopLine === stop) stopLine = null;
@@ -288,6 +284,7 @@
       };
 
       const stop = () => {
+        narration?.cancel();
         if (activeSource) {
           activeSource.onended = null;
           try { activeSource.stop(); } catch { /* schon zu Ende */ }
@@ -302,21 +299,36 @@
 
       stopLine = stop;
       webAudioActive = false;
-      startMouth(who);
-      clearTimeout(subTimer);
-      subSeit = performance.now();
-      if (els) {
-        els.sub.hidden = !subtitlesOn;
-        els.sub.dataset.who = who;
-        els.sub.querySelector('b').textContent = SHORT[who] || NAMES[who];
-        els.sub.querySelector('span').textContent = text;
-        for (const w of ['v', 'h']) els.host[w].classList.toggle('speaking', w === who);
+      // Der erste Ton startet Licht, Wellen und Untertitel gemeinsam.
+      // Bei stummer Wiedergabe beginnt der Untertitel-Takt sofort.
+      let cued = false;
+      const cue = () => {
+        if (cued || done || myToken !== token) return;
+        cued = true;
+        startWave(who);
+        clearTimeout(subTimer);
+        subSeit = performance.now();
+        if (els) {
+          direct(who);
+          els.sub.dataset.who = who;
+          els.sub.querySelector('b').textContent = SHORT[who] || NAMES[who];
+          els.sub.querySelector('span').textContent = text;
+          els.sub.setAttribute('aria-label', `${SHORT[who]}: ${text} – Szene überspringen`);
+          els.sub.hidden = !subtitlesOn;
+        }
+        document.body.classList.add('talking');
+      };
+      if (els && subtitlesOn && !FX.STUMM && !FX.muted()) {
+        els.sub.querySelector('b').textContent = '';
+        els.sub.querySelector('span').textContent = 'Szene überspringen';
+        els.sub.setAttribute('aria-label', 'Szene überspringen');
+        els.sub.hidden = false;
       }
-      document.body.classList.add('talking');
 
       const timed = why => {
         if (done) return;
         webAudioActive = false;
+        cue();
         if (why) { stats.fallback++; stats.errors.push(id + ':' + why); }
         clearTimeout(timer);
         timer = setTimeout(fin, d * 1000 / TEMPO);
@@ -327,6 +339,7 @@
         const a = getFallbackAudio();
         if (!a) return timed('no-audio');
         activeAudio = a;
+        a.onplaying = cue;
         a.onended = () => { stats.ended++; fin(); };
         a.onerror = () => { a.onerror = null; timed('error'); };
         a.src = `voice/${id}.m4a`;
@@ -334,7 +347,21 @@
         timer = setTimeout(() => { stats.errors.push(id + ':timeout'); stop(); }, (d + 2) * 1000);
       };
 
-      if (FX.STUMM || FX.muted() || DUR[id] == null) return timed();
+      const speech = root.SMLSpeech;
+      if (FX.STUMM || FX.muted() || speech?.isPadMode()) return timed();
+      if (!hasTake(sc, li)) {
+        // Derselbe Schalter, dieselbe lokale Stimme und dieselbe Abbruchlogik
+        // wie beim Erklären. Ein fehlender Sprecher führt nur zum Untertitel.
+        if (!speech?.isAllowed()) return timed();
+        narration = speech.speak(text, { who, key: 'duo', onStart: () => { ev.ton = true; cue(); } });
+        narration.promise.then(reason => {
+          if (done || myToken !== token) return;
+          if (!cued) return timed();
+          if (reason === 'ended') stats.ended++;
+          fin();
+        });
+        return;
+      }
 
       ev.ton = true;
       (async () => {
@@ -371,6 +398,7 @@
           webAudioActive = true;
           src.onended = () => { stats.ended++; fin(); };
           src.start(0);
+          cue();
           const realDur = Math.max(d, buf.duration || d);
           timer = setTimeout(() => { stats.errors.push(id + ':timeout'); stop(); }, (realDur + 2) * 1000);
         } catch {
@@ -423,9 +451,9 @@
   }
 
   function hush(sofort = true) {
-    stopMouth();
+    stopWave();
     if (!els) return;
-    for (const w of ['v', 'h']) els.host[w].classList.remove('speaking');
+    direct('');
     document.body.classList.remove('talking');
     clearTimeout(subTimer);
     const rest = SUB_MIN * 1000 / TEMPO - (performance.now() - subSeit);
@@ -450,7 +478,7 @@
 
   root.SMLDuo = {
     mount, play, pick, dur, cut, talking, newShow, unlock, mood, resetMoods, hush,
-    setSubtitles, preloadPortraits, portraitUrl, faceHtml,
+    setSubtitles, faceHtml, actorHtml, hasTake,
     scene: id => picker.scene(id),
     picker,
     set onCut(fn) { onCut = fn; },

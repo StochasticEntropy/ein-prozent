@@ -386,7 +386,7 @@ async function explain(q, ok, { skippable = ok } = {}) {
     // sonst zeigt die Tafel die geprüfte Kurz-Erklärung der Frage.
     await Promise.race([explainData(), sleep(3500)]);
     if (state.over) return;
-    await Explain.show({ q, cast: EX_CAST(), ok, skippable, title: `${q.tier} % lösen das`, onStep: () => audio.sfx('bookFlip1', { vol: 0.5 }) });
+    await Explain.show({ q, workshop: true, cast: EX_CAST(), ok, skippable, title: `${q.tier} % lösen das`, onStep: () => audio.sfx('bookFlip1', { vol: 0.5 }) });
   } catch (e) { melde('Erklärung', e); } finally { state.explaining = false; }
 }
 let explainJob = null;
@@ -924,7 +924,7 @@ async function setFigure(f) {
 
 // ---------- Laden der schweren Teile (nach dem Startbildschirm) ----------
 // Klassische Skripte der Fragenbank und der Erklär-Bühne: parallel holen, in dieser Reihenfolge ausführen.
-const SCRIPTS = ['calib', 'difficulty', 'questions', 'bank', 'host', 'casts', 'explain'].map(n => `../js/${n}.js`);
+const SCRIPTS = ['calib', 'difficulty', 'questions', 'bank', 'host', 'casts', 'explain', 'workshop'].map(n => `../js/${n}.js`);
 function loadScripts(list) {
   return Promise.all(list.map(src => new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.async = false; el.onload = res; el.onerror = () => rej(new Error('Datei konnte nicht geladen werden: ' + src)); document.head.appendChild(el); })));
 }

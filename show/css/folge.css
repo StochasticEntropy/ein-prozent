@@ -1,0 +1,462 @@
+/* Farbwelt und Satz der Studiofolge. Die Figuren stammen direkt aus dem
+   Titelbild der Folge, die Moderation im laufenden Spiel aus den Filmen. */
+:root, body {
+  --bg: #061d21;
+  --salon: #123b3d;
+  --panel: #102e31;
+  --panel2: #1d4445;
+  --ink: #fff6e2;
+  --mute: #c1d9d3;
+  --brass: #ffcf80;
+  --brass-hi: #ffe4a8;
+  --sea: #a2e8de;
+  --line: #ffdd9b50;
+  --line-soft: #b7dfd747;
+  --display: Georgia, "Times New Roman", serif;
+  --serif: var(--display);
+  --sans: "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  --gold-fill: linear-gradient(122deg, #ffe4a8, #f2b95e);
+  --screen: var(--panel);
+}
+body { background: radial-gradient(ellipse at 68% 33%, var(--salon), var(--bg) 55%, #041316) fixed; }
+.salon-bg, .t-hero::after, #duo .proscenium { display: none; }
+body .go, body .alt, body .alt.brass, .back-link, .ton, .joker-btn {
+  border-radius: 100px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 600;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body .go {
+  color: #1b201b;
+  background: var(--gold-fill);
+  border-color: #ffe7b9;
+  font-weight: 700;
+}
+body :focus-visible { outline: 3px solid var(--sea); outline-offset: 3px; }
+@media (hover: hover) {
+  body button:enabled:hover, .back-link:hover { border-color: var(--brass); }
+  body .go:enabled:hover { background: var(--brass-hi); }
+}
+
+/* Titel und Spielwahl. Das Bild steht fest, auch beim Scrollen zur Regie. */
+#title {
+  --entrance-jump: inline-flex;
+  --gutter: max(5.5vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  --column: min(42vw, 610px);
+  isolation: isolate;
+  scroll-padding: 14px;
+}
+#foyer {
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  top: max(58px, env(safe-area-inset-top));
+  right: max(0px, 50vw - 830px);
+  width: min(68%, 1128px);
+  height: min(92dvh, 60vw, 970px);
+  background: url(../media/film/studio.webp) 48% 16% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 27%), linear-gradient(0deg, transparent, black 30% 94%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, black 27%), linear-gradient(0deg, transparent, black 30% 94%, transparent);
+  mask-composite: intersect;
+}
+#title .t-wrap {
+  max-width: 1660px;
+  padding: max(10px, env(safe-area-inset-top)) var(--gutter) max(20px, env(safe-area-inset-bottom));
+  gap: clamp(14px, 2.8dvh, 34px);
+}
+.t-topbar { gap: 8px; }
+.t-topbar .back-link { margin-right: auto; }
+.t-topbar :is(button, .back-link), #title .t-jump {
+  background: #092024e6;
+  color: var(--ink);
+  font: 600 .94rem var(--sans);
+  border: 1px solid var(--line);
+  border-radius: 100px;
+}
+#title .t-jump { align-items: center; justify-content: center; min-height: 44px; min-width: 44px; gap: .5em; padding: 6px 14px; justify-self: center; }
+#title .t-jump svg { position: static !important; width: 18px; height: 18px; }
+.t-hero { width: var(--column); display: block; text-align: left; padding: 0; margin-top: clamp(12px, 5dvh, 66px); }
+.t-stage { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.t-marquee {
+  width: auto;
+  justify-items: start;
+  gap: clamp(10px, 2dvh, 24px);
+  padding: 0;
+  background: none;
+  border: none;
+}
+.t-marquee::before {
+  content: "Mit Vera & Julian";
+  color: var(--brass);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  font: 700 clamp(14px, 1.25vw, 17px) var(--sans);
+  padding-left: 46px;
+  background: linear-gradient(currentColor, currentColor) left center / 34px 1px no-repeat;
+}
+.gala-hero .logo.big, .opener-copy .logo {
+  font: 400 clamp(58px, min(8.35vw, 13.5dvh), 144px)/.96 var(--display);
+  color: var(--ink);
+  letter-spacing: -.06em;
+  text-shadow: none;
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+.logo::first-letter { text-transform: uppercase; }
+.gala-hero .logo span, .opener-copy .logo span {
+  display: block;
+  color: var(--brass);
+  font-size: inherit;
+  font-style: italic;
+}
+.logo b { font-weight: inherit; }
+#title .claim, .t-stats {
+  max-width: none;
+  font: 500 clamp(16px, 1.45vw, 22px)/1.4 var(--sans);
+  color: #deebe6;
+  text-shadow: 0 1px 5px #061d21;
+}
+.claim i { font-style: normal; }
+.t-stats { font-size: 15px; color: var(--sea); }
+.t-grid { width: var(--column); grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.t-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#title .mode-btn {
+  padding: 10px 12px;
+  align-items: center;
+  text-align: center;
+  border-radius: 24px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.mode-btn span { font: 700 clamp(17px, 1.35vw, 21px)/1.18 var(--sans); }
+.mode-btn small { font: 500 14px/1.26 var(--sans); }
+#title .mode-btn:not(#premiere) { background: #102e31f7; border-color: var(--line); color: var(--ink); }
+#title .mode-btn:not(#premiere) small { color: var(--mute); }
+#title #premiere { background: var(--gold-fill); color: #1b201b; border-color: #ffe7b9; }
+#premiere small { color: #1b201b; }
+#title .mode-btn:hover { border-color: var(--brass); }
+.join, .t-note { grid-column: 1 / -1; }
+.join input { background: #092326; border: 1px solid var(--line); border-radius: 24px; padding-inline: 20px; }
+.join input::placeholder { color: var(--mute); }
+.join button { flex: 1; }
+.t-foot { margin: 0; align-self: flex-start; background: none; border: 0; padding: 0; }
+.cfg-box, .setup-card, .stand, .ende, .pd-form, .pd-lobby {
+  background: #082427f7;
+  box-shadow: none;
+  border: 1px solid var(--line);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.seg-btn:not(:disabled) { background: var(--panel); }
+.seg-btn.on:not(:disabled) { background: var(--brass); }
+.setup-card h2, .stand h2, .ende h2, .big-money, .sc-tier, .curtain-name {
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -.035em;
+}
+@media (max-width: 970px) {
+  #title { --gutter: max(3.5vw, env(safe-area-inset-left), env(safe-area-inset-right)); --column: 47vw; }
+  .t-modes { gap: 7px; }
+}
+@media (orientation: portrait), (max-width: 720px) and (min-height: 540px) {
+  #title { --column: min(100%, 590px); }
+  #title .t-wrap { align-items: center; position: relative; gap: 14px; }
+  #title .t-topbar { width: 100%; }
+  #foyer {
+    position: absolute;
+    top: max(56px, env(safe-area-inset-top) + 46px);
+    width: 100%;
+    height: min(66vw, 42dvh);
+    background-position: 50% 20%;
+    -webkit-mask-image: linear-gradient(0deg, transparent, black 40% 94%, transparent);
+    mask-image: linear-gradient(0deg, transparent, black 40% 94%, transparent);
+  }
+  .t-hero { margin-top: min(42vw, 28dvh); }
+  .t-marquee { gap: 9px; }
+  .gala-hero .logo.big { font-size: clamp(52px, min(16vw, 9.5dvh), 100px); }
+}
+@media (max-width: 540px) {
+  #title .t-topbar .t-jump span { display: none; }
+  #title .t-topbar .t-jump { padding: 0; }
+  #title .mode-btn { padding: 9px 5px; border-radius: 19px; }
+  .t-marquee::before { font-size: 14px; }
+  .t-marquee .claim i { display: none; }
+  .t-marquee .claim span { display: block; white-space: nowrap; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #title { --column: max(320px, 50vw); }
+  #title .t-wrap { gap: 8px; padding-top: max(4px, env(safe-area-inset-top)); }
+  .t-hero { margin-top: 3px; }
+  .t-marquee { gap: 6px; }
+  .gala-hero .logo.big { font-size: 49px; }
+  #title .mode-btn { padding: 6px; }
+  #title .claim { font-size: 14px; }
+  #foyer { height: 88dvh; }
+}
+
+/* Fragen, Eingabe und Auflösung. Der Platz für die Uhr bleibt schon
+   vor ihrem Start frei, damit der erste Tipp das Ziel nicht verschiebt. */
+#show .set {
+  grid-row: 3;
+  --strip: 52px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#show :is(.bar, .rail, .leiste), .pd-head {
+  background: #05191cde;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#show .set > :is(.desk, .stufe-card, .blatt) { grid-area: 2 / 1; }
+#duo {
+  padding: 0 64px 0 12px;
+  border: none;
+  min-height: var(--strip);
+  justify-content: center;
+  align-items: center;
+}
+#duo .sub {
+  position: relative;
+  inset: auto;
+  width: min(100%, 980px);
+  flex: none;
+  padding: 6px 23px 6px 11px;
+  margin: 4px 0;
+  max-height: 22dvh;
+  overflow: auto;
+  font: 500 clamp(14px, 1.4vw, 21px)/1.32 var(--sans);
+  background: #010809d9;
+}
+#timer { inset: 3px max(12px, env(safe-area-inset-right)) auto auto; }
+#show .desk {
+  width: min(100%, 1480px);
+  justify-self: center;
+  padding-inline: max(3.2vw, env(safe-area-inset-left)) max(3.2vw, env(safe-area-inset-right));
+}
+#show .desk > * { min-width: 0; width: 100%; }
+#card, .pd-desk > .card {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#card .chip, .pd-desk .chip {
+  background: none;
+  color: var(--brass);
+  font-size: 14px;
+  letter-spacing: .14em;
+  font-weight: 700;
+}
+.qtext { font-weight: 400; overflow-wrap: anywhere; }
+#show .desk:not(.eng) .qtext {
+  font: 400 clamp(23px, 2.85vw, 42px)/1.15 var(--display);
+  text-wrap: pretty;
+  letter-spacing: -.025em;
+}
+#card .qsvg { align-items: center; }
+#card .qsvg svg { max-width: 620px; }
+.q-detail[open], .q-detail button { background: var(--bg); color: var(--ink); }
+body .opt { box-shadow: none; }
+.opt:not(.picked, .right, .wrong) { background: linear-gradient(120deg, #1d4445, #113439); border-color: var(--line); }
+.opt.picked:not(.right, .wrong) { color: var(--bg); background: var(--brass); }
+.opt.picked:not(.right, .wrong) .otx { color: var(--bg); }
+.opt.picked:not(.right, .wrong) .let { background: #061d2120; }
+.otx { overflow-wrap: anywhere; }
+.joker-btn { color: var(--brass); }
+#reveal {
+  background: #0c3034;
+  border-color: var(--line);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.rv-big { font-weight: 400; font-size: clamp(24px, 2.8vw, 42px); }
+.rv-sol b { color: var(--sea); }
+.rv-speak { background: var(--panel); border-radius: 24px; }
+.stufe-card, .blatt, .opener-copy { background: none; text-shadow: none; }
+.sc-tier { text-shadow: none; }
+.opener-copy .logo { font-size: clamp(40px, min(8vw, 10dvh), 104px); }
+body[data-phase=auftakt] .opener-copy { align-items: center; text-align: center; }
+body[data-phase=lobby] #duo, body[data-duo=gross] #duo:has(.sub[hidden]) { min-height: 0; padding: 0; }
+body[data-phase=loesung] #show .desk:not(.eng) .qtext { font-size: clamp(20px, 2.05vw, 30px); }
+
+@media (min-height: 521px) {
+  #show .desk:not(:has(#reveal:not([hidden]))) { justify-content: safe center; }
+  #show .desk > * { flex: none; }
+  #show .desk:not(.eng) .qmeta { margin-bottom: 14px; }
+  .desk:not(.eng) .acts button { min-height: 52px; }
+}
+@media (min-width: 800px) and (min-height: 540px) and (orientation: landscape) {
+  /* Das Bild nimmt die linke Hälfte der Bühne ein. Frage und Eingabe
+     haben getrennte Zeilen, damit WebKit beim Antippen nichts neu verteilt. */
+  #show .desk:has(.qsvg):has(#reveal[hidden]) {
+    --spalten: minmax(0, 1fr) minmax(0, 1fr);
+    --abstand: clamp(20px, 4vw, 72px);
+    display: grid;
+    grid-template-columns: var(--spalten);
+    grid-template-rows: auto auto;
+    gap: 12px var(--abstand);
+    align-content: safe center;
+  }
+  #show .desk:has(.qsvg):has(#reveal[hidden]) #card {
+    grid-area: 1 / 1 / 2 / 3;
+    display: grid;
+    grid-template-columns: var(--spalten);
+    column-gap: var(--abstand);
+    max-width: none;
+    animation: none;
+  }
+  .desk:has(#reveal[hidden]) #card:has(.qsvg) :is(.qmeta, .qtext) { grid-column: 2; }
+  .desk:has(#reveal[hidden]) #card > .qsvg {
+    position: absolute;
+    inset: 12px calc(50% + var(--abstand) / 2) 12px max(3.2vw, env(safe-area-inset-left));
+    margin: 0;
+  }
+  .desk:has(#reveal[hidden]) #card .qsvg svg { max-height: min(100%, 55dvh); margin: 0; }
+  .desk:has(.qsvg):has(#reveal[hidden]) #answer { grid-area: 2 / 2; }
+}
+@media (max-width: 799px), (orientation: portrait) {
+  #show .desk:not(.eng) .qtext { font-size: clamp(21px, 5.2vw, 34px); }
+  #show .desk:not(.eng) .qmeta { margin-bottom: 7px; }
+  .desk:has(#reveal[hidden]) #card .qsvg svg { max-height: var(--bild, 36dvh); }
+}
+@media (max-height: 520px) {
+  #show .desk { padding: 4px 12px max(6px, env(safe-area-inset-bottom)); }
+  #show .desk:not(.eng) .qtext { font-size: 19px; }
+  #show .desk .opt { padding: 5px 8px; min-height: 42px; }
+  .desk .acts button { padding: 6px 8px; min-height: 44px; }
+  .desk .acts, .desk .qsvg { margin-top: 5px; }
+  #duo .sub { margin: 1px 0; padding-block: 4px; max-height: 18dvh; }
+}
+
+/* Die Tafel behält die Geometrie und die Farben der Aufgabe. */
+body .ex-wrap.ws {
+  --ivory: #fff6e2;
+  --jade: #a2e8de;
+  --gilt: #ffcf80;
+  --display: "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  background: var(--bg);
+}
+body .ws.gala-live .ex-head { background: #061d21f7; }
+body .ws.gala-live .ex-qbox { background: linear-gradient(#061d21f7, #061d21e8 70%, transparent); }
+body .ws.gala-live .ws-caption { background: #010809e8; }
+body .ws.gala-live .ws-caption .ex-who { color: var(--jade); }
+body .ws.gala-live .ws-other .ex-who { color: var(--gilt); }
+body .ws.gala-live .ws-controls { background: linear-gradient(transparent, #041316); }
+body .ws.gala-live :is(.ex-head, .ws-controls) button:not(.ex-next, [aria-pressed=true], [aria-expanded=true]) {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--ink);
+}
+body .ws.gala-live .ws-controls .ex-next { background: var(--gold-fill); color: #1b201b; }
+body .ws.gala-live .shots button[aria-pressed=true] { background: var(--sea); color: var(--bg); }
+body .ws.gala-model.gala-live .ws-board { background: #061d21f7; border-color: var(--line); }
+
+/* Pilotfolge: die fünf Würfelseiten, acht Zielfächer oder acht Zugzahlen. */
+.keys.einzel {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, .75vw, 11px);
+  margin: 0;
+}
+.keys.einzel.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.keys.einzel .key {
+  height: clamp(44px, 6.7dvh, 62px);
+  background: linear-gradient(120deg, #1d4445, #113439);
+  color: var(--ink);
+  font: 600 clamp(20px, 2vw, 26px) var(--sans);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.keys.einzel .key[aria-pressed=true] {
+  background: var(--brass);
+  color: var(--bg);
+  border-color: #ffe7b2;
+}
+.answer.locked .keys.einzel { display: none; }
+
+/* Das Untertitelfeld hat während der Eingabe eine feste Höhe. Auch bei
+   einem Sprecherwechsel bleiben die Tasten unter dem Finger stehen. */
+body:is([data-phase=frage], [data-phase=uhr]) #show .set #duo {
+  height: clamp(58px, 6.4vw, 78px);
+  min-height: 0;
+  padding: 0 62px 0 12px;
+}
+body:is([data-phase=frage], [data-phase=uhr]) #duo .sub {
+  max-width: 1080px;
+  max-height: calc(100% - 4px);
+  margin: 0;
+  padding-block: 4px;
+}
+body:is([data-phase=frage], [data-phase=uhr]) #answer :is(.key,.opt,.go,.joker-btn):active {
+  transform: none;
+  filter: brightness(1.13);
+}
+@media (max-width: 600px), (max-height: 520px) {
+  #show .desk:has(.qsvg) .qmeta { margin-bottom: 4px; gap: 4px; }
+  #show .desk:has(.qsvg) .chip { font-size: 14px; padding: 0 3px; }
+  #show .desk:has(.qsvg) .qsvg svg { min-height: min(112px, 24dvh); }
+  #card .qsvg { margin-top: 6px; }
+}
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 899px) {
+  body:is([data-phase=frage], [data-phase=uhr]) #show .set #duo {
+    height: 0;
+    padding: 0;
+  }
+  body:is([data-phase=frage], [data-phase=uhr]) #show .set #duo .sub {
+    position: absolute;
+    top: 2px;
+    left: 10px;
+    width: calc(50% - 68px);
+    max-height: 48px;
+  }
+  #show #card .qsvg svg { margin: 0; max-height: var(--bild, 38dvh); }
+  #pad .pd-desk:has(.einzel) .qsvg svg { margin: 0; max-height: var(--bild, 39dvh); }
+  #show .desk:has(.einzel) #card .qtext, #pad .pd-desk:has(.einzel) .qtext { font-size: 17px; line-height: 1.15; }
+  #show .desk:has(.einzel) #answer, #pad .pd-desk:has(.einzel) .answer { align-self: center; }
+  #show .set:has(#card:not(:empty)) #timer { right: calc(50% + 10px); top: 3px; width: 40px; height: 40px; }
+  #show .set .desk:has(#reveal[hidden]) #card .qmeta { min-height: 48px; margin-bottom: 4px; padding-right: 54px; }
+  #show .set:has(.sub:not([hidden])) .desk:has(#reveal[hidden]) #card .qmeta { opacity: 0; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .desk:has(.einzel):not(.eng) #card .qtext { font-size: clamp(18px, 4.65vw, 24px); }
+  /* Die Zeichnung nimmt den freien Platz zwischen Frage und Tasten ein. */
+  #show .desk:has(.einzel):has(#reveal[hidden]) #card {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
+  .desk:has(.einzel) #card > .qsvg {
+    position: relative;
+    flex: 1;
+    min-height: 132px;
+  }
+  #show .desk:has(.einzel) #card .qsvg svg {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+  }
+}
+@media (min-width: 800px) and (min-height: 530px) and (orientation: landscape) {
+  .opener-box {
+    width: min(100%, 1550px);
+    display: grid;
+    grid-template-columns: 44% 56%;
+    align-items: center;
+  }
+  .opener-box::after {
+    content: "";
+    background: url(../media/film/studio.webp) 48% 20% / cover no-repeat;
+    height: min(44vw, 66dvh, 730px);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 49%, black 43%, transparent 70%);
+    mask-image: radial-gradient(ellipse at 50% 49%, black 43%, transparent 70%);
+  }
+}

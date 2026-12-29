@@ -1,0 +1,261 @@
+/* Vordergrund links, freie Bühne rechts. Die Kamera behält beim Scrollen
+   durch die Einstellungen dieselbe Bildfläche wie beim ersten Auftritt. */
+body[data-screen=title].studio-live #title {
+  --ink: #f5faff;
+  --mute: #c4d2ec;
+  --brass: #93ebff;
+  --line-soft: #adceff41;
+  --bg: #0e1a3b;
+  --panel: #101935;
+  --screen: #101f49;
+  --display: "Bricolage Grotesque", var(--sans);
+  --entrance-jump: inline-flex;
+  --inset: max(4.5vw, env(safe-area-inset-left));
+  --air: clamp(12px, 2dvh, 30px);
+  color: var(--ink);
+  background: #070e29;
+  scroll-padding-block: 12px;
+  isolation: isolate;
+  & #foyer {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  & #foyer .gala-3d { display: block; width: 100%; height: 100%; }
+  & #foyer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #040922e8, #060928a6 35%, transparent 62%);
+  }
+  & .t-wrap {
+    width: clamp(min(270px, 100% - 2 * var(--inset)), 52% - var(--inset), 660px);
+    margin: 0 0 0 var(--inset);
+    padding: max(12px, env(safe-area-inset-top)) 0 max(18px, env(safe-area-inset-bottom));
+    gap: var(--air);
+  }
+  & .t-topbar { gap: 8px; }
+  & :is(.back-link, .ton, .t-jump) {
+    background: #06102cbb;
+    border-radius: 9px;
+    color: var(--ink);
+    border: 1px solid var(--line-soft);
+    font-size: .9rem;
+    font-weight: 600;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  & .t-jump {
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 44px;
+    min-width: 44px;
+    margin-left: auto;
+    padding: 6px 12px;
+  }
+  & .t-jump svg { position: static !important; width: 19px; height: 19px; }
+  & .t-grid > .t-jump { justify-self: center; margin: 0; }
+  & .t-grid:not(:has(details[open])) > .t-jump { --entrance-jump: none; }
+
+  & .t-hero::after { display: none; }
+  /* Die Namen aus den Bildunterschriften bleiben für Screenreader da. */
+  & .t-stage {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  & .t-stage img { display: none; }
+  & .t-hero {
+    display: block;
+    padding: 0;
+    container-type: inline-size;
+  }
+  & .t-marquee {
+    display: grid;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    gap: 6px;
+    background: none;
+  }
+  /* Die zweite Zeile rückt mit dem schrägen Einsatz unter die erste. */
+  & .logo.big {
+    margin: .035em 0 .11em;
+    font: 800 min(21cqw, 12.5dvh)/.81 var(--display);
+    letter-spacing: -.016em;
+    transform: skewX(-8deg) rotate(-2deg);
+    color: #fbfdff;
+    text-shadow: 0 .027em #94cfff, 0 .06em #1744b8, 0 .1em .25em #07135e;
+    white-space: nowrap;
+  }
+  & .logo.big span {
+    display: block;
+    color: #ff685b;
+    letter-spacing: -.012em;
+    text-shadow: 0 .025em #ee305e, 0 .055em #8c115c, 0 .1em .22em #130533;
+    word-spacing: -.06em;
+  }
+  & .logo.big b {
+    display: inline-block;
+    font-size: .48em;
+    line-height: 1.14;
+    vertical-align: .135em;
+    letter-spacing: -.02em;
+    font-weight: 800;
+    padding-inline: .12em .17em;
+    color: #0c1743;
+    background: #98f4ff;
+    text-shadow: none;
+    box-shadow: 0 .07em #258bdd;
+  }
+  & .claim, & .t-stats {
+    color: var(--ink);
+    text-shadow: 0 1px 5px #02061d;
+    font: 600 clamp(.875rem, 3.65cqw, 1.2rem)/1.3 var(--sans);
+  }
+  @container (max-width: 390px) {
+    & .claim span { display: block; }
+    & .claim i { display: none; }
+  }
+  & .t-stats { color: #b7eeff; font-size: .875rem; }
+
+  & .t-grid { grid-template-columns: minmax(0, 1fr); gap: var(--air); }
+  & .t-modes { gap: 8px; min-width: 0; }
+  & :is(.mode-btn, .join > *) {
+    border: 1px solid #94b9ff6e;
+    border-radius: 10px;
+    background: linear-gradient(104deg, var(--screen), #0a1034f5);
+    color: var(--ink);
+    box-shadow: 0 4px 14px #0003, inset 0 1px #ffffff12;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  & .mode-btn {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 12px;
+    gap: 1px 14px;
+    min-height: clamp(58px, 7.6dvh, 82px);
+    padding: 7px 20px;
+    align-content: center;
+  }
+  & .mode-btn svg {
+    position: static !important;
+    grid-row: 1 / 3;
+    place-self: center;
+    width: 26px;
+    height: 26px;
+    color: #8ee6ff;
+  }
+  & .mode-btn span { overflow-wrap: anywhere; font-size: clamp(1.12rem, 1.7vw, 1.45rem); line-height: 1.1; }
+  & .mode-btn small { font-size: .875rem; line-height: 1.3; color: var(--mute); text-wrap: balance; }
+  & .mode-btn::after {
+    content: "";
+    grid-area: 1 / 3 / 3 / 4;
+    align-self: center;
+    width: 9px;
+    height: 9px;
+    border: solid currentColor;
+    border-width: 2px 2px 0 0;
+    transform: rotate(45deg);
+  }
+  & .mode-btn.go {
+    background: linear-gradient(103deg, #9ffbff, #76caff 88%);
+    border-color: #dcfcff;
+    color: #061333;
+    box-shadow: 0 4px 20px #008cff42, inset 0 -3px #1e6afc44;
+  }
+  & .go svg, & .go small { color: inherit; }
+  & .join { min-width: 0; }
+  & .join input { background: #030925dd; }
+  & .join input::placeholder { color: var(--mute); opacity: 1; }
+  & .join button { flex: 1; background: #29357b; }
+  & .t-note { background: #121633; }
+
+  & .cfg-box {
+    border: 1px solid #aacaff38;
+    background: linear-gradient(110deg, #0d1638f7, #090e26f7);
+    border-radius: 10px;
+    box-shadow: none;
+    padding: 12px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  & .cfg-primary { gap: 8px; }
+  & .cfg-row { gap: 4px; }
+  & .cfg-lbl { column-gap: 6px; }
+  & .seg { gap: 4px; }
+  & .seg-btn {
+    min-width: 44px;
+    border-radius: 6px;
+    padding: 6px;
+    background: #14234c;
+  }
+  & .seg-btn.on { color: #fff; background: #344cd7; border-color: #77b4ff; }
+  & .seg-btn:disabled { background: #10152a; border-color: var(--line-soft); color: var(--mute); }
+  & .seg-btn.on:disabled { background: #233054; }
+  & .more-settings { padding-top: 3px; }
+  & .more-settings summary small, & .dim-row .cfg-lbl small { color: var(--mute); }
+  & .t-foot {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--mute);
+    text-shadow: 0 1px 4px #000;
+  }
+  @media (hover: hover) {
+    & :is(button:enabled, .back-link, summary):hover {
+      border-color: #99f5ff;
+      filter: brightness(1.14);
+    }
+  }
+  & :focus-visible { outline-color: #fff; }
+}
+
+@media (orientation: portrait) {
+  body[data-screen=title].studio-live #title {
+    --inset: max(4vw, env(safe-area-inset-left), env(safe-area-inset-right));
+    & #foyer::after {
+      background: linear-gradient(#03071a00 19%, #03082577 31%, #060b27e8 51%, #060a22f2);
+    }
+    & .t-wrap {
+      margin-inline: auto;
+      width: min(560px, 100% - 2 * var(--inset));
+    }
+    & .t-topbar { min-height: calc(31dvh - var(--air) - max(12px, env(safe-area-inset-top))); align-items: flex-start; }
+  }
+}
+
+@media (orientation: portrait), (max-width: 860px) {
+  body[data-screen=title].studio-live #title .t-topbar .t-jump span { display: none; }
+}
+@media (max-width: 470px), (orientation: landscape) and (max-width: 860px) {
+  body[data-screen=title].studio-live #title {
+    & .mode-btn { padding: 8px 12px; column-gap: 9px; grid-template-columns: 22px minmax(0, 1fr) 12px; }
+    & .mode-btn svg { width: 21px; height: 21px; }
+    & .join button { padding: 8px 12px; }
+    & .cfg-box { padding: 9px; }
+  }
+}
+
+@media (orientation: landscape) and (max-height: 840px) {
+  body[data-screen=title].studio-live #title {
+    --air: 12px;
+    & .mode-btn { min-height: 58px; }
+    & .cfg-primary { gap: 6px; }
+    & .cfg-primary .cfg-row { gap: 2px; }
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  body[data-screen=title].studio-live #title {
+    --air: 8px;
+    & .t-wrap { padding-top: max(4px, env(safe-area-inset-top)); }
+    & .t-modes { gap: 6px; }
+    & .mode-btn { min-height: 54px; padding-block: 4px; }
+    & .join > * { min-height: 44px; padding-block: 6px; }
+  }
+}
